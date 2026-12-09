@@ -94,25 +94,3 @@ The simulator runs the economy forward with and without the change, and reports 
            │ Scenarios & results  │  define shocks, compare outcomes, visualise
            └──────────────────────┘
 ```
-
-## Roadmap
-
-1. **One country, a few sectors.** A small closed economy with households, firms, a government and a central bank. Simulate an interest-rate change and a simple tax change.
-2. **Real data for one country.** Load an actual input–output table and national accounts, and check the model against past events.
-3. **Many industries.** Expand to a full industry breakdown so effects ripple through supply chains.
-4. **Many countries and trade.** Link economies through imports, exports, exchange rates and capital flows.
-5. **Household detail.** Split households by income and region to see who wins and who loses.
-6. **Scenario interface.** A simple way to describe scenarios (config file, then UI, then plain-language questions) and explore results visually.
-7. **Validation.** Backtest against historical episodes (e.g. rate-hike cycles, tax reforms, oil shocks) and publish how well the model does.
-
-## Principles
-
-- **Transparent over black-box.** Every result can be traced back through the chain of flows and rules that produced it.
-- **Accounting first.** Money is always conserved; the books always balance.
-- **Start simple, add detail.** A small model that works beats a large one that doesn't.
-- **Honest about uncertainty.** Results come with ranges and the assumptions behind them, not single confident numbers.
-- **Open data.** Built on public data sources wherever possible.
-
-## Disclaimer
-
-This is a research and learning project. Its outputs are simulations based on simplified assumptions, not forecasts or financial advice.
