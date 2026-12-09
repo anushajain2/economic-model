@@ -2,8 +2,6 @@
 
 A foundational model of the world economy: how money flows between industries, households, companies, governments and countries, and a simulator for asking "what if?" questions about it.
 
-> **Status:** early concept. This README describes what we are building; nothing is implemented yet.
-
 ## What we are building
 
 Two things, layered on top of each other:
