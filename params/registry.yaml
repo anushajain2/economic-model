@@ -1,3 +1,23 @@
 # Every parameter the engine uses, with the evidence behind it. Each needs a basis (data, law,
 # measurement or reasoning) and a reference; reasoning points to a file in docs/reasoning/.
-[]
+
+- id: imports.price_response
+  label: How imports respond to US prices
+  value: 1.0
+  range: [0.5, 2.0]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/import_response.md
+  slider: null
+  used_by: [engine.io_model.import_shares]
+
+- id: prices.adjustment_speed
+  label: Share of the gap to the new price closed each quarter
+  value: 0.5
+  range: [0.25, 1.0]
+  distribution: uniform
+  basis: measurement
+  reference: "Not measured yet: to be calibrated to weekly gasoline prices and consumer price series"
+  slider: null
+  used_by: [engine.io_model.adjust_prices]
+  placeholder: true

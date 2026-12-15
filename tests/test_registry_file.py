@@ -12,6 +12,11 @@ def test_registry_file_is_valid_and_every_reasoning_file_exists() -> None:
     assert missing_reasoning_files(registry, ROOT) == []
 
 
+def test_unmeasured_parameters_are_marked_as_placeholders() -> None:
+    registry = load_registry(ROOT / "params" / "registry.yaml")
+    assert [e.id for e in registry.root if e.placeholder] == ["prices.adjustment_speed"]
+
+
 def test_missing_reasoning_file_is_reported(tmp_path: Path) -> None:
     path = tmp_path / "registry.yaml"
     path.write_text(

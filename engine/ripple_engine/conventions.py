@@ -29,6 +29,7 @@ SHARES_TOLERANCE = 1e-12
 RUNTIME_TOLERANCE_RELATIVE = 1e-9
 BASELINE_OUTPUT_TOLERANCE_RELATIVE = 0.005
 BASELINE_EMPLOYMENT_TOLERANCE_RELATIVE = 0.01
+LOWEST_PLAUSIBLE_PRICE = 0.01  # a target below this is a bug, not economics
 
 NO_INDEX = -1
 """Stored where a person has no industry or occupation. Mask it before indexing: NumPy
