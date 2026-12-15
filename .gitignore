@@ -1,0 +1,34 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Downloaded and intermediate data
+data/raw/
+data/interim/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Web
+node_modules/
+.next/
+web/out/
+.wrangler/
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/

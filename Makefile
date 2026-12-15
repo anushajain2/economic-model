@@ -1,0 +1,24 @@
+.PHONY: setup test lint economics format
+
+setup:
+	uv sync --locked
+
+test:
+	uv run --locked pytest --cov=engine/ripple_engine
+
+lint:
+	uv run --locked ruff check .
+	uv run --locked ruff format --check .
+	uv run --locked mypy
+
+# Once any economics test file exists, pytest failing to collect a test is an error.
+economics:
+	@if ls tests/economics/test_*.py >/dev/null 2>&1; then \
+		uv run --locked pytest -m economics; \
+	else \
+		echo "No economics tests written yet."; \
+	fi
+
+format:
+	uv run --locked ruff check --fix .
+	uv run --locked ruff format .

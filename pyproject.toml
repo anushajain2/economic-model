@@ -1,0 +1,62 @@
+[project]
+name = "ripple"
+version = "0.1.0"
+description = "A simulator of how AI adoption and policy changes ripple through the US economy"
+requires-python = ">=3.12"
+dependencies = ["ripple-engine"]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.100", # property-based tests
+    "mypy>=1.11",        # type checking
+    "pytest>=8.3",       # test runner
+    "pytest-cov>=5.0",   # engine coverage floor
+    "ruff>=0.6",         # linting and formatting
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["engine"]
+
+[tool.uv.sources]
+ripple-engine = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "engine/tests"]
+pythonpath = ["."]
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
+xfail_strict = true
+filterwarnings = ["error"]
+markers = ["economics: checks on the economics, run with `make economics`"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "ANN", # type hints everywhere
+    "B",   # likely bugs
+    "BLE", # no blanket exception handlers
+    "E",
+    "F",
+    "I",   # import order
+    "N",   # naming
+    "NPY", # no legacy global NumPy randomness
+    "RUF",
+    "S110", # no try/except/pass
+    "T20", # no printing
+    "UP",
+    "W",
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["ripple_engine", "pipeline", "trials", "behaviour"]

@@ -1,0 +1,14 @@
+[project]
+name = "ripple-engine"
+version = "0.1.0"
+description = "Ripple's simulation engine"
+requires-python = ">=3.12"
+# Runs unchanged in the browser, so nothing beyond NumPy and Pydantic may be added here.
+dependencies = ["numpy>=2.0", "pydantic>=2.7"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ripple_engine"]
