@@ -21,9 +21,6 @@ from ripple_engine.trace import (
 from ripple_engine.types import Registry, Snapshot, array_specs
 
 _MONEY = Unit.DOLLARS_PER_QUARTER
-_HOUSEHOLDS = "assumption.stand_in.households"
-_COMPANIES = "assumption.stand_in.companies"
-_JOB_MARKET = "assumption.stand_in.job_market"
 _FOREIGN_PRICES = "assumption.foreign_prices"
 _OPENING = "assumption.opening_balances"
 _DEMAND = "data.economy.final_demand"
@@ -40,6 +37,80 @@ _WHERE_USED = (
     "data.labour.emp",
     "data.labour.hours",
     _OVERRIDES,
+)
+
+_COMPANY_POLICY = ("data.policies.company", "scenario.companies")
+_NEWLY_FREED = (
+    "adoption.industry.{industry}",
+    "adoption.industry.{industry}@previous",
+    "output.industry.{industry}@previous",
+    "output.base_year.industry.{industry}",
+    "exposure.occupation.*",
+    *_WHERE_USED,
+    "data.households.p_status",
+    "data.households.hh_weight",
+    *_COMPANY_POLICY,
+)
+_CORPORATE_RATE = ("parameter.tax.corporate_rate", "scenario.policy.corporate_tax")
+# Higher corporate tax lowers investment in line with each industry's policy.
+_INVESTMENT_TAX = (
+    *_CORPORATE_RATE,
+    "data.economy.corporate_share",
+    "data.policies.company",
+    "data.economy.va",
+)
+_POLICY_REVENUE = (
+    "profits.industry.*@previous",
+    "data.economy.corporate_share",
+    *_CORPORATE_RATE,
+    "taxes.ai.total@previous",
+    "scenario.policy.revenue_use",
+)
+_JOB_SEARCH = (
+    "openings.total",
+    "unemployment.total@previous",
+    "data.transitions.transitions",
+    "data.transitions.retrain_neighbours",
+    "data.transitions.rehire_pay_drop",
+    "data.policies.reservation",
+    "data.labour.emp_state",
+    "data.labour.quit_rate",
+    "assumption.steady_baseline",
+    "parameter.matching.elasticity",
+    "parameter.work.gig_pay_ratio",
+)
+# What people do when they don't find a job, and what their partners do.
+_CHOICES = (
+    "data.policies.retrain",
+    "data.policies.move",
+    "data.policies.stop_search",
+    "data.policies.early_claim",
+    "data.policies.partner_start_search",
+    "assumption.steady_baseline",
+    "parameter.retraining.scarcity",
+    "parameter.retraining.quarters",
+)
+_TAXED_INCOME = (
+    "wages.total",
+    "data.labour.cash_share",
+    "benefits.unemployment.total",
+    "dividends.households.total",
+    "income.private.total",
+    "data.households.hh_kind",
+    "data.households.hh_children",
+)
+_BASE_SPENDING = (
+    "data.households.hh_housing_cost",
+    "data.households.hh_committed_other",
+    "data.households.hh_flexible_budget",
+    "data.households.hh_budget_shares",
+)
+_GAP = (
+    "balances.households_debt@previous",
+    "balances.households_arrears@previous",
+    "balances.households_savings@previous",
+    "income.disposable.total",
+    "spending.total",
 )
 
 FUNCTIONS = (
@@ -69,6 +140,7 @@ TOTALS = (
             "parameter.adoption.steepness",
             "data.labour.emp",
         ),
+        start=("data.exposure.adoption_today",),
     ),
     NodeTemplate(
         "freed_hours.industry.{industry}",
@@ -127,13 +199,6 @@ TOTALS = (
         inputs=("ai_spending.per_output.industry.{industry}", "output.industry.{industry}"),
     ),
     NodeTemplate(
-        "ai_tax.total",
-        "Total AI usage tax",
-        _MONEY,
-        "What companies spend on AI times the tax rate",
-        inputs=("ai_spending.industry.*", "scenario.policy.ai_usage_tax"),
-    ),
-    NodeTemplate(
         "prices.ai",
         "Price of AI services",
         Unit.PRICE_INDEX,
@@ -153,27 +218,211 @@ TOTALS = (
         r"X^0 = (I - A_{dom})^{-1} f^0",
         inputs=(_DEMAND, "data.economy.a_dom", "data.economy.import_share"),
     ),
+    # --- companies ---
+    NodeTemplate(
+        "layoffs.ai.industry.{industry}",
+        "Jobs {industry} cuts because of AI",
+        Unit.COUNT,
+        "Hours AI newly takes over, times the share that ends jobs through layoffs, plus any "
+        "hiring freeze that normal departures can't cover, divided by usual hours",
+        inputs=(*_NEWLY_FREED, "data.labour.quit_rate", "employment.industry.{industry}@previous"),
+    ),
+    NodeTemplate(
+        "freeze.industry.{industry}",
+        "Jobs {industry} leaves empty because of AI",
+        Unit.COUNT,
+        "Hours AI newly takes over, times the share handled by not replacing people who leave, "
+        "up to the number who leave, divided by usual hours",
+        inputs=(*_NEWLY_FREED, "data.labour.quit_rate", "employment.industry.{industry}@previous"),
+    ),
+    NodeTemplate(
+        "redeploy.industry.{industry}",
+        "People {industry} moves to other work because of AI",
+        Unit.COUNT,
+        "Hours AI newly takes over, times the share of people kept on other work, divided by "
+        "usual hours",
+        inputs=_NEWLY_FREED,
+    ),
+    NodeTemplate(
+        "savings.industry.{industry}",
+        "What AI saves {industry}",
+        _MONEY,
+        "Pay for the hours AI does at last quarter's output, minus what the AI and any tax on "
+        "it cost",
+        r"S_i = X_{i,t-1} \sum_o f_{i,o} w_{i,o} [1 - \phi_o \cdot scale (1 + \tau_{AI})]",
+        inputs=(
+            "output.industry.{industry}@previous",
+            "adoption.industry.{industry}",
+            "data.exposure.adoption_today",
+            "output.base_year.industry.{industry}",
+            "exposure.occupation.*",
+            *_WHERE_USED,
+            "data.labour.wage",
+        ),
+    ),
+    NodeTemplate(
+        "price_cut_share.industry.{industry}",
+        "Cost cut {industry} passes on to buyers",
+        Unit.FRACTION,
+        "Savings times the share used for lower prices, per dollar of last quarter's output",
+        r"-\Delta v_i = \pi_P S_i / X_{i,t-1}",
+        inputs=(
+            "savings.industry.{industry}",
+            "output.industry.{industry}@previous",
+            *_COMPANY_POLICY,
+        ),
+    ),
+    NodeTemplate(
+        "raises.industry.{industry}",
+        "Raises {industry} pays out of AI savings",
+        _MONEY,
+        "Savings times the share used for raises",
+        r"\pi_W S_i",
+        inputs=("savings.industry.{industry}", *_COMPANY_POLICY),
+    ),
+    NodeTemplate(
+        "investment.ai.industry.{industry}",
+        "Extra investment {industry} makes out of AI savings",
+        _MONEY,
+        "Savings times the share used for investment",
+        r"\pi_I S_i",
+        inputs=("savings.industry.{industry}", *_COMPANY_POLICY),
+    ),
+    NodeTemplate(
+        "profits.industry.{industry}",
+        "Profits in {industry}",
+        _MONEY,
+        "Sales, minus what the industry buys from others, wages, AI, AI tax and production "
+        "taxes, plus any wage subsidy; before corporate tax",
+        r"\Pi_i = p_i X_i (1 - t_i) - \sum_j p_j a_{ji} X_i - W_i - (1 + \tau_{AI}) AI_i + sub_i",
+        inputs=(
+            "output.industry.{industry}",
+            "output.base_year.industry.{industry}",
+            "prices.industry.*",
+            "wages.industry.*",
+            "ai_spending.industry.{industry}",
+            "scenario.policy.ai_usage_tax",
+            "wage_subsidy.total",
+            "data.economy.a",
+            "data.economy.a_dom",
+            "data.economy.va",
+            _FOREIGN_PRICES,
+        ),
+        start=(
+            "data.economy.va",
+            "data.economy.a",
+            "data.economy.a_dom",
+            "data.economy.import_share",
+            _DEMAND,
+            "data.households.p_wage",
+            "data.households.hh_weight",
+        ),
+    ),
+    NodeTemplate(
+        "dividends.total",
+        "Total dividends",
+        _MONEY,
+        "Each industry's profit last quarter after corporate tax, times the share it pays out, "
+        "added up; loss-making industries pay nothing",
+        r"D = \sum_i \delta_i \max(\Pi_{i,t-1} - T_i, 0)",
+        inputs=(
+            "profits.industry.*@previous",
+            "data.economy.payout",
+            "data.economy.corporate_share",
+            *_CORPORATE_RATE,
+        ),
+    ),
+    NodeTemplate(
+        "wage_subsidy.total",
+        "Wage subsidies to companies",
+        _MONEY,
+        "Policy revenue times the share used for wage subsidies",
+        inputs=_POLICY_REVENUE,
+    ),
+    # --- jobs ---
+    NodeTemplate(
+        "openings.total",
+        "Job openings",
+        Unit.COUNT,
+        "Workers each industry wants for this quarter's output, including normal vacancies and "
+        "new kinds of work, minus those still there after layoffs and departures",
+        inputs=(
+            "output.industry.*",
+            "employment.industry.*@previous",
+            "layoffs.industry.*",
+            "adoption.industry.*",
+            "exposure.occupation.*",
+            "wage_subsidy.total",
+            "wages.total",
+            "parameter.jobs.subsidy_response",
+            "scenario.new_work_per_job_automated",
+            "data.labour.vacancy_rate",
+            "data.labour.quit_rate",
+            *_COMPANY_POLICY,
+        ),
+    ),
+    NodeTemplate(
+        "layoffs.industry.{industry}",
+        "People laid off in {industry}",
+        Unit.COUNT,
+        "Jobs cut because of AI, plus people no longer needed because the industry sells less, "
+        "picked at random among those doing the work",
+        inputs=(
+            "layoffs.ai.industry.{industry}",
+            "freeze.industry.{industry}",
+            "output.industry.{industry}",
+            "employment.industry.{industry}@previous",
+            "adoption.industry.{industry}",
+            "exposure.occupation.*",
+            "data.labour.vacancy_rate",
+            *_COMPANY_POLICY,
+        ),
+    ),
     NodeTemplate(
         "employment.industry.{industry}",
         "Jobs in {industry}",
         Unit.COUNT,
-        "People working in the industry last quarter, plus hires, minus people who left",
-        inputs=("employment.industry.{industry}@previous", _JOB_MARKET),
-        start=("data.labour.emp",),
+        "People working in the industry last quarter, minus layoffs and normal departures, plus "
+        "job-seekers who found and accepted a job there",
+        inputs=(
+            "employment.industry.{industry}@previous",
+            "layoffs.industry.{industry}",
+            *_JOB_SEARCH,
+        ),
+        start=("data.households.p_status", "data.households.p_industry"),
+    ),
+    NodeTemplate(
+        "employment.occupation.{occupation}",
+        "Jobs for {occupation}",
+        Unit.COUNT,
+        "People working in the occupation last quarter, minus layoffs and normal departures, "
+        "plus job-seekers who found and accepted a job in it",
+        inputs=(
+            "employment.occupation.{occupation}@previous",
+            "layoffs.industry.*",
+            *_JOB_SEARCH,
+        ),
+        start=("data.households.p_status", "data.households.p_occupation"),
     ),
     NodeTemplate(
         "employment.total",
         "Total jobs",
         Unit.COUNT,
         "Jobs in every industry, plus people doing gig or part-time work between jobs",
-        inputs=("employment.industry.*", _JOB_MARKET),
+        inputs=("employment.industry.*", "displaced.paths.*", "parameter.work.gig_pay_ratio"),
     ),
     NodeTemplate(
         "unemployment.total",
         "People out of work and looking",
         Unit.COUNT,
-        "People looking last quarter, plus those who lost jobs, minus those who found one",
-        inputs=("unemployment.total@previous", _JOB_MARKET),
+        "People looking last quarter, plus those who lost or left jobs or started looking, minus "
+        "those who found work, retrained, retired or stopped looking",
+        inputs=(
+            "unemployment.total@previous",
+            "layoffs.industry.*",
+            *_JOB_SEARCH,
+            *_CHOICES,
+        ),
         start=("data.households.p_status",),
     ),
     NodeTemplate(
@@ -185,11 +434,66 @@ TOTALS = (
         inputs=("unemployment.total", "employment.total"),
     ),
     NodeTemplate(
+        "unemployment.duration.median",
+        "Typical time out of work",
+        Unit.QUARTERS,
+        "Quarters without a job so far: half of the people looking have been out for longer",
+        inputs=(
+            "unemployment.total@previous",
+            "data.households.p_quarters_out",
+            "layoffs.industry.*",
+            *_JOB_SEARCH,
+            *_CHOICES,
+        ),
+    ),
+    NodeTemplate(
+        "displaced.paths.{path}",
+        "People laid off since the start who are {path}",
+        Unit.COUNT,
+        "Everyone laid off since the start, by what they are doing at the end of the quarter",
+        inputs=(
+            "displaced.paths.{path}@previous",
+            "layoffs.industry.*",
+            *_JOB_SEARCH,
+            *_CHOICES,
+            "parameter.work.similar_pay",
+        ),
+        start=(_OPENING,),
+    ),
+    NodeTemplate(
+        "wages.occupation.{occupation}",
+        "Average pay for {occupation}",
+        _MONEY,
+        "Average pay of the people working in the occupation. Local pay rises when there are "
+        "more openings per job-seeker than in the same quarter without changes, and falls when "
+        "there are fewer",
+        r"w_{s,o} = w_{s,o,t-1} [1 + \theta (\frac{V/U}{V^0/U^0} - 1)]",
+        inputs=(
+            "wages.occupation.{occupation}@previous",
+            "employment.occupation.{occupation}",
+            "parameter.wages.response",
+            "data.labour.wage_state",
+            "data.rules.min_wage",
+            *_JOB_SEARCH,
+        ),
+        start=("data.households.p_wage",),
+    ),
+    # --- household incomes ---
+    NodeTemplate(
         "wages.industry.{industry}",
         "Wages paid in {industry}",
         _MONEY,
-        "Each worker's pay, added up over everyone working there at the start of the quarter",
-        inputs=("employment.industry.{industry}@previous", "data.households.p_wage"),
+        "Pay of everyone working there at the start of the quarter, plus raises from AI savings "
+        "and a share of all gig pay",
+        inputs=(
+            "employment.industry.{industry}@previous",
+            "wages.occupation.*@previous",
+            "raises.industry.{industry}",
+            "output.industry.*@previous",
+            "data.households.p_wage",
+            "data.households.hh_weight",
+            "parameter.work.gig_pay_ratio",
+        ),
     ),
     NodeTemplate(
         "wages.total",
@@ -199,56 +503,215 @@ TOTALS = (
         inputs=("wages.industry.*",),
     ),
     NodeTemplate(
-        "profits.industry.{industry}",
-        "Profits in {industry}",
+        "dividends.households.total",
+        "Dividends paid to households",
         _MONEY,
-        "Sales, minus what the industry buys from others, wages, AI and any AI tax; before "
-        "corporate tax",
-        r"\Pi_i = p_i X_i - \sum_j p_j a_{ji} X_i - W_i - (1 + \tau_{AI}) AI_i",
-        inputs=(
-            "output.industry.{industry}",
-            "prices.industry.*",
-            "wages.industry.{industry}",
-            "ai_spending.industry.{industry}",
-            "scenario.policy.ai_usage_tax",
-            "data.economy.a",
-            "data.economy.a_dom",
-            _FOREIGN_PRICES,
-        ),
-        start=("data.economy.va",),
+        "Total dividends, minus the share owned abroad",
+        r"D_H = D (1 - s_F)",
+        inputs=("dividends.total", "parameter.dividends.foreign_share"),
     ),
     NodeTemplate(
-        "dividends.total",
-        "Total dividends",
+        "income.private.total",
+        "Pensions, interest and rent",
         _MONEY,
-        "Each industry's profit last quarter times the share it pays out, added up",
-        inputs=("profits.industry.*@previous", "data.economy.payout"),
+        "The same as in the base year",
+        inputs=("data.households.hh_private_income", "data.households.hh_weight"),
+    ),
+    NodeTemplate(
+        "benefits.unemployment.total",
+        "Unemployment benefits",
+        _MONEY,
+        "For each person laid off: their state's share of past pay, between its lowest and "
+        "highest weekly amounts, for the weeks they have left",
+        inputs=(
+            "unemployment.total@previous",
+            "displaced.paths.*@previous",
+            "data.rules.ui_share",
+            "data.rules.ui_min",
+            "data.rules.ui_max",
+            "data.rules.ui_weeks",
+            "data.labour.cash_share",
+            "data.households.p_wage",
+            "data.households.p_ui_weeks",
+            "scenario.policy.unemployment_benefits",
+        ),
+    ),
+    NodeTemplate(
+        "benefits.total",
+        "Government benefits",
+        _MONEY,
+        "Unemployment benefits, plus Social Security and other benefits",
+        inputs=(
+            "benefits.unemployment.total",
+            "data.households.hh_public_income",
+            "data.households.hh_weight",
+            "displaced.paths.*@previous",
+            "data.rules.pension_rates",
+        ),
+    ),
+    NodeTemplate(
+        "payments.total",
+        "Policy payments to households",
+        _MONEY,
+        "Policy revenue times the shares paid to every adult, to people who were laid off and "
+        "to people retraining",
+        inputs=_POLICY_REVENUE,
+    ),
+    *(
+        NodeTemplate(
+            f"taxes.{name}.total",
+            label,
+            _MONEY,
+            words,
+            inputs=(*_TAXED_INCOME, *rules),
+        )
+        for name, label, words, rules in (
+            (
+                "federal",
+                "Federal income tax",
+                "For each household: the tax schedule applied to income above the standard "
+                "deduction, minus child and earned income credits",
+                (
+                    "data.rules.federal_start",
+                    "data.rules.federal_rate",
+                    "data.rules.federal_deduction",
+                    "data.rules.child_credit",
+                    "data.rules.eitc_rate",
+                ),
+            ),
+            (
+                "state",
+                "State income taxes",
+                "For each household: its state's tax schedule applied to income above its "
+                "state's deduction",
+                (
+                    "data.rules.state_start",
+                    "data.rules.state_rate",
+                    "data.rules.state_deduction",
+                    "data.rules.ui_taxed_by_state",
+                ),
+            ),
+            (
+                "payroll",
+                "Payroll taxes",
+                "For each worker: Social Security tax on pay up to the yearly cap, plus Medicare "
+                "tax, both worker's and employer's shares",
+                (
+                    "data.rules.social_security_rate",
+                    "data.rules.social_security_cap",
+                    "data.rules.medicare_rate",
+                ),
+            ),
+        )
     ),
     NodeTemplate(
         "taxes.total",
         "Taxes paid by households",
         _MONEY,
-        "Temporary rule: the same as in the base year",
-        inputs=(_HOUSEHOLDS,),
+        "Federal and state income taxes and payroll taxes, minus credits paid out",
+        inputs=("taxes.federal.total", "taxes.state.total", "taxes.payroll.total"),
+    ),
+    NodeTemplate(
+        "taxes.corporate.total",
+        "Corporate tax",
+        _MONEY,
+        "Each industry's profit last quarter, times the share made by corporations, times the "
+        "tax rate; losses aren't taxed",
+        r"T = \tau_c \sum_i s_i \max(\Pi_{i,t-1}, 0)",
+        inputs=(
+            "profits.industry.*@previous",
+            "data.economy.corporate_share",
+            *_CORPORATE_RATE,
+        ),
+    ),
+    NodeTemplate(
+        "taxes.ai.total",
+        "AI usage tax",
+        _MONEY,
+        "What companies spend on AI times the tax rate",
+        inputs=("ai_spending.industry.*", "scenario.policy.ai_usage_tax"),
+        start=(_OPENING,),
+    ),
+    NodeTemplate(
+        "taxes.production.total",
+        "Taxes on production, minus subsidies",
+        _MONEY,
+        "Each industry's base-year rate times its sales, added up",
+        inputs=(
+            "data.economy.va",
+            "output.industry.*",
+            "output.base_year.industry.*",
+            "prices.industry.*",
+        ),
     ),
     NodeTemplate(
         "income.disposable.total",
         "Household income after tax",
         _MONEY,
-        "Wages plus dividends minus taxes",
-        inputs=("wages.total", "dividends.total", "taxes.total"),
+        "Wages, dividends, pensions, interest, rent, benefits and policy payments, minus taxes",
+        inputs=(
+            "wages.total",
+            "dividends.households.total",
+            "income.private.total",
+            "benefits.total",
+            "payments.total",
+            "taxes.total",
+        ),
     ),
+    NodeTemplate(
+        "income.disposable.fifth.{fifth}",
+        "Average income after tax, {fifth}",
+        _MONEY,
+        "Average over the households that were in this fifth in the base year",
+        inputs=(
+            "wages.total",
+            "dividends.households.total",
+            "benefits.total",
+            "payments.total",
+            "taxes.total",
+            "data.households.hh_private_income",
+            "data.households.hh_income_fifth",
+            "data.households.hh_equity_share",
+            "data.households.hh_weight",
+        ),
+    ),
+    NodeTemplate(
+        "income.real.fifth.{fifth}",
+        "Average income after tax at base-year prices, {fifth}",
+        _MONEY,
+        "Each household's income divided by the average price of what it buys, then averaged",
+        inputs=(
+            "income.disposable.fifth.{fifth}",
+            "prices.category.*",
+            "data.households.hh_budget_shares",
+            "data.households.hh_weight",
+        ),
+    ),
+    # --- spending ---
     NodeTemplate(
         "spending.category.{category}",
         "Household spending on {category}",
         _MONEY,
-        "Temporary rule: the same as last quarter",
-        inputs=("spending.category.{category}@previous", _HOUSEHOLDS),
-        start=(
-            "data.households.hh_housing_cost",
-            "data.households.hh_committed_other",
-            "data.households.hh_flexible_budget",
-            "data.households.hh_budget_shares",
+        "Base-year spending. Fixed costs follow their prices; flexible spending is cut by "
+        "households in trouble and moves with lasting changes in income",
+        inputs=(
+            "income.disposable.total",
+            "payments.total",
+            "dividends.households.total",
+            "raises.industry.*",
+            "unemployment.total@previous",
+            "displaced.paths.*@previous",
+            "balances.households_savings@previous",
+            "prices.category.*",
+            "prices.category.*@previous",
+            "parameter.prices.fall_noticed",
+            "parameter.work.similar_pay",
+            "data.policies.cut_share",
+            "data.policies.spend_share",
+            "data.households.hh_credit_available",
+            "data.bridge.category_group",
+            "assumption.steady_baseline",
+            *_BASE_SPENDING,
         ),
     ),
     NodeTemplate(
@@ -258,6 +721,38 @@ TOTALS = (
         "Spending on every category, added up",
         inputs=("spending.category.*",),
     ),
+    NodeTemplate(
+        "savings.median.kind.{kind}",
+        "Typical savings of {kind}",
+        Unit.DOLLARS,
+        "Savings last quarter plus income after tax, minus spending, for each household: half of "
+        "them have less than this",
+        inputs=(
+            "savings.median.kind.{kind}@previous",
+            "income.disposable.total",
+            "spending.total",
+            "data.households.hh_kind",
+            "data.households.hh_weight",
+        ),
+        start=("data.households.hh_liquid_savings",),
+    ),
+    NodeTemplate(
+        "arrears.households_share",
+        "Share of households behind on fixed costs",
+        Unit.FRACTION,
+        "Households that owe fixed costs they couldn't cover from income, savings or credit, "
+        "divided by all households",
+        inputs=(
+            "arrears.households_share@previous",
+            "income.disposable.total",
+            "spending.total",
+            "balances.households_savings@previous",
+            "data.households.hh_credit_available",
+            "data.households.hh_weight",
+        ),
+        start=(_OPENING,),
+    ),
+    # --- other demand and trade ---
     NodeTemplate(
         "government.purchases.total",
         "Government purchases",
@@ -269,13 +764,15 @@ TOTALS = (
         "investment.total",
         "Business investment",
         _MONEY,
-        "Base-year investment plus any extra, at this quarter's prices",
+        "Base-year investment, less what higher corporate tax discourages, plus extra "
+        "investment from AI savings, at this quarter's prices",
         inputs=(
             _DEMAND,
             "prices.industry.*",
             "imports.share.industry.*",
             _FOREIGN_PRICES,
-            _COMPANIES,
+            "investment.ai.industry.*",
+            *_INVESTMENT_TAX,
         ),
     ),
     NodeTemplate(
@@ -301,30 +798,57 @@ TOTALS = (
             "data.economy.a_dom",
             _DEMAND,
             _FOREIGN_PRICES,
-            _COMPANIES,
+            "investment.ai.industry.*",
+            *_INVESTMENT_TAX,
         ),
     ),
+    # --- balances ---
     NodeTemplate(
         "balances.households_savings",
         "Household savings",
         Unit.DOLLARS,
-        "Savings last quarter plus income after tax, minus spending",
+        "Savings last quarter plus income after tax, minus spending, plus new debt and unpaid "
+        "costs",
         inputs=(
             "balances.households_savings@previous",
             "income.disposable.total",
             "spending.total",
+            "balances.households_debt",
+            "balances.households_debt@previous",
+            "balances.households_arrears",
+            "balances.households_arrears@previous",
         ),
         start=("data.households.hh_liquid_savings",),
+    ),
+    NodeTemplate(
+        "balances.households_debt",
+        "Credit households have drawn since the start",
+        Unit.DOLLARS,
+        "Credit used last quarter, plus gaps that savings couldn't cover, minus repayments",
+        inputs=(*_GAP, "data.households.hh_credit_available"),
+        start=(_OPENING,),
+    ),
+    NodeTemplate(
+        "balances.households_arrears",
+        "Fixed costs households haven't paid",
+        Unit.DOLLARS,
+        "Unpaid costs last quarter, plus gaps that neither savings nor credit could cover, minus "
+        "what was paid back",
+        inputs=(*_GAP, "data.households.hh_credit_available"),
+        start=(_OPENING,),
     ),
     NodeTemplate(
         "balances.firms",
         "Companies' money since the start",
         Unit.DOLLARS,
-        "Balance last quarter plus profits, minus dividends and investment",
+        "Balance last quarter plus profits, minus corporate tax, dividends, pensions, interest "
+        "and rent paid, and investment",
         inputs=(
             "balances.firms@previous",
             "profits.industry.*",
+            "taxes.corporate.total",
             "dividends.total",
+            "income.private.total",
             "investment.total",
         ),
         start=(_OPENING,),
@@ -333,12 +857,18 @@ TOTALS = (
         "balances.government_debt",
         "Government debt since the start",
         Unit.DOLLARS,
-        "Debt last quarter plus government purchases, minus household taxes and the AI tax",
+        "Debt last quarter plus purchases, benefits, policy payments and wage subsidies, minus "
+        "all taxes",
         inputs=(
             "balances.government_debt@previous",
             "government.purchases.total",
+            "benefits.total",
+            "payments.total",
+            "wage_subsidy.total",
             "taxes.total",
-            "ai_tax.total",
+            "taxes.corporate.total",
+            "taxes.ai.total",
+            "taxes.production.total",
         ),
         start=(_OPENING,),
     ),
@@ -346,10 +876,12 @@ TOTALS = (
         "balances.rest_of_world",
         "Other countries' money since the start",
         Unit.DOLLARS,
-        "Balance last quarter plus US imports, minus US exports",
+        "Balance last quarter plus US imports and dividends paid abroad, minus US exports",
         inputs=(
             "balances.rest_of_world@previous",
             "trade.imports.total",
+            "dividends.total",
+            "dividends.households.total",
             "trade.exports.total",
         ),
         start=(_OPENING,),
@@ -364,24 +896,77 @@ _DATA = {
     "economy.va": "Wages, profits and taxes in each industry in the base year",
     "economy.final_demand": "Who bought each industry's output in the base year",
     "economy.import_share": "Imported share of each product in the base year",
-    "economy.payout": "Share of profit each industry pays out",
+    "economy.payout": "Share of after-tax profit each industry pays out",
+    "economy.corporate_share": "Share of each industry's profit made by corporations",
     "labour.emp": "Jobs by industry and occupation in the base year",
-    "households.p_status": "Who is working, looking or neither in the base year",
-    "households.p_wage": "Each worker's pay in the base year",
+    "labour.emp_state": "Jobs by state and industry in the base year",
+    "labour.hours": "Usual hours in each job",
+    "labour.wage": "Pay by industry and occupation in the base year",
+    "labour.wage_state": "Pay by state and occupation in the base year",
+    "labour.quit_rate": "Share of each industry's workers who leave in a normal quarter",
+    "labour.vacancy_rate": "Unfilled openings per job in a normal quarter",
+    "labour.cash_share": "Share of pay that is wages and salary",
+    "households.hh_weight": "How many real households each simulated one stands for",
+    "households.hh_kind": "Who lives in each household",
+    "households.hh_children": "Children in each household",
+    "households.hh_income_fifth": "Each household's income fifth in the base year",
     "households.hh_housing_cost": "Each household's housing cost",
     "households.hh_committed_other": "Each household's other fixed costs",
     "households.hh_flexible_budget": "Each household's flexible spending",
     "households.hh_budget_shares": "How each household divides its spending",
     "households.hh_liquid_savings": "Each household's savings in the base year",
-    "labour.hours": "Usual hours in each job",
-    "labour.wage": "Pay by industry and occupation in the base year",
+    "households.hh_credit_available": "Credit each household can still draw on",
+    "households.hh_equity_share": "Each household's share of company ownership",
+    "households.hh_public_income": "Social Security and other benefits in the base year",
+    "households.hh_private_income": "Pensions, interest and rent in the base year",
+    "households.p_status": "Who is working, looking or neither in the base year",
+    "households.p_industry": "Where each person works in the base year",
+    "households.p_occupation": "Each person's occupation in the base year",
+    "households.p_wage": "Each worker's pay in the base year",
+    "households.p_ui_weeks": "Weeks of unemployment benefit each person has left",
+    "households.p_quarters_out": "How long each person has been out of work",
     "exposure.task_weight": "How each job's time is divided among its tasks",
     "exposure.task_activity": "Which kind of work each task is",
     "exposure.activity_status": "Whether each kind of work was tested, reasoned or physical",
     "exposure.limit_discount": "Physical, legal and practical limits on each task",
     "exposure.kappa": "Share of companies in each industry ready to use AI",
     "exposure.adoption_today": "Share of companies in each industry already using AI",
+    "transitions.transitions": "How often people move between occupations",
+    "transitions.retrain_neighbours": "Occupations that use similar skills",
+    "transitions.rehire_pay_drop": "Fall in pay on finding a new job, by time out of work",
     "bridge.pce_to_industry": "Which industries each kind of spending goes to",
+    "bridge.category_group": "Which kinds of spending can be cut",
+    "rules.min_wage": "Minimum wage in each state",
+    "rules.ui_share": "Share of past pay that unemployment benefits replace, by state",
+    "rules.ui_min": "Lowest weekly unemployment benefit, by state",
+    "rules.ui_max": "Highest weekly unemployment benefit, by state",
+    "rules.ui_weeks": "Longest time unemployment benefits are paid, by state",
+    "rules.ui_taxed_by_state": "Whether each state taxes unemployment benefits",
+    "rules.federal_start": "Incomes at which each federal tax rate starts",
+    "rules.federal_rate": "Federal income tax rates",
+    "rules.federal_deduction": "Federal standard deduction",
+    "rules.state_start": "Incomes at which each state tax rate starts",
+    "rules.state_rate": "State income tax rates",
+    "rules.state_deduction": "State standard deductions",
+    "rules.social_security_rate": "Social Security tax rate",
+    "rules.social_security_cap": "Highest yearly pay taxed for Social Security",
+    "rules.medicare_rate": "Medicare tax rate",
+    "rules.child_credit": "Child tax credit",
+    "rules.eitc_rate": "Earned income credit rates",
+    "rules.pension_rates": "Social Security benefit formula",
+}
+
+# Written rules about behaviour, worked out by reasoning and adjusted to household data.
+_REASONING = {
+    "policies.company": "What companies do with freed hours and savings",
+    "policies.cut_share": "How much households in trouble cut spending",
+    "policies.spend_share": "How much of a lasting rise in income households spend",
+    "policies.reservation": "Lowest pay people accept, by time out of work",
+    "policies.retrain": "How likely people are to retrain",
+    "policies.move": "How likely people are to move for work",
+    "policies.stop_search": "How likely people are to stop looking",
+    "policies.early_claim": "How likely people are to claim Social Security early",
+    "policies.partner_start_search": "How likely a partner is to start looking for work",
 }
 
 # Measured by Ripple's own trials of AI systems.
@@ -391,10 +976,11 @@ _TRIALS = {
 }
 
 _ASSUMPTIONS = (
-    (_HOUSEHOLDS, "Temporary stand-in for household taxes and spending"),
-    (_COMPANIES, "Temporary stand-in for how companies respond to AI"),
-    (_JOB_MARKET, "Temporary stand-in for how people find and lose jobs"),
     (_FOREIGN_PRICES, "Foreign prices stay at their base-year level"),
+    (
+        "assumption.steady_baseline",
+        "Without changes, household spending, jobs and the workforce stay at base-year levels",
+    ),
     ("assumption.base_year_prices", "Every price index starts at the same level"),
     (_AI_SUPPLIERS, "Companies buy AI from the industries that supply it, in line with their size"),
     ("scenario.ai.evidence", "Your setting: whether untested AI abilities count"),
@@ -403,7 +989,12 @@ _ASSUMPTIONS = (
     ("scenario.ai.ai_cost_scale", "Your setting: how much AI costs compared with today"),
     (_OVERRIDES, "Your setting: jobs or industries with their own AI settings"),
     ("scenario.policy.ai_usage_tax", "Your setting: tax on what companies spend on AI"),
-    (_OPENING, "Balances other than household savings are counted from the start of the run"),
+    ("scenario.policy.corporate_tax", "Your setting: change in the corporate tax rate"),
+    ("scenario.policy.revenue_use", "Your setting: what new tax revenue pays for"),
+    ("scenario.policy.unemployment_benefits", "Your setting: unemployment benefits"),
+    ("scenario.companies", "Your setting: how companies respond to AI"),
+    ("scenario.new_work_per_job_automated", "Your setting: new kinds of work that appear"),
+    (_OPENING, "Layoffs, AI tax and balances other than household savings start from zero"),
 )
 
 
@@ -411,9 +1002,13 @@ def _data_leaves() -> list[NodeTemplate]:
     """One leaf per snapshot array in use. The snapshot's metadata names its sources."""
     groups = {item.name: item.type for item in fields(Snapshot) if item.name != "meta"}
     leaves = []
-    for name, label in (_DATA | _TRIALS).items():
+    for name, label in (_DATA | _TRIALS | _REASONING).items():
         group, array_name = name.split(".")
-        kind: LeafKind = "trial" if name in _TRIALS else "data"
+        kind: LeafKind = "data"
+        if name in _TRIALS:
+            kind = "trial"
+        elif name in _REASONING:
+            kind = "reasoning"
         spec = array_specs(groups[group])[array_name]  # type: ignore[arg-type]
         leaves.append(leaf(f"data.{name.lower()}", label, spec.unit, kind, name))
     return leaves

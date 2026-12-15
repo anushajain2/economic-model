@@ -20,7 +20,7 @@ def households(**changes: Any) -> HouseholdState:
         "arrears": np.zeros(2),
         "income": np.zeros(2),
         "spending": np.zeros((2, 2)),
-        "situations": np.zeros((2, len(Situation)), dtype=np.bool_),
+        "situations": np.zeros((2, len(Situation)), dtype=np.int64),
     }
     return HouseholdState(**(values | changes))
 
@@ -96,8 +96,11 @@ def test_kinds_and_directions() -> None:
         "wages": {(f, h)},
         "dividends": {(f, h), (f, r)},
         "benefits": {(g, h)},
+        "private_income": {(f, h)},
         "policy_payments": {(g, h)},
+        "tax_refunds": {(g, h)},
         "wage_subsidy": {(g, f)},
+        "production_subsidy": {(g, f)},
         "consumption": {(h, f), (h, r)},
         "government_purchases": {(g, f), (g, r)},
         "investment": {(f, f), (f, r)},
@@ -111,9 +114,10 @@ def test_kinds_and_directions() -> None:
         "credit_draw": {(f, h)},
         "arrears": {(f, h)},
         "debt_repayment": {(h, f)},
+        "arrears_repayment": {(h, f)},
     }
     financial = {kind for kind, rule in a.KINDS.items() if rule.financial}
-    assert financial == {"credit_draw", "arrears", "debt_repayment"}
+    assert financial == {"credit_draw", "arrears", "debt_repayment", "arrears_repayment"}
 
 
 # --- flows and stocks ---

@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from ripple_engine import types as t
 from ripple_engine.conventions import Situation, SourceType, Unit
 
-SIZES = {"I": 2, "O": 2, "D": 2, "T": 3, "S": 2, "K": 2, "H": 2, "P": 3}
+SIZES = {"I": 2, "O": 2, "D": 2, "T": 3, "S": 2, "K": 2, "H": 2, "P": 3, "B": 2, "R": 2}
 
 
 def eye(n_rows: int, n_cols: int) -> t.SparseMatrix:
@@ -32,6 +32,7 @@ GROUPS: dict[str, type[Any]] = {
     "rules": t.RulesArrays,
     "transitions": t.TransitionArrays,
     "bridge": t.BridgeArrays,
+    "policies": t.PolicyArrays,
 }
 
 
@@ -45,6 +46,7 @@ def meta_dict() -> dict[str, Any]:
         "placeholder": True,
         "industries": codes("111CA", "HS"),
         "occupations": codes("43-4051", "47-2181"),
+        "occupation_groups": codes("office", "manual"),
         "activities": codes("d1", "d2"),
         "tasks": codes("t1", "t2", "t3"),
         "states": codes("39", "06"),
@@ -52,6 +54,8 @@ def meta_dict() -> dict[str, Any]:
         "ai_supplier_mask": [False, True],
         "n_households": 2,
         "n_persons": 3,
+        "n_household_types": 2,
+        "n_tax_rates": 2,
         "sources": [
             {
                 "id": "toy",
@@ -150,6 +154,13 @@ def test_state_types_have_the_agreed_fields() -> None:
         "ui_weeks_left",
         "reservation",
         "retraining_left",
+        "retrained",
+        "laid_off",
+        "pay_before",
+        "pension",
+        "longer_hours",
+        "low_offer",
+        "can_retrain",
     }
 
 

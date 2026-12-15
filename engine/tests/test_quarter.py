@@ -1,0 +1,135 @@
+"""What happens to people inside a quarter, checked on full runs."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from ripple_engine import io_model
+from ripple_engine import matching as m
+from ripple_engine.conventions import Situation, Status
+from ripple_engine.measures import Population
+from ripple_engine.run import run_baseline, simulate_quarters
+from ripple_engine.scenario import Scenario
+from ripple_engine.setup import prepare
+from ripple_engine.types import Snapshot
+
+from tests.fixtures.toy.snapshot import toy_params, toy_scenario, toy_snapshot
+
+LEAN = toy_scenario(companies={"behaviour": "lean"})
+
+
+def follow(snapshot: Snapshot, scenario: Scenario) -> list[Population]:
+    params = toy_params()
+    normal = run_baseline(snapshot, scenario, params, 1).quarters
+    quarters = simulate_quarters(prepare(snapshot, scenario, params), 1, normal)
+    return [population for population, _ in quarters]
+
+
+RUN = follow(toy_snapshot(copies=5), LEAN)
+
+
+def test_only_people_who_were_laid_off_can_claim() -> None:
+    for population in RUN:
+        people = population.now.persons
+        assert not (people.ui_weeks_left[~people.laid_off] > 0).any()
+    assert any((one.now.persons.ui_weeks_left > 0).any() for one in RUN)
+
+
+def test_everyone_who_keeps_their_job_gets_local_pay_changes() -> None:
+    moved = 0.0
+    for population in RUN:
+        before, now = population.before, population.now
+        old, new = before.persons, now.persons
+        stayed = (old.status == Status.EMPLOYED) & (new.status == Status.EMPLOYED)
+        for name in ("industry", "occupation", "state", "hours", "pay_before"):
+            if name != "pay_before":
+                stayed &= getattr(old, name) == getattr(new, name)
+        local = now.labour.wage / before.labour.wage
+        expected = old.wage * local[old.state, np.maximum(old.occupation, 0)]
+        same = np.isclose(new.wage, expected, rtol=1e-12)
+        assert same[stayed].mean() > 0.95  # a few left and were hired back for other pay
+        moved = max(moved, float(np.abs(local - 1).max()))
+    assert moved > 1e-3
+
+
+def test_raises_count_as_a_lasting_change_in_income() -> None:
+    """Pay tax is 10%, so households keep at least 90% of the first raises."""
+    scenario, params = toy_scenario(), toy_params()
+    snapshot = toy_snapshot()
+    normal = run_baseline(snapshot, scenario, params, 1).quarters
+    population, outputs = next(simulate_quarters(prepare(snapshot, scenario, params), 1, normal))
+    raises = outputs.plan.raises.sum()
+    kept = population.weights @ population.flows.lasting_change
+    assert raises > 0
+    assert 0.9 * raises <= kept < raises
+
+
+def test_retraining_ends_with_a_wider_search() -> None:
+    """Everyone retrains at the first chance, for two quarters."""
+    snapshot = toy_snapshot(copies=5)
+    certain = np.zeros_like(snapshot.policies.retrain)
+    certain[:, [Situation.MAIN_EARNER_LAID_OFF, Situation.SECOND_EARNER_LAID_OFF]] = 1.0
+    policies = replace(snapshot.policies, retrain=certain)
+    people = [one.now.persons for one in follow(replace(snapshot, policies=policies), LEAN)]
+    training = [one.status == Status.RETRAINING for one in people]
+    assert training[-1].any()
+    finished = 0
+    for before, middle, after, now in zip(people, people[1:], people[2:], people[3:], strict=False):
+        started = (before.status != Status.RETRAINING) & (middle.status == Status.RETRAINING)
+        assert (after.status[started] == Status.RETRAINING).all()
+        assert now.retrained[started].all()
+        again = now.status[started] == Status.RETRAINING
+        assert (now.retraining_left[started][again] == 2).all()
+        finished += int(started.sum())
+    assert finished > 0
+
+
+def test_people_grow_old_enough_to_claim_early() -> None:
+    snapshot = toy_snapshot(copies=5)
+    certain = np.ones_like(snapshot.policies.early_claim)
+    aged = replace(snapshot.households, p_age=np.full_like(snapshot.households.p_age, 61))
+    changed = replace(
+        snapshot, households=aged, policies=replace(snapshot.policies, early_claim=certain)
+    )
+    retired = [(one.now.persons.status == Status.RETIRED).sum() for one in follow(changed, LEAN)]
+    assert len(set(retired[:4])) == 1  # everyone is 61 for the first year
+    assert retired[4] > retired[3]
+
+
+def test_a_wage_subsidy_raises_the_staff_companies_want() -> None:
+    """Openings rise by response x subsidy / wages x everyone wanted."""
+    policy = {
+        "corporate_tax": {"mode": "points", "change": 0.2},
+        "revenue_use": {"wage_subsidy": 1.0, "deficit_reduction": 0.0},
+    }
+    no_ai = toy_scenario().ai.model_dump() | {"spread": 0.0}
+    scenario, snapshot = toy_scenario(ai=no_ai, policy=policy), toy_snapshot()
+    found = []
+    for response in (0.0, 1.0):
+        usual = toy_params()
+        params = replace(usual, values={**usual.values, "jobs.subsidy_response": response})
+        normal = run_baseline(snapshot, scenario, params, 1).quarters
+        population, outputs = next(
+            simulate_quarters(prepare(snapshot, scenario, params), 1, normal)
+        )
+        found.append(outputs.jobs.openings.sum())
+        share = outputs.companies.subsidy.sum() / outputs.companies.wages.sum()
+    made = population.now.economy.output / population.before.economy.output
+    staff = snapshot.labour.emp.sum(axis=1) * made  # the tax itself trims investment
+    wanted = staff @ (1 + snapshot.labour.vacancy_rate)
+    assert found[1] - found[0] == pytest.approx(share * wanted, rel=1e-3)
+
+
+def test_redeployed_people_meet_extra_demand_before_anyone_is_hired() -> None:
+    """10 workers per unit, or 8 if every freed hour went into output. Normal output is 100."""
+    kept, all_used = np.array([[10.0]]), np.array([[8.0]])
+    wanted = [
+        io_model.staff_needed(kept, all_used, np.array([output]), np.array([100.0]))[0, 0]
+        for output in (90.0, 100.0, 120.0, 130.0)
+    ]
+    assert wanted == [900.0, 1_000.0, 1_000.0, 1_040.0]
+
+
+def test_nobody_leaves_gig_work_for_lower_pay() -> None:
+    offers, old, wants = np.array([500.0, 600.0]), np.full(2, 1_000.0), np.full(2, 0.4)
+    assert m.accept(offers, old, wants, np.full(2, 550.0)).tolist() == [False, True]

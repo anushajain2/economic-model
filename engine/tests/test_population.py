@@ -4,24 +4,13 @@ from ripple_engine.conventions import Status
 from ripple_engine.population import PopulationError, population_check, start_counts
 from ripple_engine.types import PersonState
 
+from tests.fixtures import records
+
 WEIGHTS = np.array([10.0, 20.0, 30.0, 40.0, 50.0])
 
 
 def people(*statuses: int) -> PersonState:
-    n = len(statuses)
-    codes, amounts = np.zeros(n, dtype=np.int64), np.zeros(n)
-    return PersonState(
-        status=np.array(statuses, dtype=np.int64),
-        industry=codes,
-        occupation=codes,
-        state=codes,
-        wage=amounts,
-        hours=amounts,
-        quarters_out=codes,
-        ui_weeks_left=codes,
-        reservation=amounts,
-        retraining_left=codes,
-    )
+    return records.people(len(statuses), status=statuses)
 
 
 START = start_counts(people(0, 0, 0, 0, 1), WEIGHTS)

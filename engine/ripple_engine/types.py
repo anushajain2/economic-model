@@ -31,14 +31,22 @@ from ripple_engine.conventions import (
     DATA_VERSION_PATTERN,
     DOTTED_ID_PATTERN,
     ENGINE_VERSION_PATTERN,
+    FLEXIBLE_GROUPS,
     INCOME_FIFTHS,
+    MAX_EITC_CHILDREN,
     MEASUREMENT_VERSION_PATTERN,
     NO_INDEX,
+    PENSION_BENDS,
+    PLAN_QUARTERS,
     SERIES_MAX_DIMENSIONS,
     SHARES_TOLERANCE,
+    SPELL_QUARTERS,
     ActivityStatus,
     AreaType,
+    CategoryGroup,
     ChildAge,
+    CompanyChoice,
+    Filing,
     FinalDemand,
     FloatArray,
     HouseholdKind,
@@ -47,6 +55,7 @@ from ripple_engine.conventions import (
     SourceType,
     Status,
     Tenure,
+    TypeKey,
     Unit,
     ValueAdded,
 )
@@ -203,18 +212,27 @@ class EconomyArrays(ArrayBundle):
     va: FloatArray = array("I", len(ValueAdded), unit=Unit.DOLLARS_PER_QUARTER)
     final_demand: FloatArray = array("I", len(FinalDemand), unit=Unit.DOLLARS_PER_QUARTER)
     import_share: FloatArray = array("I", unit=Unit.FRACTION)
-    payout: FloatArray = array("I", unit=Unit.FRACTION)
+    payout: FloatArray = array("I", unit=Unit.FRACTION)  # of profit after tax
+    corporate_share: FloatArray = array("I", unit=Unit.FRACTION)  # of profit, made by corporations
 
 
 @dataclass(frozen=True, eq=False)
 class LabourArrays(ArrayBundle):
-    """Jobs, wages per worker, quits per quarter and usual hours."""
+    """Jobs, pay, quits per quarter and usual hours.
+
+    Pay is everything an employer spends on a worker, so it adds up to industry compensation.
+    `cash_share` is the part paid in wages and salaries, which taxes and benefits are based on.
+    `vacancy_rate` is unfilled openings at the end of a normal quarter, per job.
+    """
 
     emp: FloatArray = array("I", "O", unit=Unit.COUNT)
     wage: FloatArray = array("I", "O", unit=Unit.DOLLARS_PER_QUARTER)
     emp_state: FloatArray = array("S", "I", unit=Unit.COUNT)
     wage_state: FloatArray = array("S", "O", unit=Unit.DOLLARS_PER_QUARTER)
     quit_rate: FloatArray = array("I", unit=Unit.FRACTION)
+    vacancy_rate: FloatArray = array("I", unit=Unit.FRACTION)
+    cash_share: FloatArray = array("I", unit=Unit.FRACTION)
+    occupation_group: IntArray = array("O", unit=Unit.CODE, kind=Kind.INT)
     hours: FloatArray = array("O", unit=Unit.HOURS_PER_QUARTER)
 
 
@@ -235,7 +253,11 @@ class ExposureArrays(ArrayBundle):
 
 @dataclass(frozen=True, eq=False)
 class HouseholdArrays(ArrayBundle):
-    """Synthetic households (`hh_`) and their adults (`p_`), one row each."""
+    """Synthetic households (`hh_`) and their adults (`p_`), one row each.
+
+    Public income is Social Security and other benefits except unemployment; private income is
+    pensions, interest and rent. Both stay at their base-year level during a run.
+    """
 
     hh_weight: FloatArray = array("H", unit=Unit.COUNT)
     hh_state: IntArray = array("H", unit=Unit.CODE, kind=Kind.INT)
@@ -253,6 +275,8 @@ class HouseholdArrays(ArrayBundle):
     hh_min_debt_payment: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     hh_retirement_savings: FloatArray = array("H", unit=Unit.DOLLARS)
     hh_equity_share: FloatArray = array("H", unit=Unit.FRACTION)
+    hh_public_income: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
+    hh_private_income: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     p_household: IntArray = array("P", unit=Unit.CODE, kind=Kind.INT)
     p_age: IntArray = array("P", unit=Unit.YEARS, kind=Kind.INT)
     p_marital: IntArray = array("P", unit=Unit.CODE, kind=Kind.INT)
@@ -265,6 +289,7 @@ class HouseholdArrays(ArrayBundle):
     p_employer_insurance: BoolArray = array("P", unit=Unit.FLAG, kind=Kind.BOOL)
     p_ui_weekly: FloatArray = array("P", unit=Unit.DOLLARS_PER_WEEK)
     p_ui_weeks: IntArray = array("P", unit=Unit.WEEKS, kind=Kind.INT)
+    p_quarters_out: IntArray = array("P", unit=Unit.QUARTERS, kind=Kind.INT)
 
     def check(self, group: str, sizes: Mapping[str, int]) -> None:
         """Also raise on codes that point nowhere, negative weights or shares that miss 1."""
@@ -285,24 +310,105 @@ class HouseholdArrays(ArrayBundle):
 
 @dataclass(frozen=True, eq=False)
 class RulesArrays(ArrayBundle):
-    """Price levels by place, relative to the national average."""
+    """Laws on tax, benefits and pay, and price levels by place. Amounts are annual.
+
+    A tax schedule lists the income at which each rate starts, lowest first; schedules with
+    fewer rates repeat the last one. Payroll rates include the employer's share, because pay
+    does too. Child and earned income credits follow their usual shapes.
+    """
 
     price_parities: FloatArray = array("S", len(AreaType), unit=Unit.PRICE_INDEX)
+    min_wage: FloatArray = array("S", unit=Unit.DOLLARS_PER_HOUR)
+
+    ui_share: FloatArray = array("S", unit=Unit.FRACTION)  # of average weekly wages
+    ui_min: FloatArray = array("S", unit=Unit.DOLLARS_PER_WEEK)
+    ui_max: FloatArray = array("S", unit=Unit.DOLLARS_PER_WEEK)
+    ui_weeks: IntArray = array("S", unit=Unit.WEEKS, kind=Kind.INT)
+    ui_taxed_by_state: BoolArray = array("S", unit=Unit.FLAG, kind=Kind.BOOL)
+
+    federal_start: FloatArray = array(len(Filing), "R", unit=Unit.DOLLARS_PER_YEAR)
+    federal_rate: FloatArray = array(len(Filing), "R", unit=Unit.FRACTION)
+    federal_deduction: FloatArray = array(len(Filing), unit=Unit.DOLLARS_PER_YEAR)
+    state_start: FloatArray = array("S", len(Filing), "R", unit=Unit.DOLLARS_PER_YEAR)
+    state_rate: FloatArray = array("S", len(Filing), "R", unit=Unit.FRACTION)
+    state_deduction: FloatArray = array("S", len(Filing), unit=Unit.DOLLARS_PER_YEAR)
+
+    social_security_rate: FloatArray = array(unit=Unit.FRACTION)
+    social_security_cap: FloatArray = array(unit=Unit.DOLLARS_PER_YEAR)
+    medicare_rate: FloatArray = array(unit=Unit.FRACTION)
+
+    child_credit: FloatArray = array(unit=Unit.DOLLARS_PER_YEAR)
+    child_credit_refundable: FloatArray = array(unit=Unit.DOLLARS_PER_YEAR)
+    child_credit_earnings_floor: FloatArray = array(unit=Unit.DOLLARS_PER_YEAR)
+    child_credit_earnings_rate: FloatArray = array(unit=Unit.FRACTION)
+    child_credit_fade_start: FloatArray = array(len(Filing), unit=Unit.DOLLARS_PER_YEAR)
+    child_credit_fade_rate: FloatArray = array(unit=Unit.FRACTION)
+
+    eitc_rate: FloatArray = array(MAX_EITC_CHILDREN + 1, unit=Unit.FRACTION)
+    eitc_earnings: FloatArray = array(MAX_EITC_CHILDREN + 1, unit=Unit.DOLLARS_PER_YEAR)
+    eitc_fade_start: FloatArray = array(
+        len(Filing), MAX_EITC_CHILDREN + 1, unit=Unit.DOLLARS_PER_YEAR
+    )
+    eitc_fade_rate: FloatArray = array(MAX_EITC_CHILDREN + 1, unit=Unit.FRACTION)
+
+    pension_age: IntArray = array(unit=Unit.YEARS, kind=Kind.INT)
+    pension_bends: FloatArray = array(PENSION_BENDS, unit=Unit.DOLLARS_PER_MONTH)
+    pension_rates: FloatArray = array(PENSION_BENDS + 1, unit=Unit.FRACTION)
+    pension_early_share: FloatArray = array(unit=Unit.FRACTION)
 
 
 @dataclass(frozen=True, eq=False)
 class TransitionArrays(ArrayBundle):
-    """Occupation moves (from x to) and the occupations retraining opens up."""
+    """Occupation moves (from x to), the occupations retraining opens up, and the fall in pay
+    on re-employment by quarters out of work, from 0."""
 
     transitions: SparseMatrix = array("O", "O", unit=Unit.FRACTION, kind=Kind.SPARSE)
     retrain_neighbours: SparseMatrix = array("O", "O", unit=Unit.FRACTION, kind=Kind.SPARSE)
+    rehire_pay_drop: FloatArray = array(SPELL_QUARTERS + 1, unit=Unit.FRACTION)
 
 
 @dataclass(frozen=True, eq=False)
 class BridgeArrays(ArrayBundle):
-    """Which industries each spending category buys from."""
+    """Which industries each spending category buys from, and what kind of spending it is."""
 
     pce_to_industry: FloatArray = array("K", "I", unit=Unit.FRACTION)
+    category_group: IntArray = array("K", unit=Unit.CODE, kind=Kind.INT)
+
+
+_LEVELS, _SITUATIONS = len(Level), len(Situation)
+
+
+@dataclass(frozen=True, eq=False)
+class PolicyArrays(ArrayBundle):
+    """What companies and households are likely to do. The last dimension is a range.
+
+    `company` columns are `CompanyChoice`. Household rows are types: `type_keys` holds one code
+    per `TypeKey`, or -1 for any, and the most specific matching row applies. Probabilities are
+    per quarter. Job-search fields run over quarters out of work, spending fields over quarters
+    since the situation began.
+    """
+
+    company: FloatArray = array("I", len(CompanyChoice), _LEVELS, unit=Unit.FRACTION)
+    type_keys: IntArray = array("B", len(TypeKey), unit=Unit.CODE, kind=Kind.INT)
+    cut_share: FloatArray = array(
+        "B", _SITUATIONS, FLEXIBLE_GROUPS, PLAN_QUARTERS, _LEVELS, unit=Unit.FRACTION
+    )
+    spend_share: FloatArray = array("B", _SITUATIONS, PLAN_QUARTERS, _LEVELS, unit=Unit.FRACTION)
+    reservation: FloatArray = array("B", _SITUATIONS, SPELL_QUARTERS, _LEVELS, unit=Unit.FRACTION)
+    stop_search: FloatArray = array("B", _SITUATIONS, SPELL_QUARTERS, _LEVELS, unit=Unit.FRACTION)
+    partner_more_hours: FloatArray = array("B", _SITUATIONS, _LEVELS, unit=Unit.FRACTION)
+    partner_start_search: FloatArray = array("B", _SITUATIONS, _LEVELS, unit=Unit.FRACTION)
+    retrain: FloatArray = array("B", _SITUATIONS, _LEVELS, unit=Unit.FRACTION)
+    move: FloatArray = array("B", _SITUATIONS, _LEVELS, unit=Unit.FRACTION)
+    early_claim: FloatArray = array("B", _SITUATIONS, _LEVELS, unit=Unit.FRACTION)
+
+    def check(self, group: str, sizes: Mapping[str, int]) -> None:
+        """Also raise on shares or probabilities outside 0 to 1."""
+        super().check(group, sizes)
+        for name, spec in array_specs(type(self)).items():
+            values = getattr(self, name)
+            if spec.unit is Unit.FRACTION and ((values < 0) | (values > 1)).any():
+                raise ContractError(f"{group}.{name} has values outside 0 to 1")
 
 
 @dataclass(frozen=True, eq=False)
@@ -314,13 +420,20 @@ class HouseholdState(ArrayBundle):
     arrears: FloatArray = array("H", unit=Unit.DOLLARS)
     income: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     spending: FloatArray = array("H", "K", unit=Unit.DOLLARS_PER_QUARTER)
-    situations: BoolArray = array("H", len(Situation), unit=Unit.FLAG, kind=Kind.BOOL)
+    # Quarters in a row that each situation has applied; 0 means it doesn't.
+    situations: IntArray = array("H", len(Situation), unit=Unit.QUARTERS, kind=Kind.INT)
 
 
 @dataclass(frozen=True, eq=False)
 class PersonState(ArrayBundle):
-    """What changes about each adult from quarter to quarter. `reservation` is the lowest
-    acceptable pay as a share of old pay."""
+    """What changes about each adult from quarter to quarter.
+
+    `wage` is current pay, or the last pay of someone out of work. `reservation` is the lowest
+    acceptable pay as a share of old pay. `laid_off` marks anyone laid off since the start.
+    `pay_before` is what their job before any spell out of work would pay now. `pension` is
+    Social Security claimed during the run. `longer_hours` marks part-timers who work more
+    while someone at home is out of work.
+    """
 
     status: IntArray = array("P", unit=Unit.CODE, kind=Kind.INT)
     industry: IntArray = array("P", unit=Unit.CODE, kind=Kind.INT)
@@ -332,6 +445,13 @@ class PersonState(ArrayBundle):
     ui_weeks_left: IntArray = array("P", unit=Unit.WEEKS, kind=Kind.INT)
     reservation: FloatArray = array("P", unit=Unit.FRACTION)
     retraining_left: IntArray = array("P", unit=Unit.QUARTERS, kind=Kind.INT)
+    retrained: BoolArray = array("P", unit=Unit.FLAG, kind=Kind.BOOL)
+    laid_off: BoolArray = array("P", unit=Unit.FLAG, kind=Kind.BOOL)
+    pay_before: FloatArray = array("P", unit=Unit.DOLLARS_PER_QUARTER)
+    pension: FloatArray = array("P", unit=Unit.DOLLARS_PER_QUARTER)
+    longer_hours: BoolArray = array("P", unit=Unit.FLAG, kind=Kind.BOOL)
+    low_offer: BoolArray = array("P", unit=Unit.FLAG, kind=Kind.BOOL)  # refused one
+    can_retrain: BoolArray = array("P", unit=Unit.FLAG, kind=Kind.BOOL)
 
 
 # --- metadata and snapshot ---
@@ -390,6 +510,7 @@ class Meta(Record):
     placeholder: bool
     industries: Codes
     occupations: Codes
+    occupation_groups: Codes
     activities: Codes
     tasks: Codes
     states: Codes
@@ -397,6 +518,8 @@ class Meta(Record):
     ai_supplier_mask: tuple[bool, ...]
     n_households: int = Field(gt=0)
     n_persons: int = Field(gt=0)
+    n_household_types: int = Field(gt=0)
+    n_tax_rates: int = Field(gt=0)
     sources: tuple[SourceRecord, ...]
     files: dict[str, str]
     arrays: dict[str, ArrayEntry]
@@ -413,6 +536,8 @@ class Meta(Record):
             "K": len(self.spending_categories),
             "H": self.n_households,
             "P": self.n_persons,
+            "B": self.n_household_types,
+            "R": self.n_tax_rates,
         }
 
     @model_validator(mode="after")
@@ -449,6 +574,7 @@ class Snapshot:
     rules: RulesArrays
     transitions: TransitionArrays
     bridge: BridgeArrays
+    policies: PolicyArrays
 
     def __post_init__(self) -> None:
         sizes = self.meta.sizes
@@ -462,6 +588,9 @@ class Snapshot:
         check_codes("exposure.task_activity", self.exposure.task_activity, sizes["D"])
         status = self.exposure.activity_status
         check_codes("exposure.activity_status", status, len(ActivityStatus))
+        groups = len(self.meta.occupation_groups)
+        check_codes("labour.occupation_group", self.labour.occupation_group, groups)
+        check_codes("bridge.category_group", self.bridge.category_group, len(CategoryGroup))
 
 
 def _check_described(name: str, spec: ArraySpec, entries: Mapping[str, ArrayEntry]) -> None:

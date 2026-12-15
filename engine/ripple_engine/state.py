@@ -11,9 +11,7 @@ from ripple_engine.conventions import (
     FinalDemand,
     FloatArray,
     Sector,
-    Situation,
     Unit,
-    ValueAdded,
 )
 from ripple_engine.io_model import (
     Inputs,
@@ -23,28 +21,40 @@ from ripple_engine.io_model import (
     leontief_inverse,
     solve_output,
 )
-from ripple_engine.types import ArrayBundle, HouseholdState, PersonState, Snapshot, array
+from ripple_engine.types import (
+    ArrayBundle,
+    HouseholdState,
+    IntArray,
+    PersonState,
+    Snapshot,
+    array,
+)
 
 
 @dataclass(frozen=True, eq=False)
 class EconomyState(ArrayBundle):
-    """Industries. Output is in base-year dollars; profits are before tax."""
+    """Industries. Output is in base-year dollars; profits are before corporate tax.
+
+    `ai_tax` is this quarter's AI usage tax, which next quarter's policy payments use.
+    """
 
     prices: FloatArray = array("I", unit=Unit.PRICE_INDEX)
+    consumer_prices: FloatArray = array("K", unit=Unit.PRICE_INDEX)
     output: FloatArray = array("I", unit=Unit.DOLLARS_PER_QUARTER)
-    labour_coef: FloatArray = array("I", "O", unit=Unit.COUNT)  # workers per $ of output
     ai_spend: FloatArray = array("I", unit=Unit.DOLLARS_PER_QUARTER)
+    ai_tax: FloatArray = array("I", unit=Unit.DOLLARS_PER_QUARTER)
     profits: FloatArray = array("I", unit=Unit.DOLLARS_PER_QUARTER)
     retained: FloatArray = array("I", unit=Unit.DOLLARS_PER_QUARTER)
 
 
 @dataclass(frozen=True, eq=False)
 class LabourState(ArrayBundle):
-    """Job openings, local pay, and the rise in AI adoption since the base year."""
+    """Job openings, job-seekers, local pay, and jobs in new kinds of work created so far."""
 
     vacancies: FloatArray = array("S", "O", unit=Unit.COUNT)
+    seekers: FloatArray = array("S", "O", unit=Unit.COUNT)
     wage: FloatArray = array("S", "O", unit=Unit.DOLLARS_PER_QUARTER)
-    adoption_change: FloatArray = array("I", unit=Unit.FRACTION)
+    new_jobs: FloatArray = array("O", unit=Unit.COUNT)
 
 
 @dataclass(frozen=True)
@@ -132,13 +142,17 @@ def government_state(ledger: Ledger, debt: float) -> GovState:
     return GovState(MappingProxyType(revenue), MappingProxyType(spending), debt)
 
 
-def initial_state(snapshot: Snapshot, base: BaseYear) -> State:
+def initial_state(
+    snapshot: Snapshot, base: BaseYear, profits: FloatArray, situations: IntArray
+) -> State:
     """The end of the base year, just before quarter 0.
+
+    profits: before tax, [I]. situations: quarters in each so far, [H, situations].
 
     Household savings are real balances. Credit used, arrears and the balances of firms,
     government and the rest of the world start at zero, so they show changes since then.
     """
-    households = _initial_households(snapshot)
+    households = _initial_households(snapshot, situations)
     stocks = opening_stocks(households, snapshot.households.hh_weight, 0.0, 0.0, 0.0)
     ledger = Ledger(quarter=-1)
     zeros = np.zeros_like(base.output)
@@ -146,42 +160,51 @@ def initial_state(snapshot: Snapshot, base: BaseYear) -> State:
         quarter=-1,
         economy=EconomyState(
             prices=np.ones_like(base.output),
+            consumer_prices=np.ones(snapshot.bridge.category_group.size),
             output=base.output,
-            labour_coef=base.workers_per_output,
             ai_spend=zeros,
-            profits=snapshot.economy.va[:, ValueAdded.OPERATING_SURPLUS],
+            ai_tax=zeros,
+            profits=profits,
             retained=zeros,
         ),
         labour=LabourState(
             vacancies=np.zeros_like(snapshot.labour.wage_state),
+            seekers=np.zeros_like(snapshot.labour.wage_state),
             wage=snapshot.labour.wage_state,
-            adoption_change=zeros,
+            new_jobs=np.zeros_like(snapshot.labour.hours),
         ),
         households=households,
-        persons=_initial_persons(snapshot),
+        persons=initial_persons(snapshot),
         government=government_state(ledger, stocks.government_debt),
         accounts=AccountsState(stocks, ledger),
     )
 
 
-def _initial_households(snapshot: Snapshot) -> HouseholdState:
-    """spending_hk = (housing + other committed + flexible) x budget share, $ a quarter."""
+def initial_spending(snapshot: Snapshot) -> FloatArray:
+    """(housing + other committed + flexible) x budget share, dollars a quarter, [H, K]."""
+    data = snapshot.households
+    total = data.hh_housing_cost + data.hh_committed_other + data.hh_flexible_budget
+    return total[:, None] * data.hh_budget_shares
+
+
+def _initial_households(snapshot: Snapshot, situations: IntArray) -> HouseholdState:
     data = snapshot.households
     zeros = np.zeros_like(data.hh_weight)
-    total = data.hh_housing_cost + data.hh_committed_other + data.hh_flexible_budget
     return HouseholdState(
         savings=data.hh_liquid_savings,
         credit_used=zeros,
         arrears=zeros,
         income=zeros,
-        spending=total[:, None] * data.hh_budget_shares,
-        situations=np.zeros((zeros.size, len(Situation)), dtype=np.bool_),
+        spending=initial_spending(snapshot),
+        situations=situations,
     )
 
 
-def _initial_persons(snapshot: Snapshot) -> PersonState:
+def initial_persons(snapshot: Snapshot) -> PersonState:
+    """Every adult as the data describes them."""
     data = snapshot.households
     none = np.zeros_like(data.p_status)
+    no = np.zeros(none.size, dtype=np.bool_)
     return PersonState(
         status=data.p_status,
         industry=data.p_industry,
@@ -189,8 +212,15 @@ def _initial_persons(snapshot: Snapshot) -> PersonState:
         state=data.hh_state[data.p_household],
         wage=data.p_wage,
         hours=data.p_hours,
-        quarters_out=none,
+        quarters_out=data.p_quarters_out,
         ui_weeks_left=data.p_ui_weeks,
         reservation=np.ones_like(data.p_wage),
         retraining_left=none,
+        retrained=no,
+        laid_off=no,
+        pay_before=data.p_wage,
+        pension=np.zeros(none.size),
+        longer_hours=no,
+        low_offer=no,
+        can_retrain=no,
     )

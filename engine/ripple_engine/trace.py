@@ -19,7 +19,13 @@ from typing import Literal
 
 import numpy as np
 
-from ripple_engine.conventions import DOTTED_ID_PATTERN, ENGINE_VERSION, FloatArray, Unit
+from ripple_engine.conventions import (
+    DOTTED_ID_PATTERN,
+    ENGINE_VERSION,
+    FIXED_KEYS,
+    FloatArray,
+    Unit,
+)
 from ripple_engine.types import Meta, RegistryEntry, RunResult, Series, read_only
 
 type NodeKind = Literal["computed", "data", "trial", "reasoning", "assumption"]
@@ -333,6 +339,17 @@ _KEY_CODES = {
 }
 
 
+def key_codes(meta: Meta) -> dict[str, dict[str, tuple[int, str]]]:
+    """For each kind of key, the position and label of every code."""
+    return {
+        key: {item.code.lower(): (i, item.label) for i, item in enumerate(getattr(meta, name))}
+        for key, name in _KEY_CODES.items()
+    } | {
+        key: {code: (i, label) for i, (code, label) in enumerate(items)}
+        for key, items in FIXED_KEYS.items()
+    }
+
+
 class RunValues:
     """A run's values and labels by node id."""
 
@@ -343,10 +360,7 @@ class RunValues:
             "diff": result.diff,
         }
         self._graph = graph
-        self._codes = {
-            key: {item.code.lower(): (i, item.label) for i, item in enumerate(getattr(meta, name))}
-            for key, name in _KEY_CODES.items()
-        }
+        self._codes = key_codes(meta)
 
     def node_ids(self) -> list[str]:
         """Every id with a value in this run."""

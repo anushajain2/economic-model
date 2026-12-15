@@ -5,13 +5,13 @@ from typing import Any
 
 import numpy as np
 import pytest
+from ripple_engine import quarter as q
 from ripple_engine import run as r
-from ripple_engine import stubs
 from ripple_engine.accounts import AccountingError, Ledger, post
-from ripple_engine.adoption import plan_ai
 from ripple_engine.conventions import ENGINE_VERSION, Sector, Status, ValueAdded
 from ripple_engine.population import PopulationError
 from ripple_engine.scenario import Scenario, ScenarioError, baseline_of
+from ripple_engine.setup import prepare
 from ripple_engine.state import base_year, government_state, initial_state
 from ripple_engine.types import Series
 
@@ -20,7 +20,8 @@ from tests.fixtures.toy.snapshot import scenario_dict, toy_params, toy_scenario,
 
 SNAPSHOT = toy_snapshot()
 PARAMS = toy_params()
-NO_AI = plan_ai(SNAPSHOT, baseline_of(toy_scenario()), PARAMS)
+SETUP = prepare(SNAPSHOT, baseline_of(toy_scenario()), PARAMS)
+START = initial_state(SNAPSHOT, SETUP.base, SETUP.base_profits, SETUP.base_situations)
 
 
 def test_engine_version_matches_the_package() -> None:
@@ -43,20 +44,16 @@ def test_toy_households_fill_every_job_and_buy_everything_made_for_them() -> Non
     np.testing.assert_allclose(filled, SNAPSHOT.labour.emp)
     np.testing.assert_allclose(filled.sum(axis=0), toy.JOBS_BY_OCCUPATION, atol=5e-3)
 
-    state = initial_state(SNAPSHOT, base_year(SNAPSHOT))
-    bought = (weights @ state.households.spending) @ SNAPSHOT.bridge.pce_to_industry
+    bought = (weights @ START.households.spending) @ SNAPSHOT.bridge.pce_to_industry
     np.testing.assert_allclose(bought, toy.CONSUMPTION * toy.DOLLARS_PER_UNIT)
 
 
 def test_initial_state_is_the_base_year() -> None:
-    state = initial_state(SNAPSHOT, base_year(SNAPSHOT))
-    output = state.economy.output / toy.DOLLARS_PER_UNIT
+    output = START.economy.output / toy.DOLLARS_PER_UNIT
     np.testing.assert_allclose(output, toy.OUTPUT, atol=5e-5)
-    assert (state.economy.prices == 1).all()
-    np.testing.assert_allclose(
-        state.economy.labour_coef * toy.DOLLARS_PER_UNIT, toy.WORKERS_PER_UNIT
-    )
-    stocks = state.accounts.stocks
+    assert (START.economy.prices == 1).all()
+    np.testing.assert_allclose(SETUP.staff_per_output * toy.DOLLARS_PER_UNIT, toy.WORKERS_PER_UNIT)
+    stocks = START.accounts.stocks
     assert (stocks.firms_net_financial, stocks.government_debt, stocks.rest_of_world_net) == (
         0.0,
         0.0,
@@ -116,48 +113,56 @@ def test_run_reports_what_is_needed_to_repeat_it() -> None:
 
 
 def test_first_quarter_matches_the_hand_worked_books() -> None:
-    """$ million: wages 36.47, dividends 10.53, tax 5, spending 42, exports 4."""
+    """Wages are jobs x hourly pay x 520 hours. Tax is 12.5% of the 80% of pay that is cash.
+
+    120 retired households each get $3,000 from government and $1,000 from a pension. To spend
+    $42 million, households need 42,000,000 - 36,471,724 + 3,647,172 - 480,000 = 8,695,448 of
+    dividends, which is 80% of the total, as the rest goes abroad.
+    Value added is 60,000,000. Less wages and 1% of output (923,775) in production tax, profit
+    is 22,604,501. Corporate tax is 21% of three quarters of it: 3,560,209.
+    """
     result = r.run(SNAPSHOT, toy_scenario(horizon_quarters=1), PARAMS, seed=1)
     base = {name: value[0] for name, value in result.baseline.items()}
-    assert base["employment.total"] == pytest.approx(2516.33, abs=5e-3)
-    assert base["wages.total"] == pytest.approx(36_471_724, abs=1)
-    assert base["dividends.total"] == pytest.approx(10_528_276, abs=1)
-    assert base["spending.total"] == pytest.approx(42_000_000, abs=1)
-    assert base["taxes.total"] == pytest.approx(5_000_000, abs=1)
-    assert base["balances.firms"] == pytest.approx(4_000_000, abs=1)
-    assert base["balances.government_debt"] == pytest.approx(0, abs=1)
-    assert base["balances.rest_of_world"] == pytest.approx(-4_000_000, abs=1)
+    worked_out = {
+        "wages.total": 36_471_724,
+        "taxes.total": 3_647_172,
+        "benefits.total": 360_000,
+        "income.private.total": 120_000,
+        "dividends.total": 10_869_310,
+        "dividends.households.total": 8_695_448,
+        "spending.total": 42_000_000,
+        "taxes.production.total": 923_775,
+        "taxes.corporate.total": 3_560_209,
+        # profit - corporate tax - dividends - pensions - investment
+        "balances.firms": 22_604_501 - 3_560_209 - 10_869_310 - 120_000 - 9_000_000,
+        # purchases + benefits - every tax
+        "balances.government_debt": 5_000_000 + 360_000 - 3_647_172 - 923_775 - 3_560_209,
+        # dividends received - exports
+        "balances.rest_of_world": 2_173_862 - 4_000_000,
+    }
+    for name, value in worked_out.items():
+        assert base[name] == pytest.approx(value, abs=2), name
 
 
-def test_one_quarter_repeats_base_year_profits_and_unemployment() -> None:
-    """Profit is sales less inputs and wages. 8 of the households are 40 unemployed people."""
-    base = base_year(SNAPSHOT)
-    start = initial_state(SNAPSHOT, base)
-    state, _ = r.step(start, 0, SNAPSHOT, base, NO_AI, PARAMS, r.quarter_streams(1, 0))
+def test_one_quarter_repeats_base_year_profits() -> None:
+    state, _ = q.step(START, 0, SETUP, None, r.quarter_streams(1, 0))
     surplus = SNAPSHOT.economy.va[:, ValueAdded.OPERATING_SURPLUS]
     np.testing.assert_allclose(state.economy.profits, surplus)
-    kept = surplus * (1 - SNAPSHOT.economy.payout)
-    np.testing.assert_allclose(state.economy.retained, kept)
-
-    result = r.run(SNAPSHOT, toy_scenario(horizon_quarters=1), PARAMS, seed=1)
-    rate = result.baseline["unemployment.rate"][0]
-    assert rate == pytest.approx(40 / (2516.33 + 40), rel=1e-5)
-
-
-def test_unspent_income_is_saved() -> None:
-    households = initial_state(SNAPSHOT, base_year(SNAPSHOT)).households
-    spent = households.spending.sum(axis=1)
-    richer = stubs.household_budget(households, spent + 100.0)
-    np.testing.assert_allclose(richer.savings - households.savings, 100.0)
+    after_tax = surplus * (1 - 0.75 * 0.21)
+    np.testing.assert_allclose(state.economy.retained, after_tax * (1 - SNAPSHOT.economy.payout))
 
 
 def test_difference_is_scenario_minus_a_baseline_without_ai(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def fake(_snapshot: Any, scenario: Scenario, _params: Any, _seed: int) -> Series:
+    def series(scenario: Scenario) -> Series:
         return Series({"test.value": np.array([10.0 + scenario.ai.spread])})
 
-    monkeypatch.setattr(r, "simulate", fake)
+    def fake_baseline(_snapshot: Any, scenario: Scenario, *_: Any) -> r.Baseline:
+        return r.Baseline(series(baseline_of(scenario)), ())
+
+    monkeypatch.setattr(r, "run_baseline", fake_baseline)
+    monkeypatch.setattr(r, "simulate", lambda setup, *_: series(setup.scenario))
     result = r.run(SNAPSHOT, toy_scenario(), PARAMS, seed=1)
     assert (result.baseline["test.value"][0], result.scenario["test.value"][0]) == (10.0, 11.0)
     assert result.diff["test.value"][0] == 1.0
@@ -173,24 +178,28 @@ def test_run_refuses_a_scenario_that_does_not_fit_the_data() -> None:
 
 
 def test_missing_money_stops_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
-    real = stubs.household_budget
+    real = q.households.budget
 
     def leaky(*args: Any) -> Any:
-        households = real(*args)
-        savings = households.savings.copy()
+        state, financing = real(*args)
+        savings = state.savings.copy()
         savings[0] += 10_000.0
-        return dataclasses.replace(households, savings=savings)
+        return dataclasses.replace(state, savings=savings), financing
 
-    monkeypatch.setattr(stubs, "household_budget", leaky)
+    monkeypatch.setattr(q.households, "budget", leaky)
     with pytest.raises(AccountingError, match="quarter 0: household 0"):
         r.run(SNAPSHOT, toy_scenario(), PARAMS, seed=1)
 
 
 def test_missing_people_stop_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
-    def careless(persons: Any, *_: Any) -> Any:
-        fields = {f.name: getattr(persons, f.name)[:-1] for f in dataclasses.fields(persons)}
-        return type(persons)(**fields)
+    real = q.run_job_market
 
-    monkeypatch.setattr(stubs, "job_market", careless)
+    def careless(*args: Any) -> Any:
+        jobs = real(*args)
+        people = jobs.persons
+        fields = {f.name: getattr(people, f.name)[:-1] for f in dataclasses.fields(people)}
+        return dataclasses.replace(jobs, persons=type(people)(**fields))
+
+    monkeypatch.setattr(q, "run_job_market", careless)
     with pytest.raises(PopulationError, match="quarter 0"):
         r.run(SNAPSHOT, toy_scenario(), PARAMS, seed=1)

@@ -11,6 +11,8 @@ from ripple_engine.conventions import FloatArray, Sector, Situation, Status
 from ripple_engine.population import population_check, start_counts
 from ripple_engine.types import HouseholdState, PersonState
 
+from tests.fixtures import records
+
 pytestmark = pytest.mark.economics
 
 HOUSEHOLDS, FIRMS, GOVERNMENT, REST_OF_WORLD = Sector
@@ -61,7 +63,7 @@ class Quarter:
 def household_state(
     savings: FloatArray, debt: FloatArray, arrears: FloatArray, income: FloatArray, out: FloatArray
 ) -> HouseholdState:
-    situations = np.zeros((savings.size, len(Situation)), dtype=np.bool_)
+    situations = np.zeros((savings.size, len(Situation)), dtype=np.int64)
     return HouseholdState(savings, debt, arrears, income, out[:, None], situations)
 
 
@@ -71,7 +73,7 @@ def make_quarter(flows: list[tuple[tuple[str, Sector, Sector], list[int]]]) -> Q
     Each flow has an amount per household record; its national amount is the weighted sum.
     """
     ledger = a.Ledger(quarter=3)
-    income, spending, credit, arrears, repaid = (np.zeros(3) for _ in range(5))
+    income, spending, credit, arrears, repaid, caught_up = (np.zeros(3) for _ in range(6))
     for (kind, payer, payee), per_record in flows:
         each = np.array(per_record, dtype=np.float64)
         detail = {"paid": WEIGHTS * each, "received": WEIGHTS * each}
@@ -86,6 +88,8 @@ def make_quarter(flows: list[tuple[tuple[str, Sector, Sector], list[int]]]) -> Q
             arrears += each
         elif kind == "debt_repayment":
             repaid += each
+        elif kind == "arrears_repayment":
+            caught_up += each
         else:
             income += each if payee is HOUSEHOLDS else -each
 
@@ -93,9 +97,9 @@ def make_quarter(flows: list[tuple[tuple[str, Sector, Sector], list[int]]]) -> Q
     zero = np.zeros(3)
     households_prev = household_state(start, 2 * start, start, zero, zero)
     households_now = household_state(
-        start + income - spending + credit + arrears - repaid,
+        start + income - spending + credit + arrears - repaid - caught_up,
         2 * start + credit - repaid,
-        start + arrears,
+        start + arrears - caught_up,
         income,
         spending,
     )
@@ -166,17 +170,4 @@ def test_people_are_conserved_however_they_move(statuses: list[Status]) -> None:
 
 
 def people(statuses: list[Status]) -> PersonState:
-    n = len(statuses)
-    codes, amounts = np.zeros(n, dtype=np.int64), np.zeros(n)
-    return PersonState(
-        status=np.array(statuses, dtype=np.int64),
-        industry=codes,
-        occupation=codes,
-        state=codes,
-        wage=amounts,
-        hours=amounts,
-        quarters_out=codes,
-        ui_weeks_left=codes,
-        reservation=amounts,
-        retraining_left=codes,
-    )
+    return records.people(len(statuses), status=statuses)

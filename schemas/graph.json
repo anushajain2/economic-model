@@ -17,7 +17,9 @@
     "parameter.adoption.steepness",
     "data.labour.emp"
    ],
-   "start": [],
+   "start": [
+    "data.exposure.adoption_today"
+   ],
    "leaf": null
   },
   {
@@ -60,17 +62,23 @@
    "leaf": null
   },
   {
-   "id": "ai_tax.total",
-   "label": "Total AI usage tax",
-   "unit": "dollars per quarter",
+   "id": "arrears.households_share",
+   "label": "Share of households behind on fixed costs",
+   "unit": "fraction",
    "kind": "computed",
-   "formula_words": "What companies spend on AI times the tax rate",
+   "formula_words": "Households that owe fixed costs they couldn't cover from income, savings or credit, divided by all households",
    "formula_tex": null,
    "inputs": [
-    "ai_spending.industry.*",
-    "scenario.policy.ai_usage_tax"
+    "arrears.households_share@previous",
+    "income.disposable.total",
+    "spending.total",
+    "balances.households_savings@previous",
+    "data.households.hh_credit_available",
+    "data.households.hh_weight"
    ],
-   "start": [],
+   "start": [
+    "assumption.opening_balances"
+   ],
    "leaf": null
   },
   {
@@ -120,10 +128,10 @@
   },
   {
    "id": "assumption.opening_balances",
-   "label": "Balances other than household savings are counted from the start of the run",
+   "label": "Layoffs, AI tax and balances other than household savings start from zero",
    "unit": null,
    "kind": "assumption",
-   "formula_words": "Balances other than household savings are counted from the start of the run",
+   "formula_words": "Layoffs, AI tax and balances other than household savings start from zero",
    "formula_tex": null,
    "inputs": [],
    "start": [],
@@ -134,47 +142,17 @@
    }
   },
   {
-   "id": "assumption.stand_in.companies",
-   "label": "Temporary stand-in for how companies respond to AI",
+   "id": "assumption.steady_baseline",
+   "label": "Without changes, household spending, jobs and the workforce stay at base-year levels",
    "unit": null,
    "kind": "assumption",
-   "formula_words": "Temporary stand-in for how companies respond to AI",
+   "formula_words": "Without changes, household spending, jobs and the workforce stay at base-year levels",
    "formula_tex": null,
    "inputs": [],
    "start": [],
    "leaf": {
     "kind": "assumption",
-    "ref": "assumption.stand_in.companies",
-    "url": null
-   }
-  },
-  {
-   "id": "assumption.stand_in.households",
-   "label": "Temporary stand-in for household taxes and spending",
-   "unit": null,
-   "kind": "assumption",
-   "formula_words": "Temporary stand-in for household taxes and spending",
-   "formula_tex": null,
-   "inputs": [],
-   "start": [],
-   "leaf": {
-    "kind": "assumption",
-    "ref": "assumption.stand_in.households",
-    "url": null
-   }
-  },
-  {
-   "id": "assumption.stand_in.job_market",
-   "label": "Temporary stand-in for how people find and lose jobs",
-   "unit": null,
-   "kind": "assumption",
-   "formula_words": "Temporary stand-in for how people find and lose jobs",
-   "formula_tex": null,
-   "inputs": [],
-   "start": [],
-   "leaf": {
-    "kind": "assumption",
-    "ref": "assumption.stand_in.job_market",
+    "ref": "assumption.steady_baseline",
     "url": null
    }
   },
@@ -183,12 +161,14 @@
    "label": "Companies' money since the start",
    "unit": "dollars",
    "kind": "computed",
-   "formula_words": "Balance last quarter plus profits, minus dividends and investment",
+   "formula_words": "Balance last quarter plus profits, minus corporate tax, dividends, pensions, interest and rent paid, and investment",
    "formula_tex": null,
    "inputs": [
     "balances.firms@previous",
     "profits.industry.*",
+    "taxes.corporate.total",
     "dividends.total",
+    "income.private.total",
     "investment.total"
    ],
    "start": [
@@ -201,13 +181,58 @@
    "label": "Government debt since the start",
    "unit": "dollars",
    "kind": "computed",
-   "formula_words": "Debt last quarter plus government purchases, minus household taxes and the AI tax",
+   "formula_words": "Debt last quarter plus purchases, benefits, policy payments and wage subsidies, minus all taxes",
    "formula_tex": null,
    "inputs": [
     "balances.government_debt@previous",
     "government.purchases.total",
+    "benefits.total",
+    "payments.total",
+    "wage_subsidy.total",
     "taxes.total",
-    "ai_tax.total"
+    "taxes.corporate.total",
+    "taxes.ai.total",
+    "taxes.production.total"
+   ],
+   "start": [
+    "assumption.opening_balances"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "balances.households_arrears",
+   "label": "Fixed costs households haven't paid",
+   "unit": "dollars",
+   "kind": "computed",
+   "formula_words": "Unpaid costs last quarter, plus gaps that neither savings nor credit could cover, minus what was paid back",
+   "formula_tex": null,
+   "inputs": [
+    "balances.households_debt@previous",
+    "balances.households_arrears@previous",
+    "balances.households_savings@previous",
+    "income.disposable.total",
+    "spending.total",
+    "data.households.hh_credit_available"
+   ],
+   "start": [
+    "assumption.opening_balances"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "balances.households_debt",
+   "label": "Credit households have drawn since the start",
+   "unit": "dollars",
+   "kind": "computed",
+   "formula_words": "Credit used last quarter, plus gaps that savings couldn't cover, minus repayments",
+   "formula_tex": null,
+   "inputs": [
+    "balances.households_debt@previous",
+    "balances.households_arrears@previous",
+    "balances.households_savings@previous",
+    "income.disposable.total",
+    "spending.total",
+    "data.households.hh_credit_available"
    ],
    "start": [
     "assumption.opening_balances"
@@ -219,12 +244,16 @@
    "label": "Household savings",
    "unit": "dollars",
    "kind": "computed",
-   "formula_words": "Savings last quarter plus income after tax, minus spending",
+   "formula_words": "Savings last quarter plus income after tax, minus spending, plus new debt and unpaid costs",
    "formula_tex": null,
    "inputs": [
     "balances.households_savings@previous",
     "income.disposable.total",
-    "spending.total"
+    "spending.total",
+    "balances.households_debt",
+    "balances.households_debt@previous",
+    "balances.households_arrears",
+    "balances.households_arrears@previous"
    ],
    "start": [
     "data.households.hh_liquid_savings"
@@ -236,17 +265,73 @@
    "label": "Other countries' money since the start",
    "unit": "dollars",
    "kind": "computed",
-   "formula_words": "Balance last quarter plus US imports, minus US exports",
+   "formula_words": "Balance last quarter plus US imports and dividends paid abroad, minus US exports",
    "formula_tex": null,
    "inputs": [
     "balances.rest_of_world@previous",
     "trade.imports.total",
+    "dividends.total",
+    "dividends.households.total",
     "trade.exports.total"
    ],
    "start": [
     "assumption.opening_balances"
    ],
    "leaf": null
+  },
+  {
+   "id": "benefits.total",
+   "label": "Government benefits",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Unemployment benefits, plus Social Security and other benefits",
+   "formula_tex": null,
+   "inputs": [
+    "benefits.unemployment.total",
+    "data.households.hh_public_income",
+    "data.households.hh_weight",
+    "displaced.paths.*@previous",
+    "data.rules.pension_rates"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "benefits.unemployment.total",
+   "label": "Unemployment benefits",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "For each person laid off: their state's share of past pay, between its lowest and highest weekly amounts, for the weeks they have left",
+   "formula_tex": null,
+   "inputs": [
+    "unemployment.total@previous",
+    "displaced.paths.*@previous",
+    "data.rules.ui_share",
+    "data.rules.ui_min",
+    "data.rules.ui_max",
+    "data.rules.ui_weeks",
+    "data.labour.cash_share",
+    "data.households.p_wage",
+    "data.households.p_ui_weeks",
+    "scenario.policy.unemployment_benefits"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "data.bridge.category_group",
+   "label": "Which kinds of spending can be cut",
+   "unit": "code",
+   "kind": "data",
+   "formula_words": "Which kinds of spending can be cut",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "bridge.category_group",
+    "url": null
+   }
   },
   {
    "id": "data.bridge.pce_to_industry",
@@ -294,6 +379,21 @@
    }
   },
   {
+   "id": "data.economy.corporate_share",
+   "label": "Share of each industry's profit made by corporations",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of each industry's profit made by corporations",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "economy.corporate_share",
+    "url": null
+   }
+  },
+  {
    "id": "data.economy.final_demand",
    "label": "Who bought each industry's output in the base year",
    "unit": "dollars per quarter",
@@ -325,10 +425,10 @@
   },
   {
    "id": "data.economy.payout",
-   "label": "Share of profit each industry pays out",
+   "label": "Share of after-tax profit each industry pays out",
    "unit": "fraction",
    "kind": "data",
-   "formula_words": "Share of profit each industry pays out",
+   "formula_words": "Share of after-tax profit each industry pays out",
    "formula_tex": null,
    "inputs": [],
    "start": [],
@@ -489,6 +589,21 @@
    }
   },
   {
+   "id": "data.households.hh_children",
+   "label": "Children in each household",
+   "unit": "count",
+   "kind": "data",
+   "formula_words": "Children in each household",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_children",
+    "url": null
+   }
+  },
+  {
    "id": "data.households.hh_committed_other",
    "label": "Each household's other fixed costs",
    "unit": "dollars per quarter",
@@ -500,6 +615,36 @@
    "leaf": {
     "kind": "data",
     "ref": "households.hh_committed_other",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_credit_available",
+   "label": "Credit each household can still draw on",
+   "unit": "dollars",
+   "kind": "data",
+   "formula_words": "Credit each household can still draw on",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_credit_available",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_equity_share",
+   "label": "Each household's share of company ownership",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Each household's share of company ownership",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_equity_share",
     "url": null
    }
   },
@@ -534,6 +679,36 @@
    }
   },
   {
+   "id": "data.households.hh_income_fifth",
+   "label": "Each household's income fifth in the base year",
+   "unit": "code",
+   "kind": "data",
+   "formula_words": "Each household's income fifth in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_income_fifth",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_kind",
+   "label": "Who lives in each household",
+   "unit": "code",
+   "kind": "data",
+   "formula_words": "Who lives in each household",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_kind",
+    "url": null
+   }
+  },
+  {
    "id": "data.households.hh_liquid_savings",
    "label": "Each household's savings in the base year",
    "unit": "dollars",
@@ -545,6 +720,96 @@
    "leaf": {
     "kind": "data",
     "ref": "households.hh_liquid_savings",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_private_income",
+   "label": "Pensions, interest and rent in the base year",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Pensions, interest and rent in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_private_income",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_public_income",
+   "label": "Social Security and other benefits in the base year",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Social Security and other benefits in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_public_income",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_weight",
+   "label": "How many real households each simulated one stands for",
+   "unit": "count",
+   "kind": "data",
+   "formula_words": "How many real households each simulated one stands for",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_weight",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.p_industry",
+   "label": "Where each person works in the base year",
+   "unit": "code",
+   "kind": "data",
+   "formula_words": "Where each person works in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.p_industry",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.p_occupation",
+   "label": "Each person's occupation in the base year",
+   "unit": "code",
+   "kind": "data",
+   "formula_words": "Each person's occupation in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.p_occupation",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.p_quarters_out",
+   "label": "How long each person has been out of work",
+   "unit": "quarters",
+   "kind": "data",
+   "formula_words": "How long each person has been out of work",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.p_quarters_out",
     "url": null
    }
   },
@@ -564,6 +829,21 @@
    }
   },
   {
+   "id": "data.households.p_ui_weeks",
+   "label": "Weeks of unemployment benefit each person has left",
+   "unit": "weeks",
+   "kind": "data",
+   "formula_words": "Weeks of unemployment benefit each person has left",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.p_ui_weeks",
+    "url": null
+   }
+  },
+  {
    "id": "data.households.p_wage",
    "label": "Each worker's pay in the base year",
    "unit": "dollars per quarter",
@@ -575,6 +855,21 @@
    "leaf": {
     "kind": "data",
     "ref": "households.p_wage",
+    "url": null
+   }
+  },
+  {
+   "id": "data.labour.cash_share",
+   "label": "Share of pay that is wages and salary",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of pay that is wages and salary",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "labour.cash_share",
     "url": null
    }
   },
@@ -594,6 +889,21 @@
    }
   },
   {
+   "id": "data.labour.emp_state",
+   "label": "Jobs by state and industry in the base year",
+   "unit": "count",
+   "kind": "data",
+   "formula_words": "Jobs by state and industry in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "labour.emp_state",
+    "url": null
+   }
+  },
+  {
    "id": "data.labour.hours",
    "label": "Usual hours in each job",
    "unit": "hours per quarter",
@@ -609,6 +919,36 @@
    }
   },
   {
+   "id": "data.labour.quit_rate",
+   "label": "Share of each industry's workers who leave in a normal quarter",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of each industry's workers who leave in a normal quarter",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "labour.quit_rate",
+    "url": null
+   }
+  },
+  {
+   "id": "data.labour.vacancy_rate",
+   "label": "Unfilled openings per job in a normal quarter",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Unfilled openings per job in a normal quarter",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "labour.vacancy_rate",
+    "url": null
+   }
+  },
+  {
    "id": "data.labour.wage",
    "label": "Pay by industry and occupation in the base year",
    "unit": "dollars per quarter",
@@ -620,6 +960,471 @@
    "leaf": {
     "kind": "data",
     "ref": "labour.wage",
+    "url": null
+   }
+  },
+  {
+   "id": "data.labour.wage_state",
+   "label": "Pay by state and occupation in the base year",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Pay by state and occupation in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "labour.wage_state",
+    "url": null
+   }
+  },
+  {
+   "id": "data.policies.company",
+   "label": "What companies do with freed hours and savings",
+   "unit": "fraction",
+   "kind": "reasoning",
+   "formula_words": "What companies do with freed hours and savings",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "policies.company",
+    "url": null
+   }
+  },
+  {
+   "id": "data.policies.cut_share",
+   "label": "How much households in trouble cut spending",
+   "unit": "fraction",
+   "kind": "reasoning",
+   "formula_words": "How much households in trouble cut spending",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "policies.cut_share",
+    "url": null
+   }
+  },
+  {
+   "id": "data.policies.early_claim",
+   "label": "How likely people are to claim Social Security early",
+   "unit": "fraction",
+   "kind": "reasoning",
+   "formula_words": "How likely people are to claim Social Security early",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "policies.early_claim",
+    "url": null
+   }
+  },
+  {
+   "id": "data.policies.move",
+   "label": "How likely people are to move for work",
+   "unit": "fraction",
+   "kind": "reasoning",
+   "formula_words": "How likely people are to move for work",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "policies.move",
+    "url": null
+   }
+  },
+  {
+   "id": "data.policies.partner_start_search",
+   "label": "How likely a partner is to start looking for work",
+   "unit": "fraction",
+   "kind": "reasoning",
+   "formula_words": "How likely a partner is to start looking for work",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "policies.partner_start_search",
+    "url": null
+   }
+  },
+  {
+   "id": "data.policies.reservation",
+   "label": "Lowest pay people accept, by time out of work",
+   "unit": "fraction",
+   "kind": "reasoning",
+   "formula_words": "Lowest pay people accept, by time out of work",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "policies.reservation",
+    "url": null
+   }
+  },
+  {
+   "id": "data.policies.retrain",
+   "label": "How likely people are to retrain",
+   "unit": "fraction",
+   "kind": "reasoning",
+   "formula_words": "How likely people are to retrain",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "policies.retrain",
+    "url": null
+   }
+  },
+  {
+   "id": "data.policies.spend_share",
+   "label": "How much of a lasting rise in income households spend",
+   "unit": "fraction",
+   "kind": "reasoning",
+   "formula_words": "How much of a lasting rise in income households spend",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "policies.spend_share",
+    "url": null
+   }
+  },
+  {
+   "id": "data.policies.stop_search",
+   "label": "How likely people are to stop looking",
+   "unit": "fraction",
+   "kind": "reasoning",
+   "formula_words": "How likely people are to stop looking",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "policies.stop_search",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.child_credit",
+   "label": "Child tax credit",
+   "unit": "dollars per year",
+   "kind": "data",
+   "formula_words": "Child tax credit",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.child_credit",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.eitc_rate",
+   "label": "Earned income credit rates",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Earned income credit rates",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.eitc_rate",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.federal_deduction",
+   "label": "Federal standard deduction",
+   "unit": "dollars per year",
+   "kind": "data",
+   "formula_words": "Federal standard deduction",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.federal_deduction",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.federal_rate",
+   "label": "Federal income tax rates",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Federal income tax rates",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.federal_rate",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.federal_start",
+   "label": "Incomes at which each federal tax rate starts",
+   "unit": "dollars per year",
+   "kind": "data",
+   "formula_words": "Incomes at which each federal tax rate starts",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.federal_start",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.medicare_rate",
+   "label": "Medicare tax rate",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Medicare tax rate",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.medicare_rate",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.min_wage",
+   "label": "Minimum wage in each state",
+   "unit": "dollars per hour",
+   "kind": "data",
+   "formula_words": "Minimum wage in each state",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.min_wage",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.pension_rates",
+   "label": "Social Security benefit formula",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Social Security benefit formula",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.pension_rates",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.social_security_cap",
+   "label": "Highest yearly pay taxed for Social Security",
+   "unit": "dollars per year",
+   "kind": "data",
+   "formula_words": "Highest yearly pay taxed for Social Security",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.social_security_cap",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.social_security_rate",
+   "label": "Social Security tax rate",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Social Security tax rate",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.social_security_rate",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.state_deduction",
+   "label": "State standard deductions",
+   "unit": "dollars per year",
+   "kind": "data",
+   "formula_words": "State standard deductions",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.state_deduction",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.state_rate",
+   "label": "State income tax rates",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "State income tax rates",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.state_rate",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.state_start",
+   "label": "Incomes at which each state tax rate starts",
+   "unit": "dollars per year",
+   "kind": "data",
+   "formula_words": "Incomes at which each state tax rate starts",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.state_start",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.ui_max",
+   "label": "Highest weekly unemployment benefit, by state",
+   "unit": "dollars per week",
+   "kind": "data",
+   "formula_words": "Highest weekly unemployment benefit, by state",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.ui_max",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.ui_min",
+   "label": "Lowest weekly unemployment benefit, by state",
+   "unit": "dollars per week",
+   "kind": "data",
+   "formula_words": "Lowest weekly unemployment benefit, by state",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.ui_min",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.ui_share",
+   "label": "Share of past pay that unemployment benefits replace, by state",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of past pay that unemployment benefits replace, by state",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.ui_share",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.ui_taxed_by_state",
+   "label": "Whether each state taxes unemployment benefits",
+   "unit": "flag",
+   "kind": "data",
+   "formula_words": "Whether each state taxes unemployment benefits",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.ui_taxed_by_state",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.ui_weeks",
+   "label": "Longest time unemployment benefits are paid, by state",
+   "unit": "weeks",
+   "kind": "data",
+   "formula_words": "Longest time unemployment benefits are paid, by state",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.ui_weeks",
+    "url": null
+   }
+  },
+  {
+   "id": "data.transitions.rehire_pay_drop",
+   "label": "Fall in pay on finding a new job, by time out of work",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Fall in pay on finding a new job, by time out of work",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "transitions.rehire_pay_drop",
+    "url": null
+   }
+  },
+  {
+   "id": "data.transitions.retrain_neighbours",
+   "label": "Occupations that use similar skills",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Occupations that use similar skills",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "transitions.retrain_neighbours",
+    "url": null
+   }
+  },
+  {
+   "id": "data.transitions.transitions",
+   "label": "How often people move between occupations",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "How often people move between occupations",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "transitions.transitions",
     "url": null
    }
   },
@@ -649,7 +1454,62 @@
     "demand.consumption.industry.{industry}",
     "data.economy.final_demand",
     "imports.share.industry.{industry}",
-    "assumption.stand_in.companies"
+    "investment.ai.industry.*",
+    "scenario.policy.corporate_tax",
+    "data.economy.corporate_share",
+    "data.policies.company",
+    "data.economy.va",
+    "parameter.tax.corporate_rate"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "displaced.paths.{path}",
+   "label": "People laid off since the start who are {path}",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "Everyone laid off since the start, by what they are doing at the end of the quarter",
+   "formula_tex": null,
+   "inputs": [
+    "displaced.paths.{path}@previous",
+    "layoffs.industry.*",
+    "openings.total",
+    "unemployment.total@previous",
+    "data.transitions.transitions",
+    "data.transitions.retrain_neighbours",
+    "data.transitions.rehire_pay_drop",
+    "data.policies.reservation",
+    "data.labour.emp_state",
+    "data.labour.quit_rate",
+    "assumption.steady_baseline",
+    "parameter.matching.elasticity",
+    "parameter.work.gig_pay_ratio",
+    "data.policies.retrain",
+    "data.policies.move",
+    "data.policies.stop_search",
+    "data.policies.early_claim",
+    "data.policies.partner_start_search",
+    "assumption.steady_baseline",
+    "parameter.retraining.scarcity",
+    "parameter.retraining.quarters",
+    "parameter.work.similar_pay"
+   ],
+   "start": [
+    "assumption.opening_balances"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "dividends.households.total",
+   "label": "Dividends paid to households",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Total dividends, minus the share owned abroad",
+   "formula_tex": "D_H = D (1 - s_F)",
+   "inputs": [
+    "dividends.total",
+    "parameter.dividends.foreign_share"
    ],
    "start": [],
    "leaf": null
@@ -659,11 +1519,14 @@
    "label": "Total dividends",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Each industry's profit last quarter times the share it pays out, added up",
-   "formula_tex": null,
+   "formula_words": "Each industry's profit last quarter after corporate tax, times the share it pays out, added up; loss-making industries pay nothing",
+   "formula_tex": "D = \\sum_i \\delta_i \\max(\\Pi_{i,t-1} - T_i, 0)",
    "inputs": [
     "profits.industry.*@previous",
-    "data.economy.payout"
+    "data.economy.payout",
+    "data.economy.corporate_share",
+    "parameter.tax.corporate_rate",
+    "scenario.policy.corporate_tax"
    ],
    "start": [],
    "leaf": null
@@ -673,14 +1536,54 @@
    "label": "Jobs in {industry}",
    "unit": "count",
    "kind": "computed",
-   "formula_words": "People working in the industry last quarter, plus hires, minus people who left",
+   "formula_words": "People working in the industry last quarter, minus layoffs and normal departures, plus job-seekers who found and accepted a job there",
    "formula_tex": null,
    "inputs": [
     "employment.industry.{industry}@previous",
-    "assumption.stand_in.job_market"
+    "layoffs.industry.{industry}",
+    "openings.total",
+    "unemployment.total@previous",
+    "data.transitions.transitions",
+    "data.transitions.retrain_neighbours",
+    "data.transitions.rehire_pay_drop",
+    "data.policies.reservation",
+    "data.labour.emp_state",
+    "data.labour.quit_rate",
+    "assumption.steady_baseline",
+    "parameter.matching.elasticity",
+    "parameter.work.gig_pay_ratio"
    ],
    "start": [
-    "data.labour.emp"
+    "data.households.p_status",
+    "data.households.p_industry"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "employment.occupation.{occupation}",
+   "label": "Jobs for {occupation}",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "People working in the occupation last quarter, minus layoffs and normal departures, plus job-seekers who found and accepted a job in it",
+   "formula_tex": null,
+   "inputs": [
+    "employment.occupation.{occupation}@previous",
+    "layoffs.industry.*",
+    "openings.total",
+    "unemployment.total@previous",
+    "data.transitions.transitions",
+    "data.transitions.retrain_neighbours",
+    "data.transitions.rehire_pay_drop",
+    "data.policies.reservation",
+    "data.labour.emp_state",
+    "data.labour.quit_rate",
+    "assumption.steady_baseline",
+    "parameter.matching.elasticity",
+    "parameter.work.gig_pay_ratio"
+   ],
+   "start": [
+    "data.households.p_status",
+    "data.households.p_occupation"
    ],
    "leaf": null
   },
@@ -693,7 +1596,8 @@
    "formula_tex": null,
    "inputs": [
     "employment.industry.*",
-    "assumption.stand_in.job_market"
+    "displaced.paths.*",
+    "parameter.work.gig_pay_ratio"
    ],
    "start": [],
    "leaf": null
@@ -765,6 +1669,37 @@
    "leaf": null
   },
   {
+   "id": "freeze.industry.{industry}",
+   "label": "Jobs {industry} leaves empty because of AI",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "Hours AI newly takes over, times the share handled by not replacing people who leave, up to the number who leave, divided by usual hours",
+   "formula_tex": null,
+   "inputs": [
+    "adoption.industry.{industry}",
+    "adoption.industry.{industry}@previous",
+    "output.industry.{industry}@previous",
+    "output.base_year.industry.{industry}",
+    "exposure.occupation.*",
+    "data.exposure.ai_cost_share",
+    "scenario.ai.ai_cost_scale",
+    "scenario.policy.ai_usage_tax",
+    "data.exposure.activity_status",
+    "scenario.ai.evidence",
+    "data.labour.emp",
+    "data.labour.hours",
+    "scenario.ai.overrides",
+    "data.households.p_status",
+    "data.households.hh_weight",
+    "data.policies.company",
+    "scenario.companies",
+    "data.labour.quit_rate",
+    "employment.industry.{industry}@previous"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
    "id": "government.purchases.total",
    "label": "Government purchases",
    "unit": "dollars per quarter",
@@ -797,16 +1732,85 @@
    "leaf": null
   },
   {
+   "id": "income.disposable.fifth.{fifth}",
+   "label": "Average income after tax, {fifth}",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Average over the households that were in this fifth in the base year",
+   "formula_tex": null,
+   "inputs": [
+    "wages.total",
+    "dividends.households.total",
+    "benefits.total",
+    "payments.total",
+    "taxes.total",
+    "data.households.hh_private_income",
+    "data.households.hh_income_fifth",
+    "data.households.hh_equity_share",
+    "data.households.hh_weight"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
    "id": "income.disposable.total",
    "label": "Household income after tax",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Wages plus dividends minus taxes",
+   "formula_words": "Wages, dividends, pensions, interest, rent, benefits and policy payments, minus taxes",
    "formula_tex": null,
    "inputs": [
     "wages.total",
-    "dividends.total",
+    "dividends.households.total",
+    "income.private.total",
+    "benefits.total",
+    "payments.total",
     "taxes.total"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "income.private.total",
+   "label": "Pensions, interest and rent",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "The same as in the base year",
+   "formula_tex": null,
+   "inputs": [
+    "data.households.hh_private_income",
+    "data.households.hh_weight"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "income.real.fifth.{fifth}",
+   "label": "Average income after tax at base-year prices, {fifth}",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Each household's income divided by the average price of what it buys, then averaged",
+   "formula_tex": null,
+   "inputs": [
+    "income.disposable.fifth.{fifth}",
+    "prices.category.*",
+    "data.households.hh_budget_shares",
+    "data.households.hh_weight"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "investment.ai.industry.{industry}",
+   "label": "Extra investment {industry} makes out of AI savings",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Savings times the share used for investment",
+   "formula_tex": "\\pi_I S_i",
+   "inputs": [
+    "savings.industry.{industry}",
+    "data.policies.company",
+    "scenario.companies"
    ],
    "start": [],
    "leaf": null
@@ -816,14 +1820,96 @@
    "label": "Business investment",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Base-year investment plus any extra, at this quarter's prices",
+   "formula_words": "Base-year investment, less what higher corporate tax discourages, plus extra investment from AI savings, at this quarter's prices",
    "formula_tex": null,
    "inputs": [
     "data.economy.final_demand",
     "prices.industry.*",
     "imports.share.industry.*",
     "assumption.foreign_prices",
-    "assumption.stand_in.companies"
+    "investment.ai.industry.*",
+    "parameter.tax.corporate_rate",
+    "scenario.policy.corporate_tax",
+    "data.economy.corporate_share",
+    "data.policies.company",
+    "data.economy.va"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "layoffs.ai.industry.{industry}",
+   "label": "Jobs {industry} cuts because of AI",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "Hours AI newly takes over, times the share that ends jobs through layoffs, plus any hiring freeze that normal departures can't cover, divided by usual hours",
+   "formula_tex": null,
+   "inputs": [
+    "adoption.industry.{industry}",
+    "adoption.industry.{industry}@previous",
+    "output.industry.{industry}@previous",
+    "output.base_year.industry.{industry}",
+    "exposure.occupation.*",
+    "data.exposure.ai_cost_share",
+    "scenario.ai.ai_cost_scale",
+    "scenario.policy.ai_usage_tax",
+    "data.exposure.activity_status",
+    "scenario.ai.evidence",
+    "data.labour.emp",
+    "data.labour.hours",
+    "scenario.ai.overrides",
+    "data.households.p_status",
+    "data.households.hh_weight",
+    "data.policies.company",
+    "scenario.companies",
+    "data.labour.quit_rate",
+    "employment.industry.{industry}@previous"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "layoffs.industry.{industry}",
+   "label": "People laid off in {industry}",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "Jobs cut because of AI, plus people no longer needed because the industry sells less, picked at random among those doing the work",
+   "formula_tex": null,
+   "inputs": [
+    "layoffs.ai.industry.{industry}",
+    "freeze.industry.{industry}",
+    "output.industry.{industry}",
+    "employment.industry.{industry}@previous",
+    "adoption.industry.{industry}",
+    "exposure.occupation.*",
+    "data.labour.vacancy_rate",
+    "data.policies.company",
+    "scenario.companies"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "openings.total",
+   "label": "Job openings",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "Workers each industry wants for this quarter's output, including normal vacancies and new kinds of work, minus those still there after layoffs and departures",
+   "formula_tex": null,
+   "inputs": [
+    "output.industry.*",
+    "employment.industry.*@previous",
+    "layoffs.industry.*",
+    "adoption.industry.*",
+    "exposure.occupation.*",
+    "wage_subsidy.total",
+    "wages.total",
+    "parameter.jobs.subsidy_response",
+    "scenario.new_work_per_job_automated",
+    "data.labour.vacancy_rate",
+    "data.labour.quit_rate",
+    "data.policies.company",
+    "scenario.companies"
    ],
    "start": [],
    "leaf": null
@@ -858,7 +1944,11 @@
     "imports.share.industry.*",
     "assumption.ai_suppliers"
    ],
-   "start": [],
+   "start": [
+    "data.economy.final_demand",
+    "data.economy.a_dom",
+    "data.economy.import_share"
+   ],
    "leaf": null
   },
   {
@@ -873,6 +1963,21 @@
    "leaf": {
     "kind": "reasoning",
     "ref": "docs/reasoning/adoption_speed.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.dividends.foreign_share",
+   "label": "Share of dividends paid to owners abroad",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Share of dividends paid to owners abroad",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "Not computed yet: shares of US companies owned abroad, from the Federal Reserve's Financial Accounts",
     "url": null
    }
   },
@@ -892,6 +1997,36 @@
    }
   },
   {
+   "id": "parameter.jobs.subsidy_response",
+   "label": "How many more workers companies want when wages are subsidised",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "How many more workers companies want when wages are subsidised",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/wage_subsidy.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.matching.elasticity",
+   "label": "Weight of job-seekers, rather than openings, in hiring",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Weight of job-seekers, rather than openings, in hiring",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/job_matching.md",
+    "url": null
+   }
+  },
+  {
    "id": "parameter.prices.adjustment_speed",
    "label": "Share of the gap to the new price closed each quarter",
    "unit": null,
@@ -903,6 +2038,51 @@
    "leaf": {
     "kind": "assumption",
     "ref": "Not measured yet: to be calibrated to weekly gasoline prices and consumer price series",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.prices.fall_noticed",
+   "label": "Quarterly fall in prices that households notice",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Quarterly fall in prices that households notice",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/noticed_price_fall.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.retraining.quarters",
+   "label": "How long retraining takes",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "How long retraining takes",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/retraining.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.retraining.scarcity",
+   "label": "How scarce usual jobs must be before people consider retraining",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "How scarce usual jobs must be before people consider retraining",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/retraining.md",
     "url": null
    }
   },
@@ -920,6 +2100,85 @@
     "ref": "Internal Revenue Code, 26 U.S.C. section 11(b)",
     "url": null
    }
+  },
+  {
+   "id": "parameter.wages.response",
+   "label": "How local pay responds to openings per job-seeker",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "How local pay responds to openings per job-seeker",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/local_pay.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.work.gig_pay_ratio",
+   "label": "Pay from gig or part-time work between jobs, as a share of past pay",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Pay from gig or part-time work between jobs, as a share of past pay",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "Not computed yet: pay of people who moved from a lost job to gig or part-time work, in the Current Population Survey",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.work.similar_pay",
+   "label": "Share of old pay from which a new job counts as similar",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Share of old pay from which a new job counts as similar",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/similar_pay.md",
+    "url": null
+   }
+  },
+  {
+   "id": "payments.total",
+   "label": "Policy payments to households",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Policy revenue times the shares paid to every adult, to people who were laid off and to people retraining",
+   "formula_tex": null,
+   "inputs": [
+    "profits.industry.*@previous",
+    "data.economy.corporate_share",
+    "parameter.tax.corporate_rate",
+    "scenario.policy.corporate_tax",
+    "taxes.ai.total@previous",
+    "scenario.policy.revenue_use"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "price_cut_share.industry.{industry}",
+   "label": "Cost cut {industry} passes on to buyers",
+   "unit": "fraction",
+   "kind": "computed",
+   "formula_words": "Savings times the share used for lower prices, per dollar of last quarter's output",
+   "formula_tex": "-\\Delta v_i = \\pi_P S_i / X_{i,t-1}",
+   "inputs": [
+    "savings.industry.{industry}",
+    "output.industry.{industry}@previous",
+    "data.policies.company",
+    "scenario.companies"
+   ],
+   "start": [],
+   "leaf": null
   },
   {
    "id": "prices.ai",
@@ -950,7 +2209,9 @@
     "imports.share.industry.*",
     "assumption.foreign_prices"
    ],
-   "start": [],
+   "start": [
+    "assumption.base_year_prices"
+   ],
    "leaf": null
   },
   {
@@ -979,7 +2240,7 @@
    "formula_tex": "\\Delta p^* = (I - A_{dom}^\\top)^{-1} \\Delta v",
    "inputs": [
     "data.economy.a_dom",
-    "assumption.stand_in.companies"
+    "price_cut_share.industry.*"
    ],
    "start": [],
    "leaf": null
@@ -989,20 +2250,118 @@
    "label": "Profits in {industry}",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Sales, minus what the industry buys from others, wages, AI and any AI tax; before corporate tax",
-   "formula_tex": "\\Pi_i = p_i X_i - \\sum_j p_j a_{ji} X_i - W_i - (1 + \\tau_{AI}) AI_i",
+   "formula_words": "Sales, minus what the industry buys from others, wages, AI, AI tax and production taxes, plus any wage subsidy; before corporate tax",
+   "formula_tex": "\\Pi_i = p_i X_i (1 - t_i) - \\sum_j p_j a_{ji} X_i - W_i - (1 + \\tau_{AI}) AI_i + sub_i",
    "inputs": [
     "output.industry.{industry}",
+    "output.base_year.industry.{industry}",
     "prices.industry.*",
-    "wages.industry.{industry}",
+    "wages.industry.*",
     "ai_spending.industry.{industry}",
     "scenario.policy.ai_usage_tax",
+    "wage_subsidy.total",
     "data.economy.a",
     "data.economy.a_dom",
+    "data.economy.va",
     "assumption.foreign_prices"
    ],
    "start": [
-    "data.economy.va"
+    "data.economy.va",
+    "data.economy.a",
+    "data.economy.a_dom",
+    "data.economy.import_share",
+    "data.economy.final_demand",
+    "data.households.p_wage",
+    "data.households.hh_weight"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "raises.industry.{industry}",
+   "label": "Raises {industry} pays out of AI savings",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Savings times the share used for raises",
+   "formula_tex": "\\pi_W S_i",
+   "inputs": [
+    "savings.industry.{industry}",
+    "data.policies.company",
+    "scenario.companies"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "redeploy.industry.{industry}",
+   "label": "People {industry} moves to other work because of AI",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "Hours AI newly takes over, times the share of people kept on other work, divided by usual hours",
+   "formula_tex": null,
+   "inputs": [
+    "adoption.industry.{industry}",
+    "adoption.industry.{industry}@previous",
+    "output.industry.{industry}@previous",
+    "output.base_year.industry.{industry}",
+    "exposure.occupation.*",
+    "data.exposure.ai_cost_share",
+    "scenario.ai.ai_cost_scale",
+    "scenario.policy.ai_usage_tax",
+    "data.exposure.activity_status",
+    "scenario.ai.evidence",
+    "data.labour.emp",
+    "data.labour.hours",
+    "scenario.ai.overrides",
+    "data.households.p_status",
+    "data.households.hh_weight",
+    "data.policies.company",
+    "scenario.companies"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "savings.industry.{industry}",
+   "label": "What AI saves {industry}",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Pay for the hours AI does at last quarter's output, minus what the AI and any tax on it cost",
+   "formula_tex": "S_i = X_{i,t-1} \\sum_o f_{i,o} w_{i,o} [1 - \\phi_o \\cdot scale (1 + \\tau_{AI})]",
+   "inputs": [
+    "output.industry.{industry}@previous",
+    "adoption.industry.{industry}",
+    "data.exposure.adoption_today",
+    "output.base_year.industry.{industry}",
+    "exposure.occupation.*",
+    "data.exposure.ai_cost_share",
+    "scenario.ai.ai_cost_scale",
+    "scenario.policy.ai_usage_tax",
+    "data.exposure.activity_status",
+    "scenario.ai.evidence",
+    "data.labour.emp",
+    "data.labour.hours",
+    "scenario.ai.overrides",
+    "data.labour.wage"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "savings.median.kind.{kind}",
+   "label": "Typical savings of {kind}",
+   "unit": "dollars",
+   "kind": "computed",
+   "formula_words": "Savings last quarter plus income after tax, minus spending, for each household: half of them have less than this",
+   "formula_tex": null,
+   "inputs": [
+    "savings.median.kind.{kind}@previous",
+    "income.disposable.total",
+    "spending.total",
+    "data.households.hh_kind",
+    "data.households.hh_weight"
+   ],
+   "start": [
+    "data.households.hh_liquid_savings"
    ],
    "leaf": null
   },
@@ -1082,6 +2441,36 @@
    }
   },
   {
+   "id": "scenario.companies",
+   "label": "Your setting: how companies respond to AI",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: how companies respond to AI",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.companies",
+    "url": null
+   }
+  },
+  {
+   "id": "scenario.new_work_per_job_automated",
+   "label": "Your setting: new kinds of work that appear",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: new kinds of work that appear",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.new_work_per_job_automated",
+    "url": null
+   }
+  },
+  {
    "id": "scenario.policy.ai_usage_tax",
    "label": "Your setting: tax on what companies spend on AI",
    "unit": null,
@@ -1097,22 +2486,80 @@
    }
   },
   {
+   "id": "scenario.policy.corporate_tax",
+   "label": "Your setting: change in the corporate tax rate",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: change in the corporate tax rate",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.policy.corporate_tax",
+    "url": null
+   }
+  },
+  {
+   "id": "scenario.policy.revenue_use",
+   "label": "Your setting: what new tax revenue pays for",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: what new tax revenue pays for",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.policy.revenue_use",
+    "url": null
+   }
+  },
+  {
+   "id": "scenario.policy.unemployment_benefits",
+   "label": "Your setting: unemployment benefits",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: unemployment benefits",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.policy.unemployment_benefits",
+    "url": null
+   }
+  },
+  {
    "id": "spending.category.{category}",
    "label": "Household spending on {category}",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Temporary rule: the same as last quarter",
+   "formula_words": "Base-year spending. Fixed costs follow their prices; flexible spending is cut by households in trouble and moves with lasting changes in income",
    "formula_tex": null,
    "inputs": [
-    "spending.category.{category}@previous",
-    "assumption.stand_in.households"
-   ],
-   "start": [
+    "income.disposable.total",
+    "payments.total",
+    "dividends.households.total",
+    "raises.industry.*",
+    "unemployment.total@previous",
+    "displaced.paths.*@previous",
+    "balances.households_savings@previous",
+    "prices.category.*",
+    "prices.category.*@previous",
+    "parameter.prices.fall_noticed",
+    "parameter.work.similar_pay",
+    "data.policies.cut_share",
+    "data.policies.spend_share",
+    "data.households.hh_credit_available",
+    "data.bridge.category_group",
+    "assumption.steady_baseline",
     "data.households.hh_housing_cost",
     "data.households.hh_committed_other",
     "data.households.hh_flexible_budget",
     "data.households.hh_budget_shares"
    ],
+   "start": [],
    "leaf": null
   },
   {
@@ -1129,14 +2576,133 @@
    "leaf": null
   },
   {
+   "id": "taxes.ai.total",
+   "label": "AI usage tax",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What companies spend on AI times the tax rate",
+   "formula_tex": null,
+   "inputs": [
+    "ai_spending.industry.*",
+    "scenario.policy.ai_usage_tax"
+   ],
+   "start": [
+    "assumption.opening_balances"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "taxes.corporate.total",
+   "label": "Corporate tax",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Each industry's profit last quarter, times the share made by corporations, times the tax rate; losses aren't taxed",
+   "formula_tex": "T = \\tau_c \\sum_i s_i \\max(\\Pi_{i,t-1}, 0)",
+   "inputs": [
+    "profits.industry.*@previous",
+    "data.economy.corporate_share",
+    "parameter.tax.corporate_rate",
+    "scenario.policy.corporate_tax"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "taxes.federal.total",
+   "label": "Federal income tax",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "For each household: the tax schedule applied to income above the standard deduction, minus child and earned income credits",
+   "formula_tex": null,
+   "inputs": [
+    "wages.total",
+    "data.labour.cash_share",
+    "benefits.unemployment.total",
+    "dividends.households.total",
+    "income.private.total",
+    "data.households.hh_kind",
+    "data.households.hh_children",
+    "data.rules.federal_start",
+    "data.rules.federal_rate",
+    "data.rules.federal_deduction",
+    "data.rules.child_credit",
+    "data.rules.eitc_rate"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "taxes.payroll.total",
+   "label": "Payroll taxes",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "For each worker: Social Security tax on pay up to the yearly cap, plus Medicare tax, both worker's and employer's shares",
+   "formula_tex": null,
+   "inputs": [
+    "wages.total",
+    "data.labour.cash_share",
+    "benefits.unemployment.total",
+    "dividends.households.total",
+    "income.private.total",
+    "data.households.hh_kind",
+    "data.households.hh_children",
+    "data.rules.social_security_rate",
+    "data.rules.social_security_cap",
+    "data.rules.medicare_rate"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "taxes.production.total",
+   "label": "Taxes on production, minus subsidies",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Each industry's base-year rate times its sales, added up",
+   "formula_tex": null,
+   "inputs": [
+    "data.economy.va",
+    "output.industry.*",
+    "output.base_year.industry.*",
+    "prices.industry.*"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "taxes.state.total",
+   "label": "State income taxes",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "For each household: its state's tax schedule applied to income above its state's deduction",
+   "formula_tex": null,
+   "inputs": [
+    "wages.total",
+    "data.labour.cash_share",
+    "benefits.unemployment.total",
+    "dividends.households.total",
+    "income.private.total",
+    "data.households.hh_kind",
+    "data.households.hh_children",
+    "data.rules.state_start",
+    "data.rules.state_rate",
+    "data.rules.state_deduction",
+    "data.rules.ui_taxed_by_state"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
    "id": "taxes.total",
    "label": "Taxes paid by households",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Temporary rule: the same as in the base year",
+   "formula_words": "Federal and state income taxes and payroll taxes, minus credits paid out",
    "formula_tex": null,
    "inputs": [
-    "assumption.stand_in.households"
+    "taxes.federal.total",
+    "taxes.state.total",
+    "taxes.payroll.total"
    ],
    "start": [],
    "leaf": null
@@ -1173,7 +2739,46 @@
     "data.economy.a_dom",
     "data.economy.final_demand",
     "assumption.foreign_prices",
-    "assumption.stand_in.companies"
+    "investment.ai.industry.*",
+    "parameter.tax.corporate_rate",
+    "scenario.policy.corporate_tax",
+    "data.economy.corporate_share",
+    "data.policies.company",
+    "data.economy.va"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "unemployment.duration.median",
+   "label": "Typical time out of work",
+   "unit": "quarters",
+   "kind": "computed",
+   "formula_words": "Quarters without a job so far: half of the people looking have been out for longer",
+   "formula_tex": null,
+   "inputs": [
+    "unemployment.total@previous",
+    "data.households.p_quarters_out",
+    "layoffs.industry.*",
+    "openings.total",
+    "unemployment.total@previous",
+    "data.transitions.transitions",
+    "data.transitions.retrain_neighbours",
+    "data.transitions.rehire_pay_drop",
+    "data.policies.reservation",
+    "data.labour.emp_state",
+    "data.labour.quit_rate",
+    "assumption.steady_baseline",
+    "parameter.matching.elasticity",
+    "parameter.work.gig_pay_ratio",
+    "data.policies.retrain",
+    "data.policies.move",
+    "data.policies.stop_search",
+    "data.policies.early_claim",
+    "data.policies.partner_start_search",
+    "assumption.steady_baseline",
+    "parameter.retraining.scarcity",
+    "parameter.retraining.quarters"
    ],
    "start": [],
    "leaf": null
@@ -1197,11 +2802,30 @@
    "label": "People out of work and looking",
    "unit": "count",
    "kind": "computed",
-   "formula_words": "People looking last quarter, plus those who lost jobs, minus those who found one",
+   "formula_words": "People looking last quarter, plus those who lost or left jobs or started looking, minus those who found work, retrained, retired or stopped looking",
    "formula_tex": null,
    "inputs": [
     "unemployment.total@previous",
-    "assumption.stand_in.job_market"
+    "layoffs.industry.*",
+    "openings.total",
+    "unemployment.total@previous",
+    "data.transitions.transitions",
+    "data.transitions.retrain_neighbours",
+    "data.transitions.rehire_pay_drop",
+    "data.policies.reservation",
+    "data.labour.emp_state",
+    "data.labour.quit_rate",
+    "assumption.steady_baseline",
+    "parameter.matching.elasticity",
+    "parameter.work.gig_pay_ratio",
+    "data.policies.retrain",
+    "data.policies.move",
+    "data.policies.stop_search",
+    "data.policies.early_claim",
+    "data.policies.partner_start_search",
+    "assumption.steady_baseline",
+    "parameter.retraining.scarcity",
+    "parameter.retraining.quarters"
    ],
    "start": [
     "data.households.p_status"
@@ -1209,17 +2833,70 @@
    "leaf": null
   },
   {
+   "id": "wage_subsidy.total",
+   "label": "Wage subsidies to companies",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Policy revenue times the share used for wage subsidies",
+   "formula_tex": null,
+   "inputs": [
+    "profits.industry.*@previous",
+    "data.economy.corporate_share",
+    "parameter.tax.corporate_rate",
+    "scenario.policy.corporate_tax",
+    "taxes.ai.total@previous",
+    "scenario.policy.revenue_use"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
    "id": "wages.industry.{industry}",
    "label": "Wages paid in {industry}",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Each worker's pay, added up over everyone working there at the start of the quarter",
+   "formula_words": "Pay of everyone working there at the start of the quarter, plus raises from AI savings and a share of all gig pay",
    "formula_tex": null,
    "inputs": [
     "employment.industry.{industry}@previous",
-    "data.households.p_wage"
+    "wages.occupation.*@previous",
+    "raises.industry.{industry}",
+    "output.industry.*@previous",
+    "data.households.p_wage",
+    "data.households.hh_weight",
+    "parameter.work.gig_pay_ratio"
    ],
    "start": [],
+   "leaf": null
+  },
+  {
+   "id": "wages.occupation.{occupation}",
+   "label": "Average pay for {occupation}",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Average pay of the people working in the occupation. Local pay rises when there are more openings per job-seeker than in the same quarter without changes, and falls when there are fewer",
+   "formula_tex": "w_{s,o} = w_{s,o,t-1} [1 + \\theta (\\frac{V/U}{V^0/U^0} - 1)]",
+   "inputs": [
+    "wages.occupation.{occupation}@previous",
+    "employment.occupation.{occupation}",
+    "parameter.wages.response",
+    "data.labour.wage_state",
+    "data.rules.min_wage",
+    "openings.total",
+    "unemployment.total@previous",
+    "data.transitions.transitions",
+    "data.transitions.retrain_neighbours",
+    "data.transitions.rehire_pay_drop",
+    "data.policies.reservation",
+    "data.labour.emp_state",
+    "data.labour.quit_rate",
+    "assumption.steady_baseline",
+    "parameter.matching.elasticity",
+    "parameter.work.gig_pay_ratio"
+   ],
+   "start": [
+    "data.households.p_wage"
+   ],
    "leaf": null
   },
   {

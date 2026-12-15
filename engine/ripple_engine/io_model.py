@@ -73,7 +73,7 @@ def leontief_inverse(A_dom: FloatArray) -> FloatArray:
     unit=Unit.PRICE_INDEX,
     formula_words="The industry's own cost change, plus the cost changes of all its suppliers",
     formula_tex=r"\Delta p^* = (I - A_{dom}^\top)^{-1} \Delta v",
-    inputs=("data.economy.a_dom", "assumption.stand_in.companies"),
+    inputs=("data.economy.a_dom", "price_cut_share.industry.*"),
 )
 def price_change(A_dom: FloatArray, unit_cost_change: FloatArray) -> FloatArray:
     """Delta p* = (I - A_dom^T)^-1 Delta v, change in target prices from base, [I].
@@ -149,6 +149,7 @@ def import_shares(
         "imports.share.industry.*",
         "assumption.foreign_prices",
     ),
+    start=("assumption.base_year_prices",),
 )
 def consumer_prices(
     p: FloatArray, pce_to_industry: FloatArray, import_share: FloatArray, import_price: FloatArray
@@ -193,7 +194,12 @@ def household_demand(
         "demand.consumption.industry.{industry}",
         "data.economy.final_demand",
         "imports.share.industry.{industry}",
-        "assumption.stand_in.companies",
+        "investment.ai.industry.*",
+        "scenario.policy.corporate_tax",
+        "data.economy.corporate_share",
+        "data.policies.company",
+        "data.economy.va",
+        "parameter.tax.corporate_rate",
     ),
 )
 def domestic_final_demand(demand: RealDemand, import_share: FloatArray) -> FloatArray:
@@ -219,6 +225,7 @@ def domestic_final_demand(demand: RealDemand, import_share: FloatArray) -> Float
         "imports.share.industry.*",
         "assumption.ai_suppliers",
     ),
+    start=("data.economy.final_demand", "data.economy.a_dom", "data.economy.import_share"),
 )
 def solve_output(L: FloatArray, f_dom: FloatArray) -> FloatArray:
     """X = L f_dom, output in base-year dollars, [I].
@@ -251,6 +258,20 @@ def labour_coefficients(
 def labour_needed(per_unit: FloatArray, output: FloatArray) -> FloatArray:
     """L* = l x X, workers needed, [I, O]."""
     return per_unit * output[:, None]
+
+
+def staff_needed(
+    per_unit: FloatArray, per_unit_redeployed: FloatArray, output: FloatArray, normal: FloatArray
+) -> FloatArray:
+    """max(l x min(X, X0), l_all x X), workers needed, [I, O].
+
+    per_unit: l, workers per unit of output with redeployed people kept on, [I, O].
+    per_unit_redeployed: l_all, the same if every freed hour goes into output. normal: X0,
+    base-year output, [I]. Redeployed people meet demand above normal before anyone new is hired.
+    Invariants: at or below normal output it equals l x X; more output never needs fewer people.
+    """
+    kept = labour_needed(per_unit, np.minimum(output, normal))
+    return np.maximum(kept, labour_needed(per_unit_redeployed, output))
 
 
 def demand_gap(needed: FloatArray, employed: FloatArray) -> tuple[FloatArray, FloatArray]:

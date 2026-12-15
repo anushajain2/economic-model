@@ -1,0 +1,419 @@
+"""Engine 5: hand-worked incomes, taxes, benefits and budgets."""
+
+import csv
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from ripple_engine import government as g
+from ripple_engine import households as h
+from ripple_engine.conventions import CategoryGroup, Situation, Status
+from ripple_engine.firms import payouts
+from ripple_engine.rules_eval import filing_status, pension, schedule_tax
+from ripple_engine.run import run, run_baseline, simulate_quarters
+from ripple_engine.scenario import RevenueUse, baseline_of
+from ripple_engine.setup import prepare
+from ripple_engine.types import HouseholdState
+
+from tests.fixtures import records
+from tests.fixtures.toy import law
+from tests.fixtures.toy.policies import CUTS, toy_policies
+from tests.fixtures.toy.snapshot import scenario_dict, toy_params, toy_scenario, toy_snapshot
+
+pytestmark = pytest.mark.economics
+
+HOUSING, GROCERIES, EATING_OUT = (
+    CategoryGroup.HOUSING,
+    CategoryGroup.GROCERIES,
+    CategoryGroup.EATING_OUT,
+)
+
+
+# --- benefits ---
+
+
+def test_hh_1_unemployment_benefit() -> None:
+    """Half of weekly pay, up to $500, for 26 weeks."""
+    out = records.people(2, status=Status.UNEMPLOYED, ui_weeks_left=26)
+    weekly_pay = np.array([1_400.0, 800.0])
+    assert g.weekly_benefit(weekly_pay, out.state, law.SIMPLE, 1.0).tolist() == [500.0, 400.0]
+    paid, left = g.ui_benefits(out, weekly_pay * 13, law.SIMPLE, 1.0)
+    assert paid.tolist() == [6_500.0, 5_200.0]
+    paid, left = g.ui_benefits(replace(out, ui_weeks_left=left), weekly_pay * 13, law.SIMPLE, 1.0)
+    assert paid.tolist() == [6_500.0, 5_200.0]
+    assert left.tolist() == [0, 0]
+    paid, _ = g.ui_benefits(replace(out, ui_weeks_left=left), weekly_pay * 13, law.SIMPLE, 1.0)
+    assert paid.tolist() == [0.0, 0.0]
+
+
+def test_benefit_settings_scale_the_amount_and_the_weeks() -> None:
+    state = np.array([0, 1])
+    weekly = g.weekly_benefit(np.array([800.0, 20.0]), state, law.SIMPLE, 1.5)
+    assert weekly.tolist() == [600.0, 60.0]  # the second gets the state's $40 minimum x 1.5
+    assert g.benefit_weeks(state, law.SIMPLE, 0.5).tolist() == [13, 10]
+
+
+def test_early_pension_follows_the_formula() -> None:
+    """90% of the first $1,000 a month, 30% of the next $4,000, 15% above; 70% for going early."""
+    monthly = pension(np.array([500.0, 3_000.0, 7_000.0]), law.SIMPLE)
+    np.testing.assert_allclose(monthly, [0.7 * 450, 0.7 * 1_500, 0.7 * 2_400])
+
+
+# --- taxes ---
+
+
+def test_toy_tax_schedule() -> None:
+    """10% to $10,000, then 20%: $25,000 owes 1,000 + 3,000."""
+    starts, rates = np.array([[0.0, 10_000.0]]), np.array([[0.1, 0.2]])
+    assert schedule_tax(np.array([25_000.0]), starts, rates)[0] == pytest.approx(4_000)
+
+
+money = st.floats(0, 60_000)
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    kind=st.integers(0, 4),
+    state=st.integers(0, 1),
+    children=st.tuples(*[st.integers(0, 2)] * 3),
+    pay=st.tuples(money, money),
+    unemployment=money,
+    other=money,
+)
+def test_taxes_match_a_separate_calculator(
+    kind: int,
+    state: int,
+    children: tuple[int, int, int],
+    pay: tuple[float, float],
+    unemployment: float,
+    other: float,
+) -> None:
+    """Quarterly amounts through the engine, and yearly ones bracket by bracket by hand."""
+    data = toy_snapshot().households
+    one = replace(
+        data,
+        **{
+            name: getattr(data, name)[:1]
+            for name in vars(data)
+            if name.startswith("hh_") and name not in ("hh_kind", "hh_children")
+        },
+        **{name: getattr(data, name)[:2] for name in vars(data) if name.startswith("p_")},
+        hh_kind=np.array([kind]),
+        hh_children=np.array([children]),
+    )
+    home = np.array([0, 0])
+    incomes = g.Incomes(
+        cash_wages=np.array([sum(pay)]),
+        unemployment=np.array([unemployment]),
+        property=np.array([other]),
+        payroll_tax=g.household_payroll_tax(np.array(pay), home, 1, law.FULL),
+    )
+    taxes = g.household_taxes(incomes, one, np.array([state]), law.FULL)
+    by_hand = law.yearly_taxes(
+        law.FULL,
+        state,
+        int(filing_status(np.array([kind]))[0]),
+        sum(children),
+        [4 * amount for amount in pay],
+        4 * unemployment,
+        4 * other,
+    )
+    for name, expected in by_hand.items():
+        assert 4 * getattr(taxes, name)[0] == pytest.approx(expected, abs=1e-4), name
+
+
+def test_fifty_worked_households() -> None:
+    """Taxes in a table anyone can check line by line, from the invented law in law.py."""
+    path = Path(law.__file__).with_name("households_expected.csv")
+    with path.open() as file:
+        rows = [{name: float(value) for name, value in row.items()} for row in csv.DictReader(file)]
+    assert len(rows) == 50
+    column = {name: np.array([row[name] for row in rows]) for name in rows[0]}
+    homes = np.arange(50)
+    pay = np.concatenate([column["pay_1"], column["pay_2"]]) / 4
+    children = np.zeros((50, 3), dtype=np.int64)
+    children[:, 0] = column["children"]
+    kinds = {int(filing_status(np.array([kind]))[0]): kind for kind in range(5)}
+    data = replace(
+        toy_snapshot().households,
+        hh_kind=np.array([kinds[int(filing)] for filing in column["filing"]]),
+        hh_children=children,
+    )
+    incomes = g.Incomes(
+        cash_wages=(column["pay_1"] + column["pay_2"]) / 4,
+        unemployment=column["unemployment"] / 4,
+        property=column["other_income"] / 4,
+        payroll_tax=g.household_payroll_tax(pay, np.tile(homes, 2), 50, law.FULL),
+    )
+    taxes = g.household_taxes(incomes, data, column["state"].astype(np.int64), law.FULL)
+    for found, name in (
+        (taxes.federal, "federal"),
+        (taxes.state, "state_tax"),
+        (taxes.payroll, "payroll"),
+    ):
+        np.testing.assert_allclose(4 * found, column[name], atol=0.006, err_msg=name)
+
+
+def test_credits_can_pay_out_more_than_the_tax() -> None:
+    """A single parent of two earning $15,000.
+
+    Below the $12,000 deduction there is $3,000 to tax: $300. Child credit: 300 against it,
+    then 15% of earnings above 2,500 = 1,875 of the 3,700 left. Earned income credit: 40%.
+    """
+    taxes = law.yearly_taxes(law.FULL, 1, 2, 2, [15_000.0], 0.0, 0.0)
+    assert taxes["federal"] == pytest.approx(-1_875 - 6_000)
+
+
+# --- what companies and government pay out ---
+
+
+def test_dividends_at_home() -> None:
+    """$1 million with 30% owned abroad leaves $700,000, split by ownership."""
+    weights, shares = np.array([10.0, 20.0]), np.array([3.0, 2.0])
+    each = h.dividend_income(1e6, 0.3, shares, weights)
+    assert weights @ each == pytest.approx(700_000)
+    assert each[0] / each[1] == pytest.approx(1.5)
+
+
+def test_corporate_tax_comes_before_dividends() -> None:
+    profit = np.array([1_000.0, -200.0])
+    tax = g.corporate_tax(profit, np.array([0.75, 1.0]), 0.2)
+    np.testing.assert_allclose(tax, [150.0, 0.0])
+    assert payouts(profit - tax, np.array([0.4, 0.4]))[0].tolist() == [340.0, 0.0]
+
+
+def test_a_billion_shared_among_two_million_adults_is_500_each() -> None:
+    adults = records.people(4)
+    weights = np.full(4, 500_000.0)
+    split = g.split_revenue(
+        1e9, RevenueUse(equal_payment_per_adult=1.0, deficit_reduction=0.0), adults, weights
+    )
+    assert g.policy_payments(split, adults, weights).tolist() == [500.0] * 4
+
+
+def test_payments_reach_only_the_people_they_are_for() -> None:
+    people = records.people(
+        4,
+        status=[Status.EMPLOYED, Status.UNEMPLOYED, Status.UNEMPLOYED, Status.RETRAINING],
+        laid_off=[True, True, False, True],
+    )
+    weights = np.array([1.0, 2.0, 3.0, 4.0])
+    uses = RevenueUse(
+        displaced_worker_payment=0.25, retraining=0.5, wage_subsidy=0.25, deficit_reduction=0.0
+    )
+    split = g.split_revenue(800.0, uses, people, weights)
+    assert g.policy_payments(split, people, weights).tolist() == [0.0, 100.0, 0.0, 100.0]
+    assert split.to_firms == 200.0
+    nobody = replace(people, status=np.zeros(4, dtype=np.int64))
+    unspent = g.split_revenue(800.0, uses, nobody, weights)
+    assert (unspent.to_displaced, unspent.to_retraining) == (0.0, 0.0)
+
+
+# --- budgets ---
+
+
+def pay_for(
+    savings: float, credit: float, disposable: float, fixed: float, flexible: float, **owed: float
+) -> tuple[HouseholdState, h.Financing]:
+    before = records.households(
+        1,
+        2,
+        savings=np.array([float(savings)]),
+        **{name: np.array([value]) for name, value in owed.items()},
+    )
+    return h.budget(
+        before,
+        np.array([float(disposable)]),
+        np.array([[fixed, 0.0]]),
+        np.array([[0.0, flexible]]),
+        np.array([float(credit)]),
+        before.situations,
+    )
+
+
+def test_hh_2_savings_cover_a_gap() -> None:
+    """Income 18,000 less tax 2,700, against 9,600 fixed and 7,500 flexible: 1,800 short."""
+    now, _ = pay_for(6_400, 0, 18_000 - 2_700, 9_600, 7_500)
+    assert now.savings[0] == 4_600
+    assert now.spending.tolist() == [[9_600, 7_500]]
+
+
+def test_hh_2_cushion() -> None:
+    months = h.cushion_months(np.array([6_400.0]), np.array([9_600.0]), np.zeros(1))
+    assert months[0] == pytest.approx(2.0)
+
+
+def test_hh_3_savings_then_credit_then_unpaid_bills() -> None:
+    now, paid = pay_for(1_000, 500, 8_000, 9_000, 1_000)
+    assert (now.savings[0], paid.credit_drawn[0], paid.arrears_added[0]) == (0, 500, 500)
+
+
+def test_a_surplus_is_saved_after_paying_what_is_owed() -> None:
+    now, _ = pay_for(1_000, 0, 10_700, 9_000, 1_000)
+    assert now.savings[0] == 1_700
+    now, paid = pay_for(1_000, 500, 10_700, 9_000, 1_000, arrears=200.0, credit_used=400.0)
+    assert (paid.arrears_repaid[0], paid.credit_repaid[0], now.savings[0]) == (200, 400, 1_100)
+
+
+def test_flexible_spending_stops_before_bills_go_unpaid() -> None:
+    """$10,000 for $9,000 of fixed costs, $600 of groceries and $800 of eating out."""
+    group = np.array([HOUSING, GROCERIES, EATING_OUT])
+    kept = h.within_means(
+        np.array([[0.0, 600.0, 800.0]]),
+        group,
+        np.array([10_000.0]),
+        np.array([[9_000.0, 0.0, 0.0]]),
+        records.households(1, 3),
+        np.zeros(1),
+    )
+    np.testing.assert_allclose(kept, [[0.0, 600.0, 400.0]])
+
+
+def test_unpaid_bills_are_settled_before_anything_optional() -> None:
+    """The same household, now owing $300 from before."""
+    kept = h.within_means(
+        np.array([[0.0, 600.0, 800.0]]),
+        np.array([HOUSING, GROCERIES, EATING_OUT]),
+        np.array([10_000.0]),
+        np.array([[9_000.0, 0.0, 0.0]]),
+        records.households(1, 3, arrears=np.array([300.0])),
+        np.zeros(1),
+    )
+    np.testing.assert_allclose(kept, [[0.0, 600.0, 100.0]])
+
+
+def test_hh_4_the_deepest_cut_wins() -> None:
+    """Laid off with under a month of savings cuts eating out by 50%; a pay cut halves that."""
+    both = np.zeros((1, len(Situation)), dtype=np.int64)
+    both[0, [Situation.MAIN_EARNER_LAID_OFF, Situation.HOURS_OR_PAY_CUT]] = 1
+    plan = h.combine_policies(both, np.array([0]), toy_policies())
+    assert plan.cut[0, CategoryGroup.EATING_OUT] == CUTS[0] == 0.5
+    assert plan.cut[0, CategoryGroup.GROCERIES] == 0.25
+    assert plan.situation[0] == Situation.MAIN_EARNER_LAID_OFF
+
+
+def test_hh_5_a_regular_payment_raises_spending_by_the_plans_share() -> None:
+    """A quarter of the $400 goes into spending. Fixed costs stay as they were."""
+    group = np.array([HOUSING, GROCERIES, EATING_OUT])
+    normal = h.SpendingPlan(np.array([[900.0, 0.0, 0.0]]), np.array([[0.0, 300.0, 100.0]]))
+    plan = h.HouseholdPlan(np.zeros((1, 6)), np.array([0.25]), np.array([0]), np.array([-1]))
+    fixed, flexible = h.planned_spending(normal, group, plan, np.array([400.0]), np.ones(3))
+    assert fixed.tolist() == [[900.0, 0.0, 0.0]]
+    np.testing.assert_allclose(flexible, [[0.0, 375.0, 125.0]])
+
+
+@settings(max_examples=300, deadline=None)
+@given(*[st.floats(0, 1e5)] * 8)
+def test_no_household_ever_creates_or_loses_money(
+    savings: float,
+    limit: float,
+    used: float,
+    arrears: float,
+    income: float,
+    fixed: float,
+    flexible: float,
+    more: float,
+) -> None:
+    owed = {"arrears": arrears, "credit_used": min(used, limit)}
+    now, paid = pay_for(savings, limit, income, fixed, flexible, **owed)
+    new_debt = paid.credit_drawn + paid.arrears_added
+    repaid = paid.credit_repaid + paid.arrears_repaid
+    expected = savings + income - now.spending.sum() + new_debt - repaid
+    assert now.savings[0] == pytest.approx(expected[0], abs=1e-6)
+    assert min(now.savings[0], now.arrears[0], now.credit_used[0]) >= 0
+    assert now.credit_used[0] <= limit + 1e-9
+    richer, _ = pay_for(savings, limit, income + more, fixed, flexible, **owed)
+    assert richer.savings[0] >= now.savings[0] - 1e-6
+    assert richer.spending.sum() >= now.spending.sum() - 1e-6
+
+
+# --- in full runs ---
+
+
+def test_a_run_with_every_tax_rule_matches_the_separate_calculator() -> None:
+    """Follow a run and work out each household's taxes by hand, from its own people."""
+    snapshot = toy_snapshot(rules=law.FULL)
+    scenario = toy_scenario(horizon_quarters=8)
+    params, data = toy_params(), snapshot.households
+    normal = run_baseline(snapshot, scenario, params, seed=2).quarters
+    setup = prepare(snapshot, scenario, params)
+    filing = filing_status(data.hh_kind)
+    benefits = 0.0
+    for population, _ in simulate_quarters(setup, 2, normal):
+        people, flows = population.before.persons, population.flows
+        totals = {"federal": 0.0, "state": 0.0, "payroll": 0.0}
+        for home in range(data.hh_weight.size):
+            adults = np.flatnonzero(data.p_household == home)
+            cash = [
+                4 * flows.pay[one] * (1.0 if people.status[one] == Status.GIG_PART_TIME else 0.8)
+                for one in adults
+            ]
+            by_hand = law.yearly_taxes(
+                law.FULL,
+                int(people.state[adults[0]]),
+                int(filing[home]),
+                int(data.hh_children[home].sum()),
+                cash,
+                4 * flows.unemployment[home],
+                4 * (flows.dividends[home] + flows.private[home]),
+            )
+            for name, tax in by_hand.items():
+                totals[name] += data.hh_weight[home] * tax / 4
+        assert data.hh_weight @ flows.federal_tax == pytest.approx(totals["federal"])
+        assert data.hh_weight @ flows.state_tax == pytest.approx(totals["state"])
+        assert data.hh_weight @ flows.payroll_tax == pytest.approx(totals["payroll"])
+        benefits += float(flows.unemployment.sum())
+    assert benefits > 0
+
+
+def scenario_diff(**changes: object) -> dict[str, np.ndarray]:
+    snapshot = toy_snapshot(copies=20)
+    return dict(run(snapshot, toy_scenario(**changes), toy_params(), seed=1).diff)
+
+
+def test_an_ai_dividend_leaves_households_with_more() -> None:
+    """Pay out all of a higher corporate tax, with and without it, for the same AI."""
+    tax = {"corporate_tax": {"mode": "points", "change": 0.1}}
+    to_adults = {"equal_payment_per_adult": 1.0, "deficit_reduction": 0.0}
+    kept = scenario_diff(policy=tax)
+    paid = scenario_diff(policy=tax | {"revenue_use": to_adults})
+    assert (kept["payments.total"] == 0).all()
+    assert (paid["payments.total"] > 0).all()
+    for name in ("income.disposable.total", "spending.total", "output.industry"):
+        assert paid[name][-1].sum() > kept[name][-1].sum(), name
+    poorest, richest = (paid["income.real.fifth"] - kept["income.real.fifth"])[-1][[0, 4]]
+    assert poorest > 0
+    starting = run_baseline(toy_snapshot(), toy_scenario(), toy_params(), 1).series
+    incomes = starting["income.real.fifth"][0]
+    assert poorest / incomes[0] > richest / incomes[4]
+
+
+def test_first_payment_is_exactly_the_extra_tax() -> None:
+    """Base-year profit x three quarters x 10 points, shared equally."""
+    snapshot = toy_snapshot()
+    no_ai = scenario_dict()["ai"] | {"spread": 0.0}
+    policy = {
+        "corporate_tax": {"mode": "points", "change": 0.1},
+        "revenue_use": {"equal_payment_per_adult": 1.0, "deficit_reduction": 0.0},
+    }
+    result = run(snapshot, toy_scenario(ai=no_ai, policy=policy), toy_params(), seed=1)
+    profit = 60_000_000 - 36_471_724 - 923_775
+    assert result.scenario["payments.total"][0] == pytest.approx(0.075 * profit, abs=2)
+
+
+def test_generous_benefits_help_people_out_of_work() -> None:
+    usual, higher = (
+        scenario_diff(policy={"unemployment_benefits": {"formula_scale": scale}})
+        for scale in (1.0, 1.5)
+    )
+    name = "benefits.unemployment.total"
+    assert higher[name].sum() > usual[name].sum()
+
+
+def test_nothing_changes_in_a_run_without_changes() -> None:
+    scenario = baseline_of(toy_scenario())
+    result = run(toy_snapshot(), scenario, toy_params(), seed=3)
+    assert all((values == 0).all() for values in result.diff.values())

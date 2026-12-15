@@ -58,7 +58,10 @@ KINDS: Mapping[str, KindRule] = MappingProxyType(
         "dividends": _kind((_F, _H), (_F, _R)),
         "benefits": _kind((_G, _H)),
         "policy_payments": _kind((_G, _H)),
+        "tax_refunds": _kind((_G, _H)),
         "wage_subsidy": _kind((_G, _F)),
+        "production_subsidy": _kind((_G, _F)),
+        "private_income": _kind((_F, _H)),
         "consumption": _kind((_H, _F), (_H, _R)),
         "government_purchases": _kind((_G, _F), (_G, _R)),
         "investment": _kind((_F, _F), (_F, _R)),
@@ -72,6 +75,7 @@ KINDS: Mapping[str, KindRule] = MappingProxyType(
         "credit_draw": _kind((_F, _H), financial=True),
         "arrears": _kind((_F, _H), financial=True),
         "debt_repayment": _kind((_H, _F), financial=True),
+        "arrears_repayment": _kind((_H, _F), financial=True),
     }
 )
 _ROW = {kind: row for row, kind in enumerate(KINDS)}
@@ -178,13 +182,14 @@ def net_lending(ledger: Ledger) -> FloatArray:
 def roll_stocks(prev: Stocks, ledger: Ledger) -> Stocks:
     """Balances after a quarter: last quarter's plus this quarter's flows.
 
-    savings += net lending + credit + arrears - repayment;  debt += credit - repayment;
-    arrears += arrears;  firms and rest of world += net lending;  government debt -= net lending.
+    savings += net lending + credit + arrears - repayments;  debt += credit - repayment;
+    arrears += arrears - their repayment;  firms and rest of world += net lending;
+    government debt -= net lending.
     """
     net = net_lending(ledger)
     to_households = flow_matrix(ledger)[:, Sector.HOUSEHOLDS]
     borrowed = float(to_households[_ROW["credit_draw"]] + to_households[_ROW["debt_repayment"]])
-    unpaid = float(to_households[_ROW["arrears"]])
+    unpaid = float(to_households[_ROW["arrears"]] + to_households[_ROW["arrears_repayment"]])
     return Stocks(
         households_savings=prev.households_savings
         + float(net[Sector.HOUSEHOLDS])

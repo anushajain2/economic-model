@@ -187,21 +187,22 @@ def test_full_adoption_by_hand() -> None:
     np.testing.assert_allclose(values["freed_hours.industry"], hours)
     np.testing.assert_allclose(values["freed_hours.occupation"], [hours.sum(), 0.0])
     np.testing.assert_allclose(values["ai_spending.industry"], hours * 30 * 0.15)
-    assert values["ai_tax.total"] == 0.0
+    assert values["taxes.ai.total"] == 0.0
 
 
 def test_ai_tax_is_a_share_of_what_is_actually_spent() -> None:
     values = last(tax=0.1)
     spent = values["ai_spending.industry"].sum()
     assert spent > 0
-    assert values["ai_tax.total"] == pytest.approx(0.1 * spent, rel=1e-12)
+    assert values["taxes.ai.total"] == pytest.approx(0.1 * spent, rel=1e-12)
 
 
 def test_ai_purchases_reach_the_supplier() -> None:
     result = run(SNAPSHOT, toy_scenario(), PARAMS, seed=1)
-    spent = result.scenario["ai_spending.industry"].sum(axis=1)
-    extra = result.diff["output.industry"] @ (np.eye(3) - toy.A).T
-    np.testing.assert_allclose(extra[:, 2], spent, rtol=1e-9)  # all prices are still 1
+    bought = result.scenario["ai_spending.industry"].sum(axis=1) / result.scenario["prices.ai"]
+    made = result.diff["output.industry"] @ (np.eye(3) - toy.A).T
+    extra = made - result.diff["demand.home.industry"]
+    np.testing.assert_allclose(extra[:, 2], bought, rtol=1e-9)
     np.testing.assert_allclose(extra[:, :2], 0.0, atol=1e-3)
 
 

@@ -3,20 +3,20 @@ import io
 import json
 import re
 from collections.abc import Callable
+from functools import lru_cache
 from typing import Any
 
 import numpy as np
 import pytest
-from ripple_engine import io_model, stubs
+from ripple_engine import io_model
 from ripple_engine import trace as t
-from ripple_engine.conventions import Status, Unit
-from ripple_engine.measures import MEASURES, Population
+from ripple_engine.conventions import CompanyChoice, Unit, ValueAdded
+from ripple_engine.measures import MEASURES, SUMMARIES
 from ripple_engine.nodes import COMPUTED, engine_graph
 from ripple_engine.run import run
 from ripple_engine.scenario import baseline_of
 from ripple_engine.slices import HouseholdGroup, RunContext, explain_slice
-from ripple_engine.state import base_year, initial_state
-from ripple_engine.types import RunResult, Series, Snapshot
+from ripple_engine.types import RunResult, Series, Snapshot, SparseMatrix, array_specs
 
 from tests.fixtures.toy import economy as toy
 from tests.fixtures.toy.snapshot import (
@@ -41,20 +41,28 @@ def computed(pattern: str, *inputs: str, start: tuple[str, ...] = ()) -> t.NodeT
 LEAF = t.leaf("data.x.y", "Some data", Unit.COUNT, "data", "x.y")
 
 
-def run_with_price_changes(
-    monkeypatch: pytest.MonkeyPatch, quarters: int = 3, snapshot: Snapshot = SNAPSHOT
-) -> RunResult:
-    """A run in which costs fall, so that prices, demand, output and profits all move."""
+SETTINGS = {
+    "ai.spread": 1.0,
+    "ai.ai_cost_scale": 1.5,
+    "policy.ai_usage_tax": 0.1,
+    "policy.corporate_tax": 0.05,
+}
+TO_ADULTS, TO_FIRMS = 0.5, 0.3  # of policy revenue
 
-    def cheaper(freed: Any) -> stubs.CompanyResponse:
-        return stubs.CompanyResponse(
-            np.zeros_like(freed), np.array([0.0, -0.05, -0.1]), np.array([0.0, 2e5, 0.0])
-        )
 
-    monkeypatch.setattr(stubs, "company_response", cheaper)
-    settings = scenario_dict()["ai"] | {"ai_cost_scale": 1.5}
-    scenario = toy_scenario(horizon_quarters=quarters, ai=settings, policy={"ai_usage_tax": 0.1})
-    return run(snapshot, scenario, PARAMS, seed=1)
+def eventful_run(quarters: int = 5, snapshot: Snapshot = SNAPSHOT) -> RunResult:
+    """A run in which AI spreads fast and every kind of tax and payment is in use."""
+    ai = scenario_dict()["ai"] | {"ai_cost_scale": SETTINGS["ai.ai_cost_scale"]}
+    policy = {
+        "ai_usage_tax": SETTINGS["policy.ai_usage_tax"],
+        "corporate_tax": {"mode": "points", "change": SETTINGS["policy.corporate_tax"]},
+        "revenue_use": {
+            "equal_payment_per_adult": TO_ADULTS,
+            "wage_subsidy": TO_FIRMS,
+            "deficit_reduction": 1 - TO_ADULTS - TO_FIRMS,
+        },
+    }
+    return run(snapshot, toy_scenario(horizon_quarters=quarters, ai=ai, policy=policy), PARAMS, 1)
 
 
 # --- describing calculations ---
@@ -148,26 +156,17 @@ def test_every_number_in_a_run_traces_back_to_its_sources() -> None:
 
 
 def test_stepping_back_always_reaches_the_base_year() -> None:
-    for template in COMPUTED:
-        pending = {(template.id_pattern.replace("{", "").replace("}", ""), 19)}
-        for _ in range(400):
-            following = {
-                step
-                for node_id, quarter in pending
-                for step in t.inputs_at(GRAPH, node_id, quarter)
-            }
-            assert all(quarter >= 0 for _, quarter in following)
-            if not following:
-                break
-            pending = following
-        else:
-            pytest.fail(f"{template.id_pattern} never ends")
+    plain = (template.id_pattern.replace("{", "").replace("}", "") for template in COMPUTED)
+    pending = {(node_id, 19) for node_id in plain}
+    for _ in range(400):
+        pending = {step for item in pending for step in t.inputs_at(GRAPH, *item)}
+        assert all(quarter >= 0 for _, quarter in pending)
+        if not pending:
+            return
+    pytest.fail(f"never ends: {sorted(pending)[:5]}")
 
 
-def test_stand_ins_and_placeholders_are_shown_as_assumptions() -> None:
-    nodes = {node.id: node.template for node in t.chain(GRAPH, "taxes.total")}
-    assert nodes["assumption.stand_in.households"].kind == "assumption"
-    assert "stand-in" in nodes["assumption.stand_in.households"].label
+def test_placeholders_are_shown_as_assumptions() -> None:
     speed = t.resolve(GRAPH, "parameter.prices.adjustment_speed").template
     assert speed.kind == "assumption"  # a placeholder isn't evidence
     assert t.resolve(GRAPH, "parameter.tax.corporate_rate").template.kind == "data"
@@ -183,7 +182,7 @@ def test_graph_file_is_the_same_every_time() -> None:
     text = GRAPH.to_json()
     assert text == engine_graph(TOY_REGISTRY).to_json()
     nodes = {node["id"]: node for node in json.loads(text)["nodes"]}
-    assert nodes["profits.industry.{industry}"]["start"] == ["data.economy.va"]
+    assert nodes["balances.firms"]["start"] == ["assumption.opening_balances"]
     assert nodes["data.labour.emp"]["leaf"]["ref"] == "labour.emp"
 
 
@@ -263,15 +262,15 @@ class Used:
 
     def setting(self, name: str) -> float:
         self.names.add(f"scenario.{name}")
-        return {"ai.spread": 1.0, "ai.ai_cost_scale": 1.5, "policy.ai_usage_tax": 0.1}[name]
+        return SETTINGS[name]
 
     def ai_suppliers(self) -> Any:
         self.names.add("assumption.ai_suppliers")
         return np.array([0.0, 0.0, 1.0])
 
-    def companies(self) -> stubs.CompanyResponse:
-        self.names.add("assumption.stand_in.companies")
-        return stubs.company_response(np.zeros((3, 2)))
+    def company_share(self, choice: CompanyChoice) -> Any:
+        self.note("scenario.companies")
+        return self.data("policies.company")[:, choice, 1]
 
 
 def at_market_prices(u: Used, bought: Any) -> Any:
@@ -281,10 +280,21 @@ def at_market_prices(u: Used, bought: Any) -> Any:
     return (price * bought).sum(axis=1)
 
 
+def investment(u: Used) -> Any:
+    """Real investment by the industry it is bought from."""
+    bought = u.data("economy.final_demand")[:, 1]
+    surplus = u.data("economy.va")[:, ValueAdded.OPERATING_SURPLUS]
+    share, rate = u.data("economy.corporate_share"), u.parameter("tax.corporate_rate")
+    less_profit = share * u.setting("policy.corporate_tax") / (1 - share * rate)
+    response = u.data("policies.company")[:, CompanyChoice.TAX_RESPONSE, 1]
+    kept = 1 - (surplus * response * less_profit).sum() / surplus.sum()
+    extra = u.now("investment.ai.industry").sum(axis=1)
+    return kept * bought + extra[:, None] * bought / bought.sum()
+
+
 def home_demand(u: Used) -> Any:
     final = u.data("economy.final_demand")
-    at_home = u.now("demand.consumption.industry") + final[:, 2] + final[:, 1]
-    at_home = at_home + u.companies().investment
+    at_home = u.now("demand.consumption.industry") + final[:, 2] + investment(u)
     return (1 - u.now("imports.share.industry")) * at_home + final[:, 3]
 
 
@@ -311,15 +321,44 @@ def output(u: Used) -> Any:
     ]
 
 
-def hours_per_output(u: Used) -> Any:
+def saved_per_dollar(u: Used, rise: Any) -> Any:
     """Hours AI does per dollar of output, by quarter, industry and occupation."""
     u.note("scenario.ai.overrides", "scenario.ai.evidence", "data.exposure.activity_status")
-    rise = u.now("adoption.industry") - u.data("exposure.adoption_today")
     workers = u.data("labour.emp") / u.now("output.base_year.industry")[0][:, None]
     cost = u.data("exposure.ai_cost_share") * u.setting("ai.ai_cost_scale")
     worth_it = cost * (1 + u.setting("policy.ai_usage_tax")) < 1
     saved = u.now("exposure.occupation")[0] * worth_it
     return rise[:, :, None] * workers * u.data("labour.hours") * saved
+
+
+def hours_per_output(u: Used) -> Any:
+    rise = u.now("adoption.industry") - u.data("exposure.adoption_today")
+    return saved_per_dollar(u, rise)
+
+
+def newly_freed_jobs(u: Used, choice: CompanyChoice) -> Any:
+    """Whole jobs' worth of the hours freed since last quarter that go to one choice."""
+    u.note("data.households.p_status", "data.households.hh_weight")
+    rise = u.now("adoption.industry") - u.before("adoption.industry")
+    hours = saved_per_dollar(u, rise) * u.before("output.industry")[:, :, None]
+    jobs = hours.sum(axis=2) / u.data("labour.hours")[0]
+    return jobs * u.company_share(choice)
+
+
+def within_quits(u: Used, choice: CompanyChoice) -> Any:
+    """Freezes fit within normal departures here, so layoffs take nothing over from them."""
+    jobs = newly_freed_jobs(u, choice)
+    leaving = u.before("employment.industry") * u.data("labour.quit_rate") * 0.1
+    assert (newly_freed_jobs(u, CompanyChoice.FREEZES) < leaving).all()
+    return jobs
+
+
+def savings(u: Used) -> Any:
+    hourly = u.data("labour.wage") / u.data("labour.hours")
+    cost = u.data("exposure.ai_cost_share") * u.setting("ai.ai_cost_scale")
+    left = 1 - cost * (1 + u.setting("policy.ai_usage_tax"))
+    per_dollar = (hours_per_output(u) * hourly * left).sum(axis=2)
+    return per_dollar * u.before("output.industry")
 
 
 def adoption(u: Used) -> Any:
@@ -338,13 +377,13 @@ def exposure(u: Used) -> Any:
     tasks = u.data("exposure.task_weight")
     saved = u.data("exposure.activity_saving")[u.data("exposure.task_activity")[tasks.rows], 1]
     by_job = np.bincount(tasks.cols, weights=tasks.values * saved)
-    return np.tile(by_job, (3, 1))
+    return np.tile(by_job, (QUARTERS, 1))
 
 
 def base_output(u: Used) -> Any:
     final = u.data("economy.final_demand")
     demand = (1 - u.data("economy.import_share")) * final[:, :3].sum(axis=1) + final[:, 3]
-    return np.tile(np.linalg.solve(np.eye(3) - u.data("economy.A_dom"), demand), (3, 1))
+    return np.tile(np.linalg.solve(np.eye(3) - u.data("economy.A_dom"), demand), (QUARTERS, 1))
 
 
 def ai_per_output(u: Used) -> Any:
@@ -353,30 +392,56 @@ def ai_per_output(u: Used) -> Any:
     return (hours_per_output(u) * cost).sum(axis=2)
 
 
+def corporate_tax(u: Used) -> Any:
+    rate = u.parameter("tax.corporate_rate") + u.setting("policy.corporate_tax")
+    taxed = np.maximum(u.before("profits.industry"), 0) * u.data("economy.corporate_share")
+    return rate * taxed
+
+
+def dividends(u: Used) -> Any:
+    left = u.before("profits.industry") - corporate_tax(u)
+    return np.maximum(left, 0) @ u.data("economy.payout")
+
+
+def policy_revenue(u: Used) -> Any:
+    """Last quarter's AI tax, and the extra corporate tax that a higher rate brings in."""
+    u.note("parameter.tax.corporate_rate", "scenario.policy.revenue_use")
+    taxed = np.maximum(u.before("profits.industry"), 0) @ u.data("economy.corporate_share")
+    return taxed * u.setting("policy.corporate_tax") + u.before("taxes.ai.total")
+
+
+def production_tax(u: Used) -> Any:
+    collected = u.data("economy.va")[:, ValueAdded.PRODUCTION_TAXES]
+    rate = collected / u.now("output.base_year.industry")[0]
+    return rate * u.now("output.industry") * u.now("prices.industry")
+
+
 def profits(u: Used) -> Any:
     home, every = u.data("economy.A_dom"), u.data("economy.A")
     price, output = u.now("prices.industry"), u.now("output.industry")
     unit_inputs = price @ home + u.foreign_prices() @ (every - home)
     ai = u.now("ai_spending.industry") * (1 + u.setting("policy.ai_usage_tax"))
-    return output * (price - unit_inputs) - u.now("wages.industry") - ai
+    wages = u.now("wages.industry")
+    subsidy = u.now("wage_subsidy.total")[:, None] * wages / wages.sum(axis=1, keepdims=True)
+    return output * (price - unit_inputs) - wages - ai - production_tax(u) + subsidy
 
 
 def imports(u: Used) -> Any:
     final = u.data("economy.final_demand")
     foreign_inputs = u.data("economy.A") - u.data("economy.A_dom")
     inputs = u.now("output.industry") @ (u.foreign_prices() @ foreign_inputs)
-    bought = u.now("demand.consumption.industry") + final[:, 1] + final[:, 2]
-    bought = bought + u.companies().investment
+    bought = u.now("demand.consumption.industry") + final[:, 2] + investment(u)
     share = u.now("imports.share.industry")
     ai_bought = u.now("ai_spending.industry").sum(axis=1) / u.now("prices.ai")
     ai_abroad = ai_bought * (share * u.foreign_prices() @ u.ai_suppliers())
     return inputs + ai_abroad + (share * u.foreign_prices() * bought).sum(axis=1)
 
 
+QUARTERS = 4  # compared below, after the first
+
 FORMULAS: dict[str, Callable[[Used], Any]] = {
-    "prices.target_change.industry": lambda u: np.tile(
-        np.linalg.inv(np.eye(3) - u.data("economy.A_dom").T) @ u.companies().unit_cost_change,
-        (3, 1),
+    "prices.target_change.industry": lambda u: (
+        -u.now("price_cut_share.industry") @ np.linalg.inv(np.eye(3) - u.data("economy.A_dom"))
     ),
     "prices.industry": lambda u: (
         u.before("prices.industry")
@@ -404,7 +469,7 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
     "ai_spending.industry": lambda u: (
         u.now("ai_spending.per_output.industry") * u.now("output.industry")
     ),
-    "ai_tax.total": lambda u: (
+    "taxes.ai.total": lambda u: (
         u.now("ai_spending.industry").sum(axis=1) * u.setting("policy.ai_usage_tax")
     ),
     "prices.ai": ai_prices,
@@ -413,17 +478,46 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
     ),
     "wages.total": lambda u: u.now("wages.industry").sum(axis=1),
     "profits.industry": profits,
-    "dividends.total": lambda u: u.before("profits.industry") @ u.data("economy.payout"),
+    "layoffs.ai.industry": lambda u: within_quits(u, CompanyChoice.LAYOFFS),
+    "freeze.industry": lambda u: within_quits(u, CompanyChoice.FREEZES),
+    "redeploy.industry": lambda u: newly_freed_jobs(u, CompanyChoice.REDEPLOYMENT),
+    "savings.industry": savings,
+    "price_cut_share.industry": lambda u: (
+        u.now("savings.industry")
+        * u.company_share(CompanyChoice.PRICES)
+        / u.before("output.industry")
+    ),
+    "raises.industry": lambda u: u.now("savings.industry") * u.company_share(CompanyChoice.RAISES),
+    "investment.ai.industry": lambda u: (
+        u.now("savings.industry") * u.company_share(CompanyChoice.INVESTMENT)
+    ),
+    "dividends.total": dividends,
+    "dividends.households.total": lambda u: (
+        u.now("dividends.total") * (1 - u.parameter("dividends.foreign_share"))
+    ),
+    "payments.total": lambda u: policy_revenue(u) * TO_ADULTS,
+    "wage_subsidy.total": lambda u: policy_revenue(u) * TO_FIRMS,
+    "income.private.total": lambda u: np.full(
+        QUARTERS, u.data("households.hh_private_income") @ u.data("households.hh_weight")
+    ),
+    "taxes.total": lambda u: (
+        u.now("taxes.federal.total") + u.now("taxes.state.total") + u.now("taxes.payroll.total")
+    ),
+    "taxes.corporate.total": lambda u: corporate_tax(u).sum(axis=1),
+    "taxes.production.total": lambda u: production_tax(u).sum(axis=1),
     "income.disposable.total": lambda u: (
-        u.now("wages.total") + u.now("dividends.total") - u.now("taxes.total")
+        u.now("wages.total")
+        + u.now("dividends.households.total")
+        + u.now("income.private.total")
+        + u.now("benefits.total")
+        + u.now("payments.total")
+        - u.now("taxes.total")
     ),
     "spending.total": lambda u: u.now("spending.category").sum(axis=1),
     "government.purchases.total": lambda u: at_market_prices(
         u, u.data("economy.final_demand")[:, 2]
     ),
-    "investment.total": lambda u: at_market_prices(
-        u, u.data("economy.final_demand")[:, 1] + u.companies().investment
-    ),
+    "investment.total": lambda u: at_market_prices(u, investment(u)),
     "trade.exports.total": lambda u: (
         u.now("prices.industry") @ u.data("economy.final_demand")[:, 3]
     ),
@@ -432,38 +526,52 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
         u.before("balances.households_savings")
         + u.now("income.disposable.total")
         - u.now("spending.total")
+        + u.now("balances.households_debt")
+        - u.before("balances.households_debt")
+        + u.now("balances.households_arrears")
+        - u.before("balances.households_arrears")
     ),
     "balances.firms": lambda u: (
         u.before("balances.firms")
         + u.now("profits.industry").sum(axis=1)
+        - u.now("taxes.corporate.total")
         - u.now("dividends.total")
+        - u.now("income.private.total")
         - u.now("investment.total")
     ),
     "balances.government_debt": lambda u: (
         u.before("balances.government_debt")
         + u.now("government.purchases.total")
+        + u.now("benefits.total")
+        + u.now("payments.total")
+        + u.now("wage_subsidy.total")
         - u.now("taxes.total")
-        - u.now("ai_tax.total")
+        - u.now("taxes.corporate.total")
+        - u.now("taxes.ai.total")
+        - u.now("taxes.production.total")
     ),
     "balances.rest_of_world": lambda u: (
         u.before("balances.rest_of_world")
         + u.now("trade.imports.total")
+        + u.now("dividends.total")
+        - u.now("dividends.households.total")
         - u.now("trade.exports.total")
     ),
 }
-# These rest on a stand-in engine, so their real formulas arrive with that engine.
-STAND_IN_FORMULAS: dict[str, Callable[[Used], Any]] = {
-    "employment.industry": lambda u: u.before("employment.industry"),
-    "employment.total": lambda u: u.now("employment.industry").sum(axis=1),
-    "unemployment.total": lambda u: u.before("unemployment.total"),
-    "spending.category": lambda u: u.before("spending.category"),
-    "taxes.total": lambda u: np.full(3, 5e6),  # the base year's, worked out by hand
+# These depend on who is in which job and household, not only on totals. `test_measures.py`
+# recomputes them person by person, and the tests of each engine check what moves them.
+FROM_RECORDS = {
+    *(set(MEASURES) | set(SUMMARIES)) - set(FORMULAS),
+    "layoffs.industry",
+    "openings.total",
 }
 
 
 def economy_with_imports() -> Snapshot:
-    economy = dataclasses.replace(SNAPSHOT.economy, import_share=np.full(3, 0.1), A_dom=0.9 * toy.A)
-    return dataclasses.replace(SNAPSHOT, economy=economy)
+    """Four records for each household, so that even rare events happen to somebody."""
+    plain = toy_snapshot(copies=4)
+    economy = dataclasses.replace(plain.economy, import_share=np.full(3, 0.1), A_dom=0.9 * toy.A)
+    return dataclasses.replace(plain, economy=economy)
 
 
 def declared_inputs(family: str) -> set[str]:
@@ -472,51 +580,91 @@ def declared_inputs(family: str) -> set[str]:
     return {re.sub(r"\.(\*|\{\w+\})", "", name) for name in inputs}
 
 
-@pytest.mark.parametrize("family", sorted(FORMULAS | STAND_IN_FORMULAS))
-def test_formulas_use_the_inputs_shown_and_give_the_number_shown(
-    family: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    snapshot = economy_with_imports()
-    values = run_with_price_changes(monkeypatch, quarters=4, snapshot=snapshot).scenario
-    assert (values["prices.industry"][-1] != 1).any()
-    assert values["trade.imports.total"].min() > 1e6
-    used = Used(values, snapshot)
-    expected = (FORMULAS | STAND_IN_FORMULAS)[family](used)
-    np.testing.assert_allclose(values[family][1:], expected, rtol=1e-9, atol=0.01)
-    declared = declared_inputs(family)
-    if family in STAND_IN_FORMULAS:
-        declared = {name for name in declared if not name.startswith("assumption.stand_in")}
-    assert used.names == declared
+EVENTFUL = eventful_run(QUARTERS + 1, economy_with_imports()).scenario
 
 
-def test_every_number_has_its_formula_checked() -> None:
-    checked = {*FORMULAS, *STAND_IN_FORMULAS, "wages.industry"}
-    assert checked == {template.family for template in COMPUTED}
+@pytest.mark.parametrize("family", sorted(FORMULAS))
+def test_formulas_use_the_inputs_shown_and_give_the_number_shown(family: str) -> None:
+    used = Used(EVENTFUL, economy_with_imports())
+    expected = FORMULAS[family](used)
+    np.testing.assert_allclose(EVENTFUL[family][1:], expected, rtol=1e-9, atol=0.01)
+    assert used.names == declared_inputs(family)
 
 
-def test_wages_go_to_those_in_work_when_the_quarter_starts() -> None:
-    """Every clerk loses their job during the quarter, but is still paid for it."""
-    base = base_year(SNAPSHOT)
-    before = initial_state(SNAPSHOT, base)
-    clerks = (before.persons.occupation == 0) & (before.persons.status == Status.EMPLOYED)
-    status = np.where(clerks, Status.UNEMPLOYED, before.persons.status)
-    now = dataclasses.replace(before, persons=dataclasses.replace(before.persons, status=status))
-    weights = SNAPSHOT.households.hh_weight
-    quarter = Population(before, now, weights, base.person_weight)
-    jobs, pay = SNAPSHOT.labour.emp, toy.HOURLY_WAGE * toy.HOURS
-    np.testing.assert_allclose(MEASURES["wages.industry"](quarter), jobs @ pay)
-    np.testing.assert_allclose(MEASURES["employment.industry"](quarter), jobs[:, 1])
-    assert declared_inputs("wages.industry") == {
-        "employment.industry@previous",
-        "data.households.p_wage",
-    }
+def test_the_run_behind_the_formulas_has_everything_happening() -> None:
+    for family, values in EVENTFUL.items():
+        if not family.startswith(("taxes.federal", "taxes.state", "displaced")):  # no income tax
+            assert (values[-1] != 0).any(), family
+    assert EVENTFUL["displaced.paths"][-1].sum() > 0
+    assert EVENTFUL["trade.imports.total"].min() > 1e6
+
+
+def test_every_number_is_checked_one_way_or_the_other() -> None:
+    assert {*FORMULAS, *FROM_RECORDS} == {template.family for template in COMPUTED}
+    assert not FROM_RECORDS & set(FORMULAS)
+
+
+# --- does anything else change the numbers on screen? ---
+
+
+@lru_cache
+def sources_at_start(family: str) -> set[str]:
+    """Every source behind a number in the first quarter, according to the trace."""
+    found, pending = set(), {(GRAPH.nodes[family].id_pattern.replace("{", "").replace("}", ""), 0)}
+    while pending:
+        step = pending.pop()
+        if step not in found:
+            found.add(step)
+            pending |= set(t.inputs_at(GRAPH, *step))
+    return {name for name, _ in found}
+
+
+CHANGEABLE = [
+    (group.name, name)
+    for group in dataclasses.fields(Snapshot)
+    if group.name != "meta"
+    for name, spec in array_specs(getattr(SNAPSHOT, group.name)).items()
+    if spec.unit not in (Unit.CODE, Unit.FLAG)
+]
+
+
+def nudged(group: str, name: str) -> Snapshot:
+    """The toy economy with one array a little different."""
+    bundle = getattr(SNAPSHOT, group)
+    values = getattr(bundle, name)
+    if name == "hh_budget_shares":
+        changed = 0.99 * values + 0.01 / values.shape[1]
+    elif name == "A":
+        changed = values + 0.01 * values  # cutting it would leave less than home suppliers sell
+    elif isinstance(values, SparseMatrix):
+        changed = dataclasses.replace(values, values=values.values * 0.99)
+    elif values.dtype == np.float64:
+        changed = values * 0.99
+    else:
+        changed = np.where(values > 1, values - 1, values)
+    return dataclasses.replace(SNAPSHOT, **{group: dataclasses.replace(bundle, **{name: changed})})
+
+
+START = eventful_run(1)
+
+
+@pytest.mark.parametrize(("group", "name"), CHANGEABLE, ids=lambda value: str(value))
+def test_whatever_changes_a_number_is_shown_as_one_of_its_sources(group: str, name: str) -> None:
+    values = eventful_run(1, nudged(group, name))
+    moved = [
+        family
+        for family, before in START.scenario.items()
+        if not np.allclose(values.scenario[family], before, rtol=1e-9, atol=1e-3)
+    ]
+    source = f"data.{group}.{name.lower()}"
+    assert [family for family in moved if source not in sources_at_start(family)] == []
 
 
 # --- storage ---
 
 
-def test_values_file_round_trips(monkeypatch: pytest.MonkeyPatch) -> None:
-    result = run_with_price_changes(monkeypatch)
+def test_values_file_round_trips() -> None:
+    result = eventful_run(3)
     packed = t.to_npz(result)
     assert packed == t.to_npz(result)
     with np.load(io.BytesIO(packed), allow_pickle=False) as stored:
@@ -536,7 +684,8 @@ def test_values_are_found_by_node_id() -> None:
     values = t.RunValues(result, META, GRAPH)
     output = result.baseline["output.industry"]
     assert values.value("output.industry.factory", "baseline", 1) == output[1, 1]
-    assert values.value("wages.total", "diff", 0) == 0.0
+    assert values.value("unemployment.rate", "diff", 0) == result.diff["unemployment.rate"][0]
+    assert values.value("output.base_year.industry.farm", "diff", 0) == 0.0
     assert values.label("output.industry.factory") == "Output of Factory"
     with pytest.raises(t.TraceError, match="mining"):
         values.value("output.industry.mining", "baseline", 0)
@@ -547,8 +696,10 @@ def test_values_are_found_by_node_id() -> None:
 CONTEXT = RunContext(SNAPSHOT, toy_scenario(horizon_quarters=3), PARAMS, seed=1)
 SLICEABLE = [
     "employment.industry.services",
+    "employment.occupation.clerks",
     "employment.total",
     "unemployment.total",
+    "taxes.total",
     "wages.industry.factory",
     "wages.total",
     "income.disposable.total",
@@ -564,7 +715,7 @@ def test_slices_reproduce_the_stored_number(node_id: str) -> None:
     parts = [explain_slice(node_id, HouseholdGroup(state=s), CONTEXT, 2) for s in ("39", "06")]
     assert all(part.total == stored for part in parts)  # bit for bit
     assert sum(part.value for part in parts) == pytest.approx(stored, abs=1)
-    assert 0 < parts[1].value < parts[0].value  # 60% of jobs are in the first state
+    assert all(0 < part.value < stored for part in parts)
 
 
 def test_slices_can_combine_conditions() -> None:
@@ -585,6 +736,8 @@ def test_slices_work_for_the_baseline_too() -> None:
 def test_slices_refuse_what_they_cannot_split() -> None:
     with pytest.raises(t.TraceError, match=r"prices\.industry"):
         explain_slice("prices.industry.farm", HouseholdGroup(), CONTEXT, 0)
+    with pytest.raises(t.TraceError, match="mining"):
+        explain_slice("wages.industry.mining", HouseholdGroup(), CONTEXT, 0)
     with pytest.raises(t.TraceError, match="48"):
         explain_slice("wages.total", HouseholdGroup(state="48"), CONTEXT, 0)
     with pytest.raises(t.TraceError, match="quarter"):

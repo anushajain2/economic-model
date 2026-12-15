@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from ripple_engine.run import run
+from ripple_engine.run import run, run_baseline
 from ripple_engine.scenario import Scenario
 from ripple_engine.state import base_year
 from ripple_engine.types import RunResult, Series
@@ -85,6 +85,9 @@ def test_the_same_seed_gives_identical_results() -> None:
 
 
 def test_the_baseline_stays_at_the_base_year() -> None:
+    """People lose, leave and find jobs, so there are enough of them here for luck to even out."""
+    many = toy_snapshot(copies=200)
+    baseline = run_baseline(many, toy_scenario(), toy_params(), seed=1).series
     base_values = {
         "employment.total": SNAPSHOT.labour.emp.sum(),
         "output.industry": base_year(SNAPSHOT).output,
@@ -92,18 +95,34 @@ def test_the_baseline_stays_at_the_base_year() -> None:
         "prices.category": 1.0,
     }
     for name, expected in base_values.items():
-        values = BASELINE[name]
+        values = baseline[name]
         assert values.shape[0] == 20
         np.testing.assert_allclose(values, np.broadcast_to(expected, values.shape), rtol=1e-3)
 
 
-RATES = ("prices.industry", "prices.category", "unemployment.rate")
+PER_PERSON = (  # everything else is a national total
+    "adoption.industry",
+    "arrears.households_share",
+    "exposure.occupation",
+    "imports.share.industry",
+    "income.disposable.fifth",
+    "income.real.fifth",
+    "price_cut_share.industry",
+    "prices.ai",
+    "prices.category",
+    "prices.industry",
+    "prices.target_change.industry",
+    "savings.median.kind",
+    "unemployment.duration.median",
+    "unemployment.rate",
+    "wages.occupation",
+)
 
 
 def test_twice_the_people_make_twice_the_economy() -> None:
-    doubled = run_toy(toy_scenario(), size=2.0).baseline
-    for name, value in BASELINE.items():
-        if name in RATES:
-            np.testing.assert_allclose(doubled[name], value, rtol=1e-12)
+    one, two = run_toy(toy_scenario()).scenario, run_toy(toy_scenario(), size=2.0).scenario
+    for name, value in one.items():
+        if name in PER_PERSON:
+            np.testing.assert_allclose(two[name], value, rtol=1e-9, atol=1e-12, err_msg=name)
         else:  # some balances are zero, give or take a dollar of rounding
-            np.testing.assert_allclose(doubled[name], 2 * value, rtol=1e-9, atol=1.0)
+            np.testing.assert_allclose(two[name], 2 * value, rtol=1e-9, atol=1.0, err_msg=name)

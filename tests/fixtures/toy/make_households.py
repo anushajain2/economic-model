@@ -2,7 +2,8 @@
 
 Each of the 12 combinations of state, industry and occupation has 14 households, weighted so
 that their workers fill exactly the jobs that output requires. Another 32 households have
-nobody in work. Every household spends exactly its income after tax, so nothing drifts.
+nobody in work. Every household spends exactly its income after tax, so nothing drifts: pay is
+taxed at a flat rate, and people who have retired also get a public and a private pension.
 """
 
 import numpy as np
@@ -10,6 +11,7 @@ from ripple_engine.conventions import NO_INDEX, HouseholdKind, Status, Tenure
 from ripple_engine.types import HouseholdArrays
 
 from tests.fixtures.toy import economy as toy
+from tests.fixtures.toy import law
 
 N_HOUSEHOLDS = 200
 STATE_SHARES = (0.6, 0.4)  # of every industry's jobs
@@ -40,7 +42,7 @@ PURCHASES = np.array(
 BUDGET_SHARES = PURCHASES.sum(axis=1) / PURCHASES.sum()
 PCE_TO_INDUSTRY = PURCHASES / PURCHASES.sum(axis=1, keepdims=True)
 
-TAXES = 5_000_000.0  # household taxes a quarter, equal to government purchases
+PUBLIC_PENSION, PRIVATE_PENSION = 3_000.0, 1_000.0  # a quarter, by retired household
 CUSHION_MONTHS = (0.5, 2.0, 4.5, 8.0)
 
 # The 14 working households of each cell: kind, status of each adult, children by age band.
@@ -76,8 +78,11 @@ def exact_output() -> np.ndarray:
     return np.linalg.solve(np.eye(3) - toy.A, toy.FINAL_DEMAND)
 
 
-def make_households() -> HouseholdArrays:
-    """The households, with money in dollars a quarter."""
+def make_households(copies: int = 1) -> HouseholdArrays:
+    """The households, with money in dollars a quarter.
+
+    copies: how many records share each household's weight. More records make luck matter less.
+    """
     jobs = toy.WORKERS_PER_UNIT * exact_output()[:, None]
     rows: list[tuple[int, int, int, float, tuple[HouseholdKind, tuple[Status, ...], object]]] = []
     for state, share in enumerate(STATE_SHARES):
@@ -91,13 +96,14 @@ def make_households() -> HouseholdArrays:
         rows.append((state, i % 3, i % 2, NOT_WORKING_WEIGHT, kind))
 
     household, status, industry_of, occupation_of, wage = [], [], [], [], []
+    rows = [(*row[:3], row[3] / copies, row[4]) for row in rows for _ in range(copies)]
     for h, (_, industry, occupation, _, (_, adults, _)) in enumerate(rows):
         for adult in adults:
             in_labour_force = adult in (Status.EMPLOYED, Status.UNEMPLOYED)
             household.append(h)
             status.append(int(adult))
             industry_of.append(industry if in_labour_force else NO_INDEX)
-            occupation_of.append(occupation if in_labour_force else NO_INDEX)
+            occupation_of.append(NO_INDEX if adult is Status.RETIRED else occupation)
             wage.append(toy.HOURLY_WAGE[occupation] * toy.HOURS if in_labour_force else 0.0)
 
     p_household, p_status = np.array(household), np.array(status)
@@ -106,23 +112,25 @@ def make_households() -> HouseholdArrays:
     n = len(rows)
     wages = np.bincount(p_household, weights=p_wage * employed, minlength=n)
     consumption = toy.CONSUMPTION.sum() * toy.DOLLARS_PER_UNIT
-    dividends = consumption + TAXES - weight @ wages
+    retired = np.bincount(p_household, weights=p_status == Status.RETIRED, minlength=n) > 0
+    public, private = PUBLIC_PENSION * retired, PRIVATE_PENSION * retired
+    tax = wages * law.CASH_SHARE * law.PAYROLL_RATE
+    dividends = consumption - weight @ (wages - tax + public + private)
 
     # Households without work live on dividends; working ones own less of companies.
-    ownership = np.where(wages > 0, 1.0 + np.arange(n) % 3, 12.0)
+    ownership = np.where(wages > 0, 1.0 + np.arange(n) // copies % 3, 12.0)
     equity_share = ownership / (weight @ ownership)
-    tax = wages * TAXES / (weight @ wages)
-    spending = wages - tax + dividends * equity_share
+    spending = wages - tax + public + private + dividends * equity_share
 
     committed = spending * BUDGET_SHARES[:2].sum()
-    cushion = np.array([CUSHION_MONTHS[h % 4] for h in range(n)])
+    cushion = np.array([CUSHION_MONTHS[h // copies % 4] for h in range(n)])
     zeros = np.zeros(len(household), dtype=np.int64)
     return HouseholdArrays(
         hh_weight=weight,
         hh_state=np.array([row[0] for row in rows]),
-        hh_area=np.arange(n) % 3,
+        hh_area=np.arange(n) // copies % 3,
         hh_kind=np.array([int(row[4][0]) for row in rows]),
-        hh_tenure=np.arange(n) % len(Tenure),
+        hh_tenure=np.arange(n) // copies % len(Tenure),
         hh_children=np.array([row[4][2] for row in rows]),
         hh_income_fifth=1 + np.argsort(np.argsort(spending, kind="stable"), kind="stable") * 5 // n,
         hh_housing_cost=spending * BUDGET_SHARES[0],
@@ -134,6 +142,8 @@ def make_households() -> HouseholdArrays:
         hh_min_debt_payment=np.zeros(n),
         hh_retirement_savings=np.zeros(n),
         hh_equity_share=equity_share,
+        hh_public_income=public,
+        hh_private_income=private,
         p_household=p_household,
         p_age=np.where(p_status == Status.RETIRED, 70, 30 + 5 * (np.arange(len(household)) % 7)),
         p_marital=zeros,
@@ -146,4 +156,5 @@ def make_households() -> HouseholdArrays:
         p_employer_insurance=employed,
         p_ui_weekly=np.zeros(len(household)),
         p_ui_weeks=zeros,
+        p_quarters_out=(p_status == Status.UNEMPLOYED).astype(np.int64),
     )

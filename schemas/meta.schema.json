@@ -147,7 +147,10 @@
       "description": "What a stored array's values measure.",
       "enum": [
         "dollars per quarter",
+        "dollars per year",
+        "dollars per month",
         "dollars per week",
+        "dollars per hour",
         "dollars",
         "index, base year = 1",
         "hours per quarter",
@@ -207,6 +210,11 @@
       "title": "Industries",
       "type": "array"
     },
+    "n_household_types": {
+      "exclusiveMinimum": 0,
+      "title": "N Household Types",
+      "type": "integer"
+    },
     "n_households": {
       "exclusiveMinimum": 0,
       "title": "N Households",
@@ -216,6 +224,19 @@
       "exclusiveMinimum": 0,
       "title": "N Persons",
       "type": "integer"
+    },
+    "n_tax_rates": {
+      "exclusiveMinimum": 0,
+      "title": "N Tax Rates",
+      "type": "integer"
+    },
+    "occupation_groups": {
+      "items": {
+        "$ref": "#/$defs/CodeLabel"
+      },
+      "minItems": 1,
+      "title": "Occupation Groups",
+      "type": "array"
     },
     "occupations": {
       "items": {
@@ -270,6 +291,7 @@
     "placeholder",
     "industries",
     "occupations",
+    "occupation_groups",
     "activities",
     "tasks",
     "states",
@@ -277,6 +299,8 @@
     "ai_supplier_mask",
     "n_households",
     "n_persons",
+    "n_household_types",
+    "n_tax_rates",
     "sources",
     "files",
     "arrays"

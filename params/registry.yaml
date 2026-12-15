@@ -11,6 +11,17 @@
   slider: null
   used_by: [engine.adoption.plan_ai]
 
+- id: dividends.foreign_share
+  label: Share of dividends paid to owners abroad
+  value: 0.2
+  range: [0.0, 0.5]
+  distribution: uniform
+  basis: data
+  reference: "Not computed yet: shares of US companies owned abroad, from the Federal Reserve's Financial Accounts"
+  slider: null
+  used_by: [engine.setup.prepare]
+  placeholder: true
+
 - id: imports.price_response
   label: How imports respond to US prices
   value: 1.0
@@ -20,6 +31,26 @@
   reference: docs/reasoning/import_response.md
   slider: null
   used_by: [engine.io_model.import_shares]
+
+- id: jobs.subsidy_response
+  label: How many more workers companies want when wages are subsidised
+  value: 0.3
+  range: [0.0, 1.0]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/wage_subsidy.md
+  slider: null
+  used_by: [engine.quarter.run_job_market]
+
+- id: matching.elasticity
+  label: Weight of job-seekers, rather than openings, in hiring
+  value: 0.5
+  range: [0.3, 0.7]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/job_matching.md
+  slider: null
+  used_by: [engine.matching.hires]
 
 - id: prices.adjustment_speed
   label: Share of the gap to the new price closed each quarter
@@ -32,6 +63,36 @@
   used_by: [engine.io_model.adjust_prices]
   placeholder: true
 
+- id: prices.fall_noticed
+  label: Quarterly fall in prices that households notice
+  value: 0.005
+  range: [0.002, 0.01]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/noticed_price_fall.md
+  slider: null
+  used_by: [engine.households.detect_situations]
+
+- id: retraining.quarters
+  label: How long retraining takes
+  value: 4.0
+  range: [2.0, 6.0]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/retraining.md
+  slider: null
+  used_by: [engine.matching.apply_choices]
+
+- id: retraining.scarcity
+  label: How scarce usual jobs must be before people consider retraining
+  value: 0.8
+  range: [0.5, 0.95]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/retraining.md
+  slider: null
+  used_by: [engine.quarter.run_job_market]
+
 - id: tax.corporate_rate
   label: Federal corporate tax rate today
   value: 0.21
@@ -41,3 +102,34 @@
   reference: "Internal Revenue Code, 26 U.S.C. section 11(b)"
   slider: null
   used_by: [engine.run.run]
+
+- id: wages.response
+  label: How local pay responds to openings per job-seeker
+  value: 0.01
+  range: [0.0, 0.02]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/local_pay.md
+  slider: null
+  used_by: [engine.wages.update_wages]
+
+- id: work.gig_pay_ratio
+  label: Pay from gig or part-time work between jobs, as a share of past pay
+  value: 0.55
+  range: [0.3, 0.8]
+  distribution: uniform
+  basis: data
+  reference: "Not computed yet: pay of people who moved from a lost job to gig or part-time work, in the Current Population Survey"
+  slider: null
+  used_by: [engine.matching.takes_gig]
+  placeholder: true
+
+- id: work.similar_pay
+  label: Share of old pay from which a new job counts as similar
+  value: 0.95
+  range: [0.9, 1.0]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/similar_pay.md
+  slider: null
+  used_by: [engine.measures]

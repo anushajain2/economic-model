@@ -90,13 +90,16 @@ def test_adoption_rises_steadily_from_today_to_its_ceiling(
 # --- which way results must move, in full runs ---
 
 
+# These rules are about what companies decide, so hours are compared per dollar of output. How
+# much the economy then makes also moves: AI suppliers sell more when AI costs more, and
+# companies that save less cut prices less.
 def scenario_run(ai: dict[str, Any], tax: float = 0.0) -> Series:
     scenario = toy_scenario(ai=scenario_dict()["ai"] | ai, policy={"ai_usage_tax": tax})
     return run(SNAPSHOT, scenario, toy_params(), seed=1).scenario
 
 
 def never_more(less: Series, more: Series) -> bool:
-    hours, limit = less["freed_hours.industry"], more["freed_hours.industry"]
+    hours, limit = (run["freed_hours.industry"] / run["output.industry"] for run in (less, more))
     return bool((hours <= limit * (1 + 1e-12) + 1e-9).all())
 
 
@@ -116,11 +119,6 @@ def test_a_higher_ai_tax_never_frees_more_hours(taxes: tuple[float, float], scal
 
 @settings(max_examples=50, deadline=None)
 @given(scales=st.tuples(st.floats(0.5, 2.0), st.floats(0.5, 2.0)))
-def test_dearer_ai_never_frees_more_hours_per_dollar_of_output(
-    scales: tuple[float, float],
-) -> None:
-    """Dearer AI also means more money for its suppliers, who grow and free more hours. That is
-    an effect of their extra output, so the rule holds for a given output."""
+def test_dearer_ai_never_frees_more_hours(scales: tuple[float, float]) -> None:
     low, high = (scenario_run({"ai_cost_scale": scale}) for scale in sorted(scales))
-    cheap, dear = (r["freed_hours.industry"] / r["output.industry"] for r in (low, high))
-    assert (dear <= cheap * (1 + 1e-12)).all()
+    assert never_more(high, low)

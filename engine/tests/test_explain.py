@@ -93,7 +93,7 @@ def test_last_quarter_inputs_use_last_quarters_change() -> None:
 
 def test_assumptions_are_the_nearest_ones() -> None:
     chosen = subgraph("income.disposable.total", top_assumptions=1)
-    assert [n.id for n in chosen.assumptions] == ["assumption.stand_in.households"]
+    assert [n.id for n in chosen.assumptions] == ["parameter.dividends.foreign_share"]
     assert len(subgraph("profits.industry.farm").assumptions) == 2
 
 
@@ -253,7 +253,7 @@ def test_template_reads_like_a_sentence() -> None:
 
 
 def test_no_change_says_so() -> None:
-    text = e.narrate(subgraph(values=RunValues(PLAIN, SNAPSHOT.meta, GRAPH)), None).text
+    text = e.narrate(subgraph(values=changed({})), None).text
     assert text.startswith("Total wages: no change from the baseline.")
 
 

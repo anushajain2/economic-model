@@ -7,10 +7,12 @@ import numpy as np
 
 from ripple_engine.conventions import AreaType, HouseholdKind, Tenure
 from ripple_engine.measures import MEASURES, Population
+from ripple_engine.nodes import COMPUTED
 from ripple_engine.params import Params
-from ripple_engine.run import simulate_quarters
-from ripple_engine.scenario import Scenario
-from ripple_engine.trace import TraceError
+from ripple_engine.run import run_baseline, simulate_quarters
+from ripple_engine.scenario import Scenario, baseline_of
+from ripple_engine.setup import prepare
+from ripple_engine.trace import TraceError, key_codes
 from ripple_engine.types import BoolArray, Snapshot
 
 
@@ -74,7 +76,11 @@ def explain_slice(node_id: str, group: HouseholdGroup, context: RunContext, quar
     measure = _measure(node_id, context.snapshot)
     snapshot = context.snapshot
     chosen = group.matches(snapshot)
-    quarters = simulate_quarters(snapshot, context.scenario, context.params, context.seed)
+    scenario, params, seed = context.scenario, context.params, context.seed
+    normal = None
+    if scenario != baseline_of(scenario):
+        normal = run_baseline(snapshot, scenario, params, seed).quarters
+    quarters = simulate_quarters(prepare(snapshot, scenario, params), seed, normal)
     population = next(item for item, _ in quarters if item.now.quarter == quarter)
     part = replace(
         population,
@@ -91,7 +97,9 @@ def _measure(node_id: str, snapshot: Snapshot) -> Callable[[Population], float]:
     family, _, code = node_id.rpartition(".")
     if family not in MEASURES:
         raise TraceError(f"{node_id} can't be split by household")
-    meta = snapshot.meta
-    items = meta.industries if family.endswith(".industry") else meta.spending_categories
-    place = [item.code.lower() for item in items].index(code)
+    key = next(template.key for template in COMPUTED if template.family == family)
+    codes = key_codes(snapshot.meta)[str(key)]
+    if code not in codes:
+        raise TraceError(f"no {key} has the code {code}")
+    place, _ = codes[code]
     return lambda population: float(np.asarray(MEASURES[family](population))[place])

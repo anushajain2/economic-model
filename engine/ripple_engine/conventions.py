@@ -63,7 +63,10 @@ class Unit(StrEnum):
     """What a stored array's values measure."""
 
     DOLLARS_PER_QUARTER = "dollars per quarter"
+    DOLLARS_PER_YEAR = "dollars per year"
+    DOLLARS_PER_MONTH = "dollars per month"
     DOLLARS_PER_WEEK = "dollars per week"
+    DOLLARS_PER_HOUR = "dollars per hour"
     DOLLARS = "dollars"
     PRICE_INDEX = "index, base year = 1"
     HOURS_PER_QUARTER = "hours per quarter"
@@ -199,6 +202,116 @@ class ChildAge(IntEnum):
     AGE_5_TO_12 = 1
     AGE_13_TO_17 = 2
 
+
+class CompanyChoice(IntEnum):
+    """Columns of the company policy table."""
+
+    LAYOFFS = 0
+    FREEZES = 1
+    REDEPLOYMENT = 2
+    PRICES = 3
+    RAISES = 4
+    INVESTMENT = 5
+    TAX_RESPONSE = 6  # percent less investment when tax cuts after-tax profit by 1%
+
+
+class CategoryGroup(IntEnum):
+    """What kind of spending a category is. Only the first six can be cut within a year."""
+
+    EATING_OUT = 0
+    TRAVEL_AND_ENTERTAINMENT = 1
+    BIG_PURCHASES = 2
+    OTHER_FLEXIBLE = 3
+    GROCERIES = 4
+    TRANSPORT = 5
+    HOUSING = 6
+    OTHER_COMMITTED = 7
+
+
+class Filing(IntEnum):
+    """How a household files its income tax."""
+
+    SINGLE = 0
+    MARRIED = 1
+    HEAD = 2
+
+
+class TypeKey(IntEnum):
+    """What a household type is made of: the columns of the policy table's keys."""
+
+    KIND = 0
+    YOUNGEST_CHILD = 1
+    AGE = 2
+    INCOME_FIFTH = 3
+    CUSHION = 4
+    TENURE = 5
+    AREA = 6
+    OCCUPATION_GROUP = 7
+
+
+class Searcher(IntEnum):
+    """How widely someone can look for work."""
+
+    USUAL = 0
+    RETRAINED = 1
+    OWN_OCCUPATION = 2  # only when job switching is turned off to see what it contributes
+
+
+class DisplacedPath(IntEnum):
+    """Where people who were laid off have ended up."""
+
+    SIMILAR_PAY = 0
+    LOWER_PAY = 1
+    RETRAINING = 2
+    GIG = 3
+    MOVED = 4
+    LEFT_WORKFORCE = 5
+    RETIRED = 6
+    SEARCHING = 7
+
+
+# Keys of numbers that aren't split by anything in the data: code and label.
+FIXED_KEYS = {
+    "fifth": (
+        ("1", "lowest-income fifth"),
+        ("2", "second fifth"),
+        ("3", "middle fifth"),
+        ("4", "fourth fifth"),
+        ("5", "highest-income fifth"),
+    ),
+    "kind": (
+        ("single", "single adults"),
+        ("couple", "couples without children"),
+        ("single_parent", "single parents"),
+        ("couple_parents", "couples with children"),
+        ("other", "other households"),
+    ),
+    "path": (
+        ("similar_pay", "in a job with similar pay"),
+        ("lower_pay", "in a job with lower pay"),
+        ("retraining", "retraining"),
+        ("gig", "in gig or part-time work"),
+        ("moved", "in a job in another state"),
+        ("left_workforce", "no longer looking"),
+        ("retired", "retired"),
+        ("searching", "still looking"),
+    ),
+}
+
+FLEXIBLE_GROUPS = 6
+NO_CHILD = 0  # youngest child: none, then the bands of `ChildAge`
+AGE_BANDS = (30, 45, 62)  # lowest age of each band after the first
+CUSHION_BANDS = (1.0, 3.0, 6.0)  # months of fixed costs that savings cover
+PLAN_QUARTERS = 4  # quarters a spending plan covers; later ones repeat the last
+SPELL_QUARTERS = 8  # quarters out of work a job-search plan covers
+MAX_EITC_CHILDREN = 3
+PENSION_BENDS = 2  # pay levels at which the Social Security formula changes
+
+# Random numbers per person and quarter, by what they decide.
+LAYOFF_DRAWS = 2
+CHURN_DRAWS = 2
+MATCHING_DRAWS = CHURN_DRAWS + 4
+CHOICE_DRAWS = 5
 
 INCOME_FIFTHS = 5
 SERIES_MAX_DIMENSIONS = 2  # quarter, then optionally one slice
