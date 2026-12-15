@@ -1,0 +1,29 @@
+# Where software can't simply take over. The reasons are in docs/reasoning/ai_limits.md.
+# Codes are the start of O*NET work activity codes.
+
+# Work that needs hands, presence or physical equipment. Software saves no time on it.
+physical:
+  - 4.A.1.b.2 # inspecting equipment, structures or materials
+  - 4.A.3.a # physical and manual work, and operating machines and vehicles
+  - 4.A.3.b.4 # repairing mechanical equipment
+  - 4.A.3.b.5 # repairing electronic equipment
+  - 4.A.4.a.5 # helping and caring for people
+
+# Dealing with people. The more of it a job does face to face, the more needs a person.
+with_people:
+  - 4.A.4.a.3 # talking with people outside the organisation
+  - 4.A.4.a.4 # building working relationships
+  - 4.A.4.a.6 # selling and persuading
+  - 4.A.4.a.7 # settling conflicts
+  - 4.A.4.a.8 # working directly with the public
+  - 4.A.4.b.3 # training and teaching
+  - 4.A.4.b.5 # coaching
+
+# Working conditions, rated 1 to 5 by workers, that decide how strongly each limit applies.
+face_to_face:
+  - Face-to-Face Discussions with Individuals and Within Teams
+  - Deal With External Customers or the Public in General
+mistakes:
+  - Consequence of Error
+  - Health and Safety of Other Workers
+  - Work Outcomes and Results of Other Workers

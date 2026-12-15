@@ -1,0 +1,39 @@
+# Jobs where plain reasoning says roughly what share of hours software could save. A release stops
+# if a measured value falls outside its band. Bands are wide on purpose: they catch mistakes in the
+# chain, such as a swapped column, and don't decide any result.
+anchors:
+  - occupation: 43-9021
+    title: Data Entry
+    low: 0.35
+    high: 1.0
+    reason: Copying information between forms and systems is nearly all done on a computer.
+  - occupation: 43-9081
+    title: Proofreaders
+    low: 0.3
+    high: 1.0
+    reason: The work is reading and marking text, start to finish.
+  - occupation: 27-3042
+    title: Technical Writers
+    low: 0.2
+    high: 0.95
+    reason: Most time goes on writing and editing, and some on finding out how things work.
+  - occupation: 47-2181
+    title: Roofers
+    low: 0.0
+    high: 0.1
+    reason: Nearly every hour is spent on a roof, lifting and fixing materials.
+  - occupation: 35-9021
+    title: Dishwashers
+    low: 0.0
+    high: 0.05
+    reason: The work is done by hand, and there is almost no paperwork.
+  - occupation: 37-2012
+    title: Maids
+    low: 0.0
+    high: 0.08
+    reason: Cleaning rooms needs hands. Only notes and supply lists could be saved.
+  - occupation: 53-3032
+    title: Truck Drivers
+    low: 0.0
+    high: 0.2
+    reason: Driving and loading fill the day. Logs and route plans are a small part.

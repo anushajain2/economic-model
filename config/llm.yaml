@@ -1,0 +1,6 @@
+# Which systems from trials/systems.yaml help to build and grade. None of them gets tools or the web.
+draft: claude-opus-5-5 # writes work samples, which a person then checks
+reason: claude-opus-5-5 # reasoned estimates and behaviour
+graders: # the first from another provider than the one being graded is used
+  - claude-opus-5-5
+  - gpt-6-3-astra

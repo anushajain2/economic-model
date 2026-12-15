@@ -2107,6 +2107,51 @@
    }
   },
   {
+   "id": "parameter.limits.face_to_face",
+   "label": "Share of the time AI saves that is lost in work always done face to face",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Share of the time AI saves that is lost in work always done face to face",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/ai_limits.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.limits.licence",
+   "label": "Share of the time AI saves that is lost where a licensed person must sign off",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Share of the time AI saves that is lost where a licensed person must sign off",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/ai_limits.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.limits.mistakes",
+   "label": "Share of the time AI saves that is lost where mistakes are most serious",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Share of the time AI saves that is lost where mistakes are most serious",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/ai_limits.md",
+    "url": null
+   }
+  },
+  {
    "id": "parameter.matching.elasticity",
    "label": "Weight of job-seekers, rather than openings, in hiring",
    "unit": null,
@@ -2193,6 +2238,36 @@
    "leaf": {
     "kind": "data",
     "ref": "Internal Revenue Code, 26 U.S.C. section 11(b)",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.trials.cost_limit",
+   "label": "Dollars allowed for one attempt in the AI trials",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Dollars allowed for one attempt in the AI trials",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/trial_design.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.trials.time_limit",
+   "label": "Minutes allowed for one attempt in the AI trials",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Minutes allowed for one attempt in the AI trials",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/trial_design.md",
     "url": null
    }
   },

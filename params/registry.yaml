@@ -72,6 +72,36 @@
   slider: null
   used_by: [engine.quarter.run_job_market]
 
+- id: limits.face_to_face
+  label: Share of the time AI saves that is lost in work always done face to face
+  value: 0.8
+  range: [0.6, 1.0]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/ai_limits.md
+  slider: null
+  used_by: [trials.limits.limit_discount]
+
+- id: limits.licence
+  label: Share of the time AI saves that is lost where a licensed person must sign off
+  value: 0.3
+  range: [0.15, 0.5]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/ai_limits.md
+  slider: null
+  used_by: [trials.limits.limit_discount]
+
+- id: limits.mistakes
+  label: Share of the time AI saves that is lost where mistakes are most serious
+  value: 0.25
+  range: [0.1, 0.4]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/ai_limits.md
+  slider: null
+  used_by: [trials.limits.limit_discount]
+
 - id: matching.elasticity
   label: Weight of job-seekers, rather than openings, in hiring
   value: 0.5
@@ -132,6 +162,26 @@
   reference: "Internal Revenue Code, 26 U.S.C. section 11(b)"
   slider: null
   used_by: [engine.run.run]
+
+- id: trials.cost_limit
+  label: Dollars allowed for one attempt in the AI trials
+  value: 5.0
+  range: [2.0, 10.0]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/trial_design.md
+  slider: null
+  used_by: [trials.__main__.attempts]
+
+- id: trials.time_limit
+  label: Minutes allowed for one attempt in the AI trials
+  value: 30.0
+  range: [15.0, 60.0]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/trial_design.md
+  slider: null
+  used_by: [trials.__main__.attempts]
 
 - id: wages.response
   label: How local pay responds to openings per job-seeker

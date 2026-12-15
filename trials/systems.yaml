@@ -1,0 +1,29 @@
+# The AI systems on trial: current ones from at least three providers, and one with open weights.
+# Give the exact model name a provider accepts, and add its posted price to
+# prices/ai_price_lists.yaml. Keys are read from the environment and never written down here.
+# All are asked to think hard, where the provider has such a setting.
+systems:
+  - id: claude-opus-5-5
+    provider: Anthropic
+    version: claude-opus-5-5
+    adapter: anthropic
+    effort: high
+  - id: gpt-6-3-astra
+    provider: OpenAI
+    version: gpt-6.3-astra
+    adapter: openai
+    effort: high
+    key_variable: OPENAI_API_KEY
+  - id: gemini-4-carbon
+    provider: Google
+    version: gemini-4-carbon
+    adapter: gemini
+    effort: high
+    key_variable: GEMINI_API_KEY
+  - id: deepseek-v4-pro
+    provider: DeepSeek
+    version: deepseek-v4-pro
+    adapter: openai_compatible
+    open_weights: true
+    base_url: https://api.deepseek.com
+    key_variable: DEEPSEEK_API_KEY

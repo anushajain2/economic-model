@@ -6,6 +6,7 @@
 # Downloaded and intermediate data
 data/raw/
 data/interim/
+data/trials/
 
 # Python
 __pycache__/

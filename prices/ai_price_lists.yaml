@@ -1,3 +1,36 @@
 # Prices AI providers post for using their models, in dollars per million tokens.
-# Add an entry only with the page it was read from and the day it was read.
-prices: []
+# Add an entry only with the page it was read from and the day it was read. Keep old entries.
+prices:
+  - provider: Anthropic
+    version: claude-opus-5-5
+    input: 4.0
+    cached_input: 0.2
+    cache_write: 5.0 # kept for 5 minutes
+    output: 20.0
+    read_on: 2026-12-15
+    page: https://platform.claude.com/docs/en/about-claude/pricing
+  - provider: OpenAI
+    version: gpt-6.3-astra
+    input: 8.0
+    cached_input: 0.4
+    cache_write: 10.0 # kept for 30 minutes
+    output: 40.0
+    long: { above: 272000, input: 16.0, cached_input: 0.8, cache_write: 20.0, output: 60.0 }
+    read_on: 2026-12-15
+    page: https://developers.openai.com/api/docs/pricing
+  - provider: Google
+    version: gemini-4-carbon
+    input: 4.0
+    cached_input: 0.2
+    cache_write: 4.0 # the page says this becomes 1.25 x input on 12 January 2027: read it again then
+    output: 20.0
+    read_on: 2026-12-15
+    page: https://aistudio.google.com/docs/pricing
+  - provider: DeepSeek
+    version: deepseek-v4-pro
+    input: 0.66 # off-peak, which covers US working hours
+    cached_input: 0.022
+    cache_write: 0.66
+    output: 1.98
+    read_on: 2026-12-15
+    page: https://api-docs.deepseek.com/quick_start/pricing
