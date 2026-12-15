@@ -4,7 +4,7 @@ from ripple_engine.conventions import SourceType
 
 from pipeline.sources import Source
 
-_YEARS = (2022, 2023, 2024)
+_YEARS = (2021, 2022, 2023)
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 _FOLDER = "https://www2.census.gov/programs-surveys/cps/datasets"
 
@@ -18,5 +18,5 @@ SOURCE = Source(
         for year in _YEARS
         for month in _MONTHS
     ),
-    release="2022-2024",
+    release="2021-2023",
 )

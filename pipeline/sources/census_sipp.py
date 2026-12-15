@@ -9,7 +9,7 @@ SOURCE = Source(
     title="Survey of Income and Program Participation",
     publisher="Census Bureau",
     source_type=SourceType.STATISTICAL_MICRODATA,
-    urls=("https://www2.census.gov/programs-surveys/sipp/data/datasets/2025/pu2025_csv.zip",),
-    release="2025",
+    urls=("https://www2.census.gov/programs-surveys/sipp/data/datasets/2024/pu2024_csv.zip",),
+    release="2024",
     notes="Asks about the year before.",
 )

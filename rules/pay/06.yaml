@@ -2,6 +2,6 @@
 family: minimum_wage
 placeholder: true
 state: "06" # California
-effective: "2024-01-01"
+effective: "2023-01-01"
 citation: "To be added: section of the California minimum wage law"
 hourly: null

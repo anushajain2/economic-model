@@ -10,8 +10,8 @@ SOURCE = Source(
     publisher="Census Bureau",
     source_type=SourceType.STATISTICAL_MICRODATA,
     urls=(
-        "https://www2.census.gov/programs-surveys/acs/data/pums/2024/1-Year/csv_hus.zip",
-        "https://www2.census.gov/programs-surveys/acs/data/pums/2024/1-Year/csv_pus.zip",
+        "https://www2.census.gov/programs-surveys/acs/data/pums/2023/1-Year/csv_hus.zip",
+        "https://www2.census.gov/programs-surveys/acs/data/pums/2023/1-Year/csv_pus.zip",
     ),
-    release="2024",
+    release="2023",
 )

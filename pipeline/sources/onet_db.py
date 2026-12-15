@@ -9,7 +9,7 @@ SOURCE = Source(
     title="O*NET occupational database",
     publisher="US Department of Labor",
     source_type=SourceType.STATISTICAL_TABLE,
-    urls=("https://www.onetcenter.org/dl_files/database/db_31_1_text.zip",),
-    release="31.1",
+    urls=("https://www.onetcenter.org/dl_files/database/db_29_0_text.zip",),
+    release="29.0",
     licence="Creative Commons Attribution 4.0: credit the US Department of Labor",
 )

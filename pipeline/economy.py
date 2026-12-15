@@ -1,0 +1,252 @@
+"""Build the base-year economy from make, use and import tables.
+
+The published tables list goods and services by buyer. Each industry is taken to supply every
+commodity in the share of it that it makes, which turns them into industry-by-industry tables
+and leaves every total as it was.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+from ripple_engine.conventions import FinalDemand, FloatArray, ValueAdded
+from ripple_engine.types import EconomyArrays
+
+from pipeline.crosswalks.industries import GOVERNMENT, INDUSTRIES
+
+# Published columns of final demand, by the first letters of their codes.
+FINAL_USES = {
+    "F010": FinalDemand.CONSUMPTION,
+    "F02": FinalDemand.INVESTMENT,
+    "F030": FinalDemand.INVENTORIES,
+    "F040": FinalDemand.EXPORTS,
+    "F050": FinalDemand.IMPORTS,
+    "F06": FinalDemand.GOVERNMENT,
+    "F07": FinalDemand.GOVERNMENT,
+    "F10": FinalDemand.GOVERNMENT,
+}
+BALANCE_TOLERANCE = 1e-4  # share of an industry's output: published tables are rounded
+
+# National accounts series, and a word each published label must contain. The word guards
+# against a code that has come to mean something else.
+NATIONAL = {
+    "gdp": ("A191RC", "gross domestic product"),
+    "compensation": ("A4002C", "compensation of employees"),
+    "spending": ("DPCERC", "personal consumption"),
+    "corporate_profits": ("A053RC", "profits"),  # before tax
+    "net_dividends": ("B056RC", "dividends"),
+    "proprietors_income": ("A041RC", "proprietors"),
+    "social_benefits": ("A063RC", "social benefits"),
+    "medicare": ("W824RC", "medicare"),
+    "medicaid": ("W729RC", "medicaid"),
+    "unemployment_benefits": ("W825RC", "unemployment"),
+}
+
+
+class EconomyError(ValueError):
+    """The published tables don't fit together."""
+
+
+@dataclass(frozen=True, eq=False)
+class Economy:
+    """Industry tables in dollars a quarter. Rows are suppliers and columns are buyers."""
+
+    industries: tuple[str, ...]
+    flows: FloatArray  # [I, I]
+    imported: FloatArray  # the part of flows that comes from abroad, [I, I]
+    va: FloatArray  # [I, value added]
+    final_demand: FloatArray  # [I, final demand]
+    output: FloatArray  # [I]
+    commodity_shares: pd.DataFrame  # industry x commodity
+
+    def check(self) -> None:
+        """Every industry sells what it makes, spends what it earns, and GDP agrees both ways."""
+        sold = self.flows.sum(axis=1) + self.final_demand.sum(axis=1)
+        spent = self.flows.sum(axis=0) + self.va.sum(axis=1)
+        for name, total in (("sales", sold), ("costs", spent)):
+            gap = np.abs(total - self.output) / self.output
+            if gap.max() > BALANCE_TOLERANCE:
+                worst = self.industries[int(gap.argmax())]
+                raise EconomyError(f"{worst}: {name} miss output by {gap.max():.2%}")
+        both = self.va.sum(), self.final_demand.sum()
+        if abs(both[0] - both[1]) > BALANCE_TOLERANCE * both[0]:
+            raise EconomyError(f"value added is {both[0]:,.0f} but final demand is {both[1]:,.0f}")
+        if (self.imported > self.flows + 1).any() or (self.imported < -1).any():
+            raise EconomyError("an industry imports more of an input than it uses")
+
+
+def build_economy(
+    tables: dict[str, pd.DataFrame], industries: Sequence[str] = tuple(INDUSTRIES)
+) -> Economy:
+    """Industry-by-industry tables in a fixed order of industries."""
+    names = list(industries)
+    make = _wide(tables["io_make"], "industry", "commodity")
+    if unknown := sorted(set(make.index) ^ set(names)):
+        raise EconomyError(f"industries don't match: {', '.join(unknown)}")
+    use = _wide(tables["io_use"], "commodity", "buyer")
+    imports = _wide(tables["io_imports"], "commodity", "buyer")
+    commodities = sorted(set(make.columns) | set(use.index))
+    make = make.reindex(index=names, columns=commodities, fill_value=0.0)
+    use = use.reindex(index=commodities, fill_value=0.0)
+    imports = imports.reindex(index=commodities, fill_value=0.0)
+
+    made = make.sum(axis=0)
+    shares = make.divide(made.where(made > 0, 1.0), axis=1)
+    home_made = made > 0
+    # Goods nobody here makes are bought abroad. They join the products of the industries whose
+    # other products are imported most. Their imports already offset them in final demand.
+    bought = imports.loc[home_made, names].sum(axis=1)
+    mix = shares.loc[:, home_made] @ bought
+    if (~home_made).any():
+        if mix.sum() <= 0:
+            mix = make.sum(axis=1)
+        for commodity in made.index[~home_made]:
+            shares[commodity] = mix / mix.sum()
+
+    by_commodity = shares.to_numpy()
+    flows = by_commodity @ use[names].to_numpy()
+    foreign = imports[names].where(home_made, use[names])
+    imported = by_commodity @ foreign.to_numpy()
+    final = np.zeros((len(names), len(FinalDemand)))
+    for column in use.columns.difference(names):
+        match = next((kind for start, kind in FINAL_USES.items() if column.startswith(start)), None)
+        if match is None:
+            raise EconomyError(f"{column} isn't a known kind of final demand")
+        final[:, match] += by_commodity @ use[column].to_numpy()
+
+    added = _wide(tables["io_value_added"], "industry", "kind").reindex(names)
+    va = np.zeros((len(names), len(ValueAdded)))
+    for kind in (
+        ValueAdded.COMPENSATION,
+        ValueAdded.OPERATING_SURPLUS,
+        ValueAdded.PRODUCTION_TAXES,
+    ):
+        va[:, kind] = added[kind.name.lower()].to_numpy()
+    economy = Economy(
+        industries=tuple(names),
+        flows=flows,
+        imported=np.minimum(np.maximum(imported, 0.0), np.maximum(flows, 0.0)),
+        va=va,
+        final_demand=final,
+        output=make.sum(axis=1).to_numpy(),
+        commodity_shares=shares,
+    )
+    economy.check()
+    return economy
+
+
+def _wide(table: pd.DataFrame, rows: str, columns: str) -> pd.DataFrame:
+    return table.pivot(index=rows, columns=columns, values="value").fillna(0.0).astype(float)
+
+
+def settle_rounding(economy: Economy) -> Economy:
+    """Put what rounding leaves over into inventories and into "other" value added, so both
+    balances hold exactly."""
+    final, va = economy.final_demand.copy(), economy.va.copy()
+    final[:, FinalDemand.INVENTORIES] += economy.output - (
+        economy.flows.sum(axis=1) + final.sum(axis=1)
+    )
+    va[:, ValueAdded.OTHER] += economy.output - (economy.flows.sum(axis=0) + va.sum(axis=1))
+    return Economy(
+        economy.industries,
+        economy.flows,
+        economy.imported,
+        va,
+        final,
+        economy.output,
+        economy.commodity_shares,
+    )
+
+
+def import_share_of_demand(economy: Economy) -> FloatArray:
+    """Share of each product sold to households, government and investors that is imported.
+
+    1 - (output - inputs sold at home - exports) / demand at home, which makes home output meet
+    demand exactly.
+    """
+    use = economy.final_demand
+    at_home = use.sum(axis=1) - use[:, FinalDemand.EXPORTS] - use[:, FinalDemand.IMPORTS]
+    inputs = (economy.flows - economy.imported).sum(axis=1)
+    supplied = economy.output - inputs - use[:, FinalDemand.EXPORTS]
+    share = np.zeros_like(at_home)
+    sells = np.abs(at_home) > 0
+    share[sells] = 1 - supplied[sells] / at_home[sells]
+    return share
+
+
+def shrink_exports_passed_through(economy: Economy) -> Economy:
+    """Take out of exports, and of imports, goods that only pass through the country.
+
+    Some products' exports and inputs exceed what is made here. The excess was imported and
+    sent on, so it is part of neither home output nor home demand.
+    """
+    final = economy.final_demand.copy()
+    share = import_share_of_demand(economy)
+    use = final
+    at_home = use.sum(axis=1) - use[:, FinalDemand.EXPORTS] - use[:, FinalDemand.IMPORTS]
+    excess = np.maximum(share - 1, 0) * np.maximum(at_home, 0)
+    excess = np.minimum(excess, np.maximum(use[:, FinalDemand.EXPORTS], 0))
+    final[:, FinalDemand.EXPORTS] -= excess
+    final[:, FinalDemand.IMPORTS] += excess
+    return Economy(
+        economy.industries,
+        economy.flows,
+        economy.imported,
+        economy.va,
+        final,
+        economy.output,
+        economy.commodity_shares,
+    )
+
+
+def national(tables: dict[str, pd.DataFrame], name: str, year: int) -> float:
+    """One of the `NATIONAL` totals, in dollars a quarter."""
+    series, word = NATIONAL[name]
+    table = tables["national_accounts"]
+    row = table[(table["series"] == series) & (table["year"] == year)]
+    if len(row) != 1:
+        raise EconomyError(f"the national accounts have no {series} for {year}")
+    if word not in row["label"].iloc[0].lower():
+        raise EconomyError(f"{series} is {row['label'].iloc[0]!r}, not {name.replace('_', ' ')}")
+    return float(row["value"].iloc[0])
+
+
+def ownership(
+    economy: Economy, profits: float, paid_out: float, corporate_rate: float
+) -> tuple[FloatArray, FloatArray]:
+    """Shares of each industry's operating surplus that are taxed as company profit, and of
+    the rest after tax that owners receive. [I] each.
+
+    profits: company profits before tax. paid_out: dividends and business owners' income.
+    Homes and government have neither. Elsewhere one national share applies, because the
+    accounts don't split profit and pay-outs by these industries.
+    """
+    surplus = np.maximum(economy.va[:, ValueAdded.OPERATING_SURPLUS], 0)
+    private = ~np.isin(np.array(economy.industries), ["HS", *GOVERNMENT])
+    base = float(surplus[private].sum())
+    if not 0 < profits <= base:
+        raise EconomyError(f"profits of {profits:,.0f} don't fit a surplus of {base:,.0f}")
+    corporate = np.where(private, profits / base, 0.0)
+    after_tax = float((surplus * (1 - corporate_rate * corporate))[private].sum())
+    if not 0 <= paid_out <= after_tax:
+        raise EconomyError(f"{paid_out:,.0f} paid to owners is more than the {after_tax:,.0f} left")
+    return corporate, np.where(private, paid_out / after_tax, 0.0)
+
+
+def economy_arrays(economy: Economy, corporate: FloatArray, payout: FloatArray) -> EconomyArrays:
+    """What the engine reads: inputs per dollar of output, [supplier, buyer]."""
+    share = import_share_of_demand(economy)
+    if ((share < -BALANCE_TOLERANCE) | (share > 1 + BALANCE_TOLERANCE)).any():
+        worst = economy.industries[int(np.abs(share - 0.5).argmax())]
+        raise EconomyError(f"{worst}: imports don't fit its sales at home")
+    per_dollar = np.maximum(economy.flows, 0) / economy.output
+    return EconomyArrays(
+        A=per_dollar,
+        A_dom=np.maximum(per_dollar - economy.imported / economy.output, 0),
+        va=economy.va,
+        final_demand=economy.final_demand,
+        import_share=np.clip(share, 0, 1),
+        payout=payout,
+        corporate_share=corporate,
+    )

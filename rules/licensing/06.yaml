@@ -2,6 +2,6 @@
 family: licensing
 placeholder: true
 state: "06" # California
-effective: "2024-01-01"
+effective: "2023-01-01"
 citation: "To be added: California licensing boards"
 occupations: null # codes such as "00-0000"

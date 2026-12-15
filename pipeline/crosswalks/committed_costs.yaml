@@ -1,0 +1,63 @@
+# What kind of spending each category is, and why. A category is "committed" if a household can't
+# cut it within a quarter without breaking a contract or losing a home, a job or its cover.
+# `accounts`: the national accounts' names for the spending a category covers.
+housing:
+  group: housing
+  accounts: [Housing and utilities]
+  why: Rent and mortgage contracts last longer than a quarter, and energy and water come with the home.
+insurance:
+  group: other_committed
+  accounts: [Financial services and insurance]
+  why: Premiums are fixed by contract, and stopping them means losing cover.
+phone_internet_childcare:
+  group: other_committed
+  accounts: [Other services]
+  why: Phone and internet run on contracts and are needed to find work. Childcare places are lost if given up.
+groceries:
+  group: groceries
+  accounts: [Food and beverages purchased for off-premises consumption]
+  why: Food at home can be cut by buying cheaper food, but not given up.
+eating_out:
+  group: eating_out
+  accounts: [Food services and accommodations]
+  why: Each meal out is a separate choice.
+fuel:
+  group: transport
+  accounts: [Gasoline and other energy goods]
+  why: Fewer trips are possible, but most people drive to work.
+transport_services:
+  group: transport
+  accounts: [Transportation services]
+  why: Repairs and fares can be put off or reduced, within limits.
+vehicles:
+  group: big_purchases
+  accounts: [Motor vehicles and parts]
+  why: Replacing a car can usually wait.
+furnishings:
+  group: big_purchases
+  accounts: [Furnishings and durable household equipment]
+  why: Furniture and appliances can usually wait.
+recreation_goods:
+  group: big_purchases
+  accounts: [Recreational goods and vehicles]
+  why: Electronics and sports equipment can wait.
+recreation_services:
+  group: travel_and_entertainment
+  accounts: [Recreation services]
+  why: Tickets, clubs and subscriptions can be dropped at short notice.
+clothing:
+  group: other_flexible
+  accounts: [Clothing and footwear]
+  why: Most clothes purchases can be put off.
+other_goods:
+  group: other_flexible
+  accounts: [Other durable goods, Other nondurable goods]
+  why: A mix of small items, most of which can be reduced.
+medical_care:
+  group: other_flexible
+  accounts: [Health care]
+  why: Some care can't wait, but households do put off visits when money is short.
+household_services:
+  group: other_flexible
+  accounts: [Other services, Final consumption expenditures of nonprofit institutions serving households (NPISHs)]
+  why: Cleaning, repairs, personal care and courses can be reduced.

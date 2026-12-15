@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from ripple_engine.conventions import SourceType
 
-BASE_YEAR = 2024  # the latest year the household survey and the industry tables both cover
+BASE_YEAR = 2023  # the latest year with industry, import, job and household tables to match
 
 PUBLIC_DOMAIN = "US government work, public domain"
 _ID = re.compile(r"^[a-z][a-z0-9_]*$")

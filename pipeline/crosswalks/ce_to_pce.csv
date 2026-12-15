@@ -1,0 +1,32 @@
+line,category,why
+FDHOME,groceries,food to eat at home
+ALCBEV,groceries,drinks; the national accounts count most of them with food bought in shops
+FDAWAY,eating_out,restaurants and takeaways
+SHELT,housing,rent or the cost of an owned home; replaced by each household's own
+UTIL,housing,energy and water; counted with housing in the national accounts
+TELEPH,phone_internet_childcare,phone and internet contracts
+BBYDAY,phone_internet_childcare,childcare
+HOUSOP,household_services,"cleaning, repairs and other services at home"
+PERSCA,household_services,hairdressers and other personal care
+EDUCA,household_services,school and college fees
+MISC,household_services,other services such as legal fees
+HOUSEQ,furnishings,furniture and household equipment
+CARTKN,vehicles,new cars and trucks
+CARTKU,vehicles,used cars and trucks
+OTHVEH,vehicles,other vehicles
+OTHENT,recreation_goods,"toys, sports equipment and pets"
+TVRDIO,recreation_goods,"televisions, computers and sound equipment"
+APPAR,clothing,clothes and shoes
+PREDRG,other_goods,medicines
+MEDSUP,other_goods,medical supplies
+TOBACC,other_goods,tobacco
+READ,other_goods,newspapers and books
+GASMO,fuel,petrol and motor oil
+MAINRP,transport_services,vehicle repairs
+VRNTLO,transport_services,"vehicle rental, parking and tolls"
+PUBTRA,transport_services,"buses, trains and flights"
+MEDSRV,medical_care,doctors and hospitals
+HLTHIN,insurance,health insurance
+VEHINS,insurance,vehicle insurance
+LIFINS,insurance,life and other personal insurance
+FEEADM,recreation_services,"tickets, clubs and streaming"

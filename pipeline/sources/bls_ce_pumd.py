@@ -10,9 +10,9 @@ SOURCE = Source(
     publisher="Bureau of Labor Statistics",
     source_type=SourceType.STATISTICAL_MICRODATA,
     urls=(
-        "https://www.bls.gov/cex/pumd/data/csv/intrvw24.zip",
-        "https://www.bls.gov/cex/pumd/data/csv/diary24.zip",
+        "https://www.bls.gov/cex/pumd/data/csv/intrvw23.zip",
+        "https://www.bls.gov/cex/pumd/data/csv/diary23.zip",
     ),
-    release="2024",
+    release="2023",
     by_hand=True,
 )

@@ -14,5 +14,5 @@ SOURCE = Source(
         "https://www.federalreserve.gov/econres/files/scf2022s.zip",
     ),
     release="2022",
-    notes="The survey before the base year. A newer one covers 2025.",
+    notes="The last survey before the base year. The summary file is in 2025 dollars.",
 )

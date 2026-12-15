@@ -1,7 +1,7 @@
 # Not usable yet: fill every empty value from the law, then delete the placeholder line.
 family: retirement
 placeholder: true
-effective: "2024-01-01"
+effective: "2023-01-01"
 citation: "To be added: sections of the Social Security Act and the yearly notice of amounts"
 early_age: null
 early_share: null # of the full benefit, when claimed at the early age

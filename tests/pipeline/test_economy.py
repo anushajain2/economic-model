@@ -1,0 +1,200 @@
+"""The toy economy taken apart into published-style tables and put back together."""
+
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import pytest
+from ripple_engine.conventions import FinalDemand
+from ripple_engine.io_model import leontief_inverse
+
+from pipeline import economy as e
+from tests.fixtures.toy import economy as toy
+from tests.fixtures.toy.make_households import exact_output
+
+NAMES = list(toy.INDUSTRIES)
+USES = {
+    "F010": toy.CONSUMPTION,
+    "F02E": toy.INVESTMENT,
+    "F06C": toy.GOVERNMENT,
+    "F040": toy.EXPORTS,
+}
+X = exact_output()
+
+
+def long(values: Any, rows: list[str], cols: list[str], names: tuple[str, str]) -> pd.DataFrame:
+    table = pd.DataFrame(values, index=pd.Index(rows, name=names[0]), columns=cols)
+    return table.reset_index().melt(names[0], var_name=names[1], value_name="value")
+
+
+def tables(make: Any = None, extra_imports: float = 0.0) -> dict[str, pd.DataFrame]:
+    """make: industry x commodity, every row adding to output. Goods called Other are made by
+    nobody: industries buy `extra_imports` of them, and imports offset them."""
+    make = np.diag(X) if make is None else make
+    commodities = [f"C{i}" for i in range(make.shape[1])]
+    share = make / make.sum(axis=0)
+    # Find commodity flows whose industry version is the toy table.
+    inverse = np.linalg.inv(share)
+    use = np.vstack([inverse @ (toy.A * X), np.full(3, extra_imports)])
+    final = np.vstack([inverse @ np.array(list(USES.values())).T, np.zeros(4)])
+    rows = [*commodities, "Other"]
+    imports = np.vstack([0.2 * use[:3], use[3:]])
+    added = toy.VALUE_ADDED * X - extra_imports
+    return {
+        "io_make": long(make, NAMES, commodities, ("industry", "commodity")),
+        "io_use": pd.concat(
+            [
+                long(use, rows, NAMES, ("commodity", "buyer")),
+                long(final, rows, list(USES), ("commodity", "buyer")),
+                long([[0.0]] * 3 + [[-3 * extra_imports]], rows, ["F050"], ("commodity", "buyer")),
+            ]
+        ),
+        "io_imports": long(imports, rows, NAMES, ("commodity", "buyer")),
+        "io_value_added": long(
+            np.array([0.6 * added, 0.3 * added, 0.1 * added]).T,
+            NAMES,
+            ["compensation", "operating_surplus", "production_taxes"],
+            ("industry", "kind"),
+        ),
+    }
+
+
+MIXED = np.array([[170.0, 13.0, 0.0], [5.0, 300.0, 20.0], [0.0, 1.0, 400.0]])
+MIXED = MIXED * (X / MIXED.sum(axis=1))[:, None]
+
+
+@pytest.mark.parametrize("make", [None, MIXED], ids=["one product each", "shared products"])
+def test_toy_economy_comes_back(make: Any) -> None:
+    economy = e.build_economy(tables(make), NAMES)
+    np.testing.assert_allclose(economy.flows / economy.output, toy.A, atol=1e-12)
+    np.testing.assert_allclose(economy.output, X)
+    final = economy.final_demand
+    np.testing.assert_allclose(final.sum(axis=1), toy.FINAL_DEMAND)
+    np.testing.assert_allclose(final[:, FinalDemand.CONSUMPTION], toy.CONSUMPTION, atol=1e-9)
+    assert economy.va.sum() == pytest.approx(600)
+    assert final.sum() == pytest.approx(600)
+    np.testing.assert_allclose(economy.imported, 0.2 * economy.flows, atol=1e-12)
+
+
+def test_goods_nobody_makes_here_are_imports() -> None:
+    given = tables(extra_imports=2.0)
+    other = given["io_imports"]["commodity"] == "Other"
+    given["io_imports"].loc[other, "value"] = 1.5  # some came from stocks, but none was made here
+    economy = e.build_economy(given, NAMES)
+    assert economy.flows.sum() == pytest.approx((toy.A * X).sum() + 6)
+    assert economy.imported.sum() == pytest.approx(0.2 * (toy.A * X).sum() + 6)
+    assert economy.final_demand[:, FinalDemand.IMPORTS].sum() == pytest.approx(-6)
+    economy.check()
+
+
+def test_order_of_industries_is_kept_and_builds_repeat() -> None:
+    names = NAMES[::-1]
+    economy = e.build_economy(tables(), names)
+    np.testing.assert_allclose(economy.output, X[::-1])
+    again = e.build_economy(tables(), names)
+    assert economy.flows.tobytes() == again.flows.tobytes()
+
+
+def test_rounding_is_settled_exactly() -> None:
+    given = tables()
+    given["io_use"]["value"] = given["io_use"]["value"].round(2)
+    settled = e.settle_rounding(e.build_economy(given, NAMES))
+    np.testing.assert_allclose(
+        settled.flows.sum(axis=1) + settled.final_demand.sum(axis=1), X, rtol=1e-14
+    )
+    np.testing.assert_allclose(settled.flows.sum(axis=0) + settled.va.sum(axis=1), X, rtol=1e-14)
+    assert settled.va.sum() == pytest.approx(settled.final_demand.sum(), rel=1e-14)
+
+
+@pytest.mark.parametrize(
+    ("table", "row", "complaint"),
+    [
+        ("io_use", {"commodity": "C0", "buyer": "Farm", "value": 50.0}, "miss output"),
+        ("io_value_added", {"industry": "Farm", "kind": "compensation", "value": 0.0}, "costs"),
+        ("io_imports", {"commodity": "C0", "buyer": "Farm", "value": 1e4}, None),
+        ("io_use", {"commodity": "C0", "buyer": "Z99", "value": 1.0}, "known kind"),
+        ("io_make", {"industry": "Mine", "commodity": "C0", "value": 1.0}, "Mine"),
+    ],
+)
+def test_tables_that_do_not_fit_are_errors(
+    table: str, row: dict[str, Any], complaint: str | None
+) -> None:
+    given = tables()
+    keys = [name for name in row if name != "value"]
+    changed = pd.concat([given[table], pd.DataFrame([row])])
+    given[table] = changed.drop_duplicates(keys, keep="last")
+    if complaint is None:
+        economy = e.build_economy(given, NAMES)  # capped at what the industry uses
+        assert (economy.imported <= economy.flows + 1e-9).all()
+        return
+    with pytest.raises(e.EconomyError, match=complaint):
+        e.build_economy(given, NAMES)
+
+
+def test_engine_arrays_reproduce_output() -> None:
+    """Imports cover 20% of inputs and some stock building, so home output still meets demand."""
+    given = tables()
+    flows = 0.2 * (toy.A * X).sum(axis=1) + 5  # of which 5 go into stock
+    offsets = long(
+        np.append(-flows, 0.0)[:, None],
+        ["C0", "C1", "C2", "Other"],
+        ["F050"],
+        ("commodity", "buyer"),
+    )
+    given["io_use"] = pd.concat([given["io_use"].query("buyer != 'F050'"), offsets])
+    more = long(
+        np.append(flows, 0.0)[:, None],
+        ["C0", "C1", "C2", "Other"],
+        ["F030"],
+        ("commodity", "buyer"),
+    )
+    given["io_use"] = pd.concat([given["io_use"], more])
+    economy = e.settle_rounding(e.build_economy(given, NAMES))
+    arrays = e.economy_arrays(economy, np.zeros(3), np.zeros(3))
+    use = arrays.final_demand
+    at_home = use[:, [0, 1, 2, 5]].sum(axis=1)
+    demand = (1 - arrays.import_share) * at_home + use[:, FinalDemand.EXPORTS]
+    np.testing.assert_allclose(leontief_inverse(arrays.A_dom) @ demand, X)
+    assert (arrays.import_share > 0).all()
+
+
+def test_goods_passing_through_are_taken_out_of_exports() -> None:
+    economy = e.build_economy(tables(), NAMES)
+    final = economy.final_demand.copy()
+    final[0, FinalDemand.EXPORTS] += 200
+    final[0, FinalDemand.IMPORTS] -= 200
+    bent = e.Economy(**{**vars(economy), "final_demand": final})
+    assert e.import_share_of_demand(bent)[0] > 1
+    fixed = e.shrink_exports_passed_through(bent)
+    share = e.import_share_of_demand(fixed)
+    assert share[0] == pytest.approx(1.0)
+    np.testing.assert_allclose(fixed.final_demand.sum(axis=1), final.sum(axis=1))
+
+
+def test_profit_shares_add_up_to_the_national_accounts() -> None:
+    economy = e.build_economy(tables(), NAMES)
+    surplus = economy.va[:, 1]
+    corporate, payout = e.ownership(economy, 90.0, 60.0, 0.2)
+    assert corporate @ surplus == pytest.approx(90)
+    assert payout @ (surplus * (1 - 0.2 * corporate)) == pytest.approx(60)
+    with pytest.raises(e.EconomyError, match="don't fit"):
+        e.ownership(economy, 900.0, 60.0, 0.2)
+    with pytest.raises(e.EconomyError, match="more than"):
+        e.ownership(economy, 90.0, 900.0, 0.2)
+
+
+def test_national_totals() -> None:
+    accounts = pd.DataFrame(
+        {
+            "series": ["A191RC", "A191RC", "A063RC"],
+            "label": ["Gross domestic product", "Gross domestic product", "Something else"],
+            "year": [2022, 2023, 2023],
+            "value": [1.0, 2.0, 3.0],
+        }
+    )
+    tables_ = {"national_accounts": accounts}
+    assert e.national(tables_, "gdp", 2023) == 2.0
+    with pytest.raises(e.EconomyError, match="no DPCERC"):
+        e.national(tables_, "spending", 2023)
+    with pytest.raises(e.EconomyError, match="'Something else', not social benefits"):
+        e.national(tables_, "social_benefits", 2023)

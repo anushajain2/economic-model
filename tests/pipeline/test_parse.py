@@ -1,0 +1,672 @@
+"""Every reader on a small invented file in the published layout."""
+
+import zipfile
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import pytest
+from ripple_engine.conventions import AreaType, HouseholdKind, Status, Tenure
+
+from pipeline import parse, schemas
+from pipeline.parse import (
+    bea_io_summary,
+    bls_nem,
+    bls_oews,
+    census_acs_pums,
+    census_btos,
+    census_cps_basic,
+    census_sipp,
+    fed_scf,
+    onet_db,
+)
+from pipeline.parse.bls_ce_pumd import LINES
+from pipeline.parse.reading import (
+    LayoutError,
+    drop_columns,
+    numbers,
+    open_members,
+    read_series,
+    why_missing,
+)
+from pipeline.sources import load_sources
+
+
+def even(rows: list[list[Any]]) -> pd.DataFrame:
+    """Rows of different lengths as a table, with blanks at the end of short ones."""
+    longest = max(len(row) for row in rows)
+    return pd.DataFrame([[*row, *[None] * (longest - len(row))] for row in rows])
+
+
+def write(folder: Path, name: str, rows: list[dict[str, Any]], sep: str = ",") -> None:
+    pd.DataFrame(rows).to_csv(folder / name, index=False, sep=sep)
+
+
+def test_every_reader_belongs_to_a_source_and_every_table_to_a_schema() -> None:
+    assert set(parse.parsers()) <= {source.id for source in load_sources()}
+    with pytest.raises(ValueError, match="tasks is empty"):
+        schemas.check_table("tasks", pd.DataFrame())
+
+
+# --- shared tools ---
+
+
+def test_files_are_found_in_folders_and_archives(tmp_path: Path) -> None:
+    with zipfile.ZipFile(tmp_path / "all.zip", "w") as archive:
+        archive.writestr("inner/One.CSV", "a")
+        archive.writestr("inner/two.txt", "b")
+    (tmp_path / "three.csv").write_text("c")
+    found = open_members(tmp_path, "*.csv")
+    assert [file.read() for file in found.values()] == [b"a", b"c"]
+    with pytest.raises(LayoutError, match=r"called \*\.dat"):
+        open_members(tmp_path, "*.dat")
+
+
+def test_withheld_values_are_gaps_with_a_reason() -> None:
+    raw = pd.Series(["1,234", "*", None, " 5 ", "(D)"])
+    assert numbers(raw).fillna(-1).tolist() == [1234, -1, -1, 5, -1]
+    assert why_missing(raw).tolist() == ["", "*", "blank", "", "(D)"]
+    with pytest.raises(LayoutError, match="'abc' isn't a number"):
+        numbers(pd.Series(["abc"]))
+
+
+def test_series_lists(tmp_path: Path) -> None:
+    file = tmp_path / "s.txt"
+    file.write_text(
+        "series_id\tyear\tperiod\tvalue\tnotes\nA1  \t2023\tM01\t 1.5\t\nA1  \t2023\tQ01\t 9\t\n"
+    )
+    with file.open("rb") as opened:
+        table = read_series(opened, "a list")
+    assert table.to_numpy().tolist() == [["A1", 2023, 1, 1.5]]
+
+
+# --- industry tables ---
+
+
+def sheet(path: Path, columns: list[str], rows: dict[str, list[Any]]) -> None:
+    """A published table: two title rows, codes above names, then rows with codes and names."""
+    body = [["Title"], ["(Millions of dollars)"], ["", "", *columns], ["IOCode", "Name", *columns]]
+    body += [[code, f"name of {code}", *values] for code, values in rows.items()]
+    body += [["Note: invented"]]
+    with pd.ExcelWriter(path) as book:
+        pd.DataFrame([["wrong year"]]).to_excel(book, sheet_name="2022", index=False)
+        even(body).to_excel(book, sheet_name="2023", header=False, index=False)
+
+
+def test_make_use_and_import_tables(tmp_path: Path) -> None:
+    sheet(
+        tmp_path / "IOMake_Before_Redefinitions_1997-2023_Summary.xlsx",
+        ["111CA", "22", "T007"],
+        {"111CA": [4, "...", 4], "22": [1, 8, 9], "T007": [5, 8, 13]},
+    )
+    sheet(
+        tmp_path / "IOUse_Before_Redefinitions_PRO_1997-2023_Summary.xlsx",
+        ["111CA", "22", "T001", "F010", "T004"],
+        {
+            "111CA": [1, 1, 2, 3, 5],
+            "22": [1, 2, 3, 5, 8],
+            "T005": [2, 3, 5, 8, 13],
+            "V001": [1, 3, 4, None, None],
+            "V002": [0, 1, 1, None, None],
+            "V003": [1, 2, 3, None, None],
+            "T006": [2, 6, 8, None, None],
+        },
+    )
+    sheet(
+        tmp_path / "ImportMatrices_Before_Redefinitions_SUM_1997-2023.xlsx",
+        ["111CA", "22", "F010"],
+        {"111CA": [0, 1, 1], "22": [0, 0, 0]},
+    )
+    found = parse.parse_source("bea_io_summary", tmp_path)
+    million = 1e6 / 4
+    make = found["io_make"].set_index(["industry", "commodity"])["value"]
+    assert make["22", "111CA"] == million
+    assert make["111CA", "22"] == 0
+    assert len(make) == 4
+    use = found["io_use"].set_index(["commodity", "buyer"])["value"]
+    assert set(use.index.get_level_values("buyer")) == {"111CA", "22", "F010"}
+    assert use["22", "F010"] == 5 * million
+    added = found["io_value_added"].set_index(["industry", "kind"])["value"]
+    assert added["22", "compensation"] == 3 * million
+    assert added["22", "production_taxes"] == million
+    assert len(added) == 6
+    assert found["io_imports"]["value"].sum() == 2 * million
+    with pytest.raises(LayoutError, match="no sheet called 2023"):
+        pd.DataFrame([[1]]).to_excel(tmp_path / "IOMake_Before_Redefinitions_1_Summary.xlsx")
+        (tmp_path / "IOMake_Before_Redefinitions_1997-2023_Summary.xlsx").unlink()
+        bea_io_summary.parse(tmp_path)
+
+
+def test_national_accounts(tmp_path: Path) -> None:
+    (tmp_path / "NipaDataA.txt").write_text(
+        '%SeriesCode,Period,Value\nA191RC,2023,"27,000"\nA191RC,2024,"29,000"\nA191RX,2023,"9"\n'
+    )
+    (tmp_path / "SeriesRegister.txt").write_text(
+        "%SeriesCode,SeriesLabel,MetricName,CalculationType,DefaultScale\n"
+        "A191RC,GDP,Current Dollars,Level,-6\nA191RX,GDP,Chained Dollars,Level,-6\n"
+    )
+    found = parse.parse_source("bea_nipa", tmp_path)["national_accounts"]
+    assert found.to_numpy().tolist() == [["A191RC", "GDP", 2023, 27_000 * 1e6 / 4]]
+
+
+def test_spending_bridge(tmp_path: Path) -> None:
+    columns = [
+        "NIPA Line",
+        "PCE Category",
+        "Commodity Code",
+        "Commodity Description",
+        "Producers' Value",
+        "Transportation",
+        "Wholesale",
+        "Retail",
+        "Purchasers' Value",
+    ]
+    rows: list[list[Any]] = [
+        [1, "Clothing and footwear", "315AL", "Apparel", 10, 1, 2, 7, 20],
+        [2, "Clothing and footwear", "315AL", "Apparel", 10, 1, 2, 7, 20],
+        [None, "Total", None, None, 20, 2, 4, 14, 40],
+    ]
+    with pd.ExcelWriter(tmp_path / "PCEBridge_Summary.xlsx") as book:
+        even([["Title"], columns, *rows]).to_excel(
+            book, sheet_name="2023", header=False, index=False
+        )
+    found = parse.parse_source("bea_pce_bridge", tmp_path)["spending_bridge"]
+    assert len(found) == 1
+    assert found.iloc[0, 2:].tolist() == [20e6 / 4, 2e6 / 4, 4e6 / 4, 14e6 / 4]
+
+
+def test_price_levels(tmp_path: Path) -> None:
+    def row(place: str, name: str, measure: str, value: str) -> dict[str, str]:
+        return {"GeoFIPS": place, "GeoName": name, "Description": measure, "2023": value}
+
+    write(
+        tmp_path,
+        "PARPP_PORT_2008_2023.csv",
+        [
+            row(' "39998"', "Ohio (Metropolitan Portion)", "RPPs: All items", "93.5"),
+            row(' "39999"', "Ohio (Nonmetropolitan Portion)", "RPPs: All items", "85"),
+            row(' "39998"', "Ohio (Metropolitan Portion)", "RPPs: Goods", "97"),
+            row(' "39000"', "Ohio", "RPPs: All items", "92"),
+            row(' "11999"', "D.C. (Nonmetropolitan Portion)", "RPPs: All items", "(NA)"),
+        ],
+    )
+    found = parse.parse_source("bea_rpp", tmp_path)["price_parities"]
+    assert found.to_numpy().tolist() == [["39", True, 0.935], ["39", False, 0.85]]
+
+
+# --- jobs and pay ---
+
+
+def test_job_matrix_drops_everything_after_the_base_year() -> None:
+    def row(industry: str, kind: str, job: str, level: str, jobs: object) -> dict[str, object]:
+        return {
+            "Industry title": "x",
+            "Industry code": industry,
+            "Industry type": kind,
+            "Occupation code": job,
+            "Occupation type": level,
+            "2023 Employment": jobs,
+            "2033 Employment": 999,
+            "Employment change, 2023-2033": 999,
+            "Projected 2033 percent of industry": 999,
+        }
+
+    raw = pd.DataFrame(
+        [
+            row("236100", "Line Item", "11-1011", "Line Item", 1.5),
+            row("236000", "Summary", "11-1011", "Line Item", 1.5),
+            row("236100", "Line Item", "00-0000", "Summary", 1.5),
+        ]
+    )
+    found = bls_nem.base_year_jobs(raw)
+    assert found.to_numpy().tolist() == [["236100", "11-1011", 1500.0]]
+    kept = drop_columns(raw, ["change"], 2023)
+    assert not [name for name in kept if "2033" in name or "change" in name]
+    with pytest.raises(LayoutError, match="2023 Employment"):
+        bls_nem.base_year_jobs(raw.drop(columns="2023 Employment"))
+
+
+def pay_row(**changes: object) -> dict[str, object]:
+    return {
+        "AREA": 99,
+        "AREA_TYPE": 1,
+        "NAICS": "000000",
+        "I_GROUP": "cross-industry",
+        "OWN_CODE": 1235,
+        "OCC_CODE": "11-1011",
+        "OCC_TITLE": "Chief Executives",
+        "O_GROUP": "detailed",
+        "TOT_EMP": 100,
+        "A_MEAN": 208_000,
+        "H_MEAN": 100,
+    } | changes
+
+
+def test_pay_by_industry_and_state() -> None:
+    raw = [
+        pay_row(),
+        pay_row(NAICS="236100", I_GROUP="4-digit", A_MEAN="*", H_MEAN="*"),
+        pay_row(NAICS="236100", I_GROUP="4-digit", OWN_CODE=5, TOT_EMP=10),
+        pay_row(NAICS="236", I_GROUP="3-digit"),
+        pay_row(AREA=6, AREA_TYPE=2, A_MEAN="*", H_MEAN=50),
+        pay_row(OCC_CODE="11-0000", O_GROUP="major"),
+        pay_row(AREA=10180, AREA_TYPE=4),
+    ]
+    found = bls_oews.pay_tables(pd.DataFrame(raw))
+    by_industry = schemas.check_table("wages_by_industry", found["wages_by_industry"])
+    assert by_industry["industry"].tolist() == ["000000", "236100"]
+    assert by_industry["wage"].fillna(-1).tolist() == [52_000, -1]
+    assert by_industry["missing"].tolist() == ["", "*"]
+    by_state = schemas.check_table("wages_by_state", found["wages_by_state"])
+    assert by_state.to_numpy().tolist() == [["06", "11-1011", 100.0, 50.0 * 520, ""]]
+    assert found["occupations"].to_numpy().tolist() == [["11-1011", "Chief Executives"]]
+
+
+def turnover_rows() -> str:
+    head = "series_id\tyear\tperiod\tvalue\tfootnote_codes\n"
+    base = "JTU23000000000000{}{}\t{}\t{}\t {}\t\n"
+    rows = [
+        base.format("0QU", "R", 2023, "M01", 2.0),
+        base.format("0QU", "R", 2023, "M02", 3.0),
+        base.format("0QU", "R", 2023, "M13", 9.0),
+        base.format("0QU", "L", 2023, "M01", 150),
+        base.format("0QU", "R", 2022, "M01", 9.0),
+        base.format("1QU", "R", 2023, "M01", 9.0),
+        base.format("0TS", "R", 2023, "M01", 9.0),
+    ]
+    return head + "".join(rows)
+
+
+def test_turnover(tmp_path: Path) -> None:
+    (tmp_path / "jt.data.1.AllItems").write_text(turnover_rows())
+    found = parse.parse_source("bls_jolts", tmp_path)["turnover"]
+    assert found.to_numpy().tolist() == [["230000", "quits", 0.025]]
+
+
+# --- tasks ---
+
+
+def test_task_ratings() -> None:
+    def row(scale: str, category: object, value: float) -> dict[str, object]:
+        return {
+            "onet_occupation": "11-1011.00",
+            "task": "7",
+            "scale": scale,
+            "category": category,
+            "value": value,
+        }
+
+    raw = pd.DataFrame(
+        [
+            row("IM", np.nan, 4.2),
+            row("RT", np.nan, 80),
+            row("FT", 5, 75.0),
+            row("FT", 4, 25.0),
+            row("FT", 1, 0.0),
+        ]
+    )
+    found = schemas.check_table("task_ratings", onet_db.summarise_ratings(raw))
+    assert found.iloc[0].tolist() == ["7", "11-1011.00", 4.2, 0.75 * 250 + 0.25 * 120, 0.8]
+
+
+def test_task_database(tmp_path: Path) -> None:
+    job = "O*NET-SOC Code"
+    tab = "\t"
+    write(tmp_path, "Task Statements.txt", [{job: "11-1011.00", "Task ID": 7, "Task": "Plan"}], tab)
+    ratings = [("IM", "n/a", 4.0), ("RT", "n/a", 90.0), ("FT", "5", 100.0)]
+    write(
+        tmp_path,
+        "Task Ratings.txt",
+        [
+            {job: "11-1011.00", "Task ID": 7, "Scale ID": s, "Category": c, "Data Value": v}
+            for s, c, v in ratings
+        ],
+        tab,
+    )
+    write(
+        tmp_path,
+        "Tasks to DWAs.txt",
+        [{job: "11-1011.00", "Task ID": 7, "DWA ID": "4.A.1", "DWA Title": "Plan work"}],
+        tab,
+    )
+    context = {job: "11-1011.00", "Element Name": onet_db.CONTEXT[2], "Data Value": 3.5}
+    write(
+        tmp_path,
+        "Work Context.txt",
+        [context | {"Scale ID": "CX"}, context | {"Scale ID": "CXP"}],
+        tab,
+    )
+    related = {job: "11-1011.00", "Related O*NET-SOC Code": "11-1021.00"}
+    write(
+        tmp_path,
+        "Related Occupations.txt",
+        [
+            related | {"Relatedness Tier": "Primary-Short"},
+            {
+                job: "11-1011.00",
+                "Related O*NET-SOC Code": "15-1252.00",
+                "Relatedness Tier": "Supplemental",
+            },
+        ],
+        tab,
+    )
+    found = parse.parse_source("onet_db", tmp_path)
+    assert found["tasks"].iloc[0].tolist() == ["7", "11-1011.00", "Plan"]
+    assert found["task_ratings"]["times_a_year"].tolist() == [250.0]
+    assert found["work_context"]["value"].tolist() == [3.5]
+    assert found["related_occupations"].to_numpy().tolist() == [["11-1011.00", "11-1021.00"]]
+
+
+def test_moves_between_jobs() -> None:
+    def seen(month: int, line: int, **changes: object) -> dict[str, object]:
+        return {
+            "home": "1",
+            "home_2": "1",
+            "line": line,
+            "year": 2023,
+            "month": month,
+            "age": 40,
+            "sex": 1,
+            "work": 1,
+            "occupation": 10,
+            "same_employer": -1,
+            "weight": 2.0,
+        } | changes
+
+    people = pd.DataFrame(
+        [
+            seen(12, 1, year=2022, work=3),  # found work in January, across the year's end
+            seen(1, 1, occupation=20),
+            seen(1, 2),
+            seen(2, 2, occupation=20, same_employer=2),  # a new employer
+            seen(1, 3),
+            seen(2, 3, occupation=20, same_employer=1),  # same employer: not a move
+            seen(1, 4),
+            seen(2, 4, occupation=20, same_employer=2, sex=2),  # someone else
+            seen(1, 5, work=4),
+            seen(3, 5),  # not seen in between
+        ]
+    )
+    found = census_cps_basic.moves_between(people)
+    assert found.to_numpy().tolist() == [["0010", "0020", 4.0]]
+
+
+# --- companies ---
+
+
+def test_jobs_by_company_size(tmp_path: Path) -> None:
+    def row(state: str, size: str, jobs: object) -> list[object]:
+        return [state, "x", "311000", "Food", size, 1, jobs]
+
+    heads = ["State", "State Name", "NAICS", "Title", "Enterprise\nSize", "Firms", "Employment"]
+    rows = [
+        row("00", "01: Total", 100),
+        row("00", "02: <5 employees", 5),
+        row("00", "05: <20 employees", 20),
+        row("00", "09: 500+ employees", 50),
+        row("39", "01: Total", 7),
+    ]
+    even([["Title"], heads, *rows]).to_excel(
+        tmp_path / "us_state_naics_detailedsizes_2022.xlsx", header=False, index=False
+    )
+    found = parse.parse_source("census_susb", tmp_path)["company_sizes"]
+    assert found.set_index("size")["jobs"].to_dict() == {"small": 20, "medium": 30, "large": 50}
+
+
+def test_concentration(tmp_path: Path) -> None:
+    rows = [
+        {"NAICS2022": "311", "CONCENFI": "804", "RCPCONCEN": "25.5"},
+        {"NAICS2022": "311", "CONCENFI": "808", "RCPCONCEN": "40"},
+        {"NAICS2022": "312", "CONCENFI": "804", "RCPCONCEN": "D"},
+    ]
+    write(tmp_path, "EC2200SIZECONCEN.dat", rows, "|")
+    found = parse.parse_source("census_concentration", tmp_path)["concentration"]
+    assert found.to_numpy().tolist() == [["311", 0.255]]
+
+
+def test_ai_use_in_the_base_year() -> None:
+    question = "In the last two weeks, did this business use Artificial Intelligence (AI)?"
+    answers = pd.DataFrame(
+        {
+            "Sector": ["31", "31", "52"],
+            "Question": [question, question, "Will this business use AI?"],
+            "Answer": ["Yes", "No", "Yes"],
+            "202319": ["4%", "96%", "9%"],
+            "202320": ["6%", "94%", "9%"],
+            "202401": ["50%", "50%", "9%"],
+        }
+    )
+    dates = pd.DataFrame(
+        {
+            "Smpdt": [202319, 202320, 202401],
+            "Ref Start": ["2023-09-11", "2023-09-25", "2024-01-01"],
+        }
+    )
+    found = schemas.check_table("ai_use", census_btos.share_using_ai(answers, dates))
+    assert found.to_numpy().tolist() == [["31", 0.05]]
+
+
+def test_share_ownership(tmp_path: Path) -> None:
+    (tmp_path / "l223.csv").write_text(
+        "date,FL893064105.A,FL263064105.A,FL153064105.A\n2022,90,18,1\n2023,100,20,1\n"
+    )
+    found = parse.parse_source("fed_financial_accounts", tmp_path)["share_ownership"]
+    now = found[found["year"] == 2023].set_index("series")["value"]
+    assert now.to_dict() == {"FL893064105": 100e6, "FL263064105": 20e6}
+
+
+# --- households ---
+
+
+def home(serial: str, **changes: object) -> dict[str, object]:
+    return {
+        "SERIALNO": serial,
+        "STATE": "39",
+        "PUMA": "00100",
+        "REGION": 2,
+        "WGTP": 10,
+        "TYPEHUGQ": 1,
+        "NP": 2,
+        "TEN": 3,
+        "GRNTP": 1000,
+        "SMOCP": np.nan,
+        "VALP": np.nan,
+        "HINCP": 40_000,
+        "BLD": 2,
+        "ACR": 1,
+        "ADJINC": 1_100_000,
+        "ADJHSG": 1_050_000,
+    } | changes
+
+
+def person(serial: str, **changes: object) -> dict[str, object]:
+    return {
+        "SERIALNO": serial,
+        "PWGTP": 11,
+        "AGEP": 40,
+        "RELSHIPP": 20,
+        "MAR": 5,
+        "SCHL": 21,
+        "ESR": 1,
+        "SOCP": "1110XX",
+        "OCCP": "0010",
+        "NAICSP": "23   ",
+        "COW": 1,
+        "WAGP": 40_000,
+        "SEMP": 0,
+        "WKHP": 40,
+        "WKWN": 52,
+        "HINS1": 1,
+        "SSP": 0,
+        "SSIP": 0,
+        "PAP": 0,
+        "RETP": 0,
+        "INTP": 400,
+        "OIP": 0,
+        "ADJINC": 1_100_000,
+    } | changes
+
+
+def test_survey_households(tmp_path: Path) -> None:
+    homes = [
+        home("2023HU9", TEN=1, SMOCP=2000, GRNTP=np.nan, VALP=300_000),
+        home("2023HU1"),
+        home("2023GQ5", TYPEHUGQ=3),
+        home("2023HU7", NP=0),
+        home("2023HU8", NP=1),
+    ]
+    people = [
+        person("2023HU9", MAR=1),
+        person("2023HU9", RELSHIPP=21, MAR=1, ESR=3, WAGP=0, COW=3),
+        person("2023HU9", RELSHIPP=25, AGEP=4),
+        person("2023HU1", AGEP=70, ESR=6, SSP=20_000, WAGP=0, SEMP=-500),
+        person("2023HU1", RELSHIPP=34, AGEP=30, ESR=6, WAGP=0),
+        person("2023GQ5", RELSHIPP=37),
+        person("2023HU8", AGEP=17),
+    ]
+    write(tmp_path, "psam_husa.csv", homes)
+    write(tmp_path, "psam_pusa.csv", people)
+    found = parse.parse_source("census_acs_pums", tmp_path)
+    table = found["survey_homes"]
+    assert table["home"].tolist() == ["0", "1"]  # in order of the survey's own number
+    assert table["kind"].tolist() == [HouseholdKind.OTHER, HouseholdKind.COUPLE_PARENTS]
+    assert table["tenure"].tolist() == [Tenure.RENT, Tenure.OWN_MORTGAGE]
+    assert table["housing_cost"].tolist() == [pytest.approx(3150), pytest.approx(6300)]
+    assert table["income"].tolist() == [pytest.approx(11_000)] * 2
+    assert table["children_0_4"].tolist() == [0, 1]
+    adults = found["survey_adults"]
+    assert adults["home"].tolist() == ["0", "0", "1", "1"]
+    assert adults["status"].tolist() == [
+        Status.RETIRED,
+        Status.OUT_OF_WORKFORCE,
+        Status.EMPLOYED,
+        Status.UNEMPLOYED,
+    ]
+    assert adults["earnings"].tolist() == [0, 0, pytest.approx(11_000), 0]
+    assert adults["public_income"].tolist() == [pytest.approx(5_500), 0, 0, 0]
+    assert adults["private_income"].tolist() == [pytest.approx(110)] * 4
+    assert adults["government"].tolist() == [False, False, False, True]
+    assert adults["hours"].tolist() == [520] * 4
+    assert found["occupation_codes"].to_numpy().tolist() == [["0010", "1110XX"]]
+    text = "".join(found[name].to_csv() for name in found)
+    assert "2023HU" not in text
+
+
+def test_area_types() -> None:
+    place = pd.Series(["a"] * 3 + ["b"] * 3 + ["c"] * 3)
+    building = pd.Series([9, 9, 2, 2, 2, 2, 2, 2, 2])
+    acres = pd.Series([1, 1, 1, 3, 2, 1, 1, 1, 1])
+    found = census_acs_pums.area_types(place, building, acres)
+    assert found[::3].tolist() == [AreaType.CITY, AreaType.RURAL, AreaType.SUBURB]
+
+
+def test_payments_to_people(tmp_path: Path) -> None:
+    row = {"MARSUPWT": 200, "SS_VAL": 4000, "UC_VAL": 0, "SSI_VAL": 0, "PAW_VAL": 8}
+    write(tmp_path, "pppub24.csv", [row, row])
+    found = parse.parse_source("census_cps_asec", tmp_path)["transfers"].set_index("kind")["value"]
+    assert found["social_security"] == 2 * 2 * 4000 / 4
+    assert found["assistance"] == 8
+
+
+def test_wealth_is_in_dollars_of_the_survey_year() -> None:
+    summary = pd.DataFrame(
+        {
+            "family": [11, 12],
+            "weight": [5.0, 5.0],
+            "age": [40, 70],
+            "married": [1, 2],
+            "children": [2, 0],
+            "school": [4, 1],
+            "home": [1, 2],
+            "mortgage": [100.0, 0.0],
+            "income": [44_000.0, 22_000.0],
+            "liquid": [1_100.0, 0.0],
+            "cards": [550.0, 0.0],
+            "payments": [990.0, 0.0],
+            "mortgage_payments": [880.0, 0.0],
+            "retirement": [0.0, 0.0],
+            "equity": [220.0, 0.0],
+            "business": [0.0, -50.0],
+        }
+    )
+    answers = pd.DataFrame({"family": [12, 11], "limit": [-1, 5_000], "cards": [0, 500]})
+    found = schemas.check_table("wealth_homes", fed_scf.tidy(summary, answers))
+    first = found.iloc[0]
+    assert first["income"] == pytest.approx(10_000)
+    assert first["liquid_savings"] == pytest.approx(1_000)
+    assert first["card_balance"] == pytest.approx(500)
+    assert first["card_limit"] == 5_000
+    assert first["debt_payment"] == pytest.approx(300)
+    assert first["kind"] == HouseholdKind.COUPLE_PARENTS
+    assert found["card_limit"].tolist() == [5_000, 0]
+    assert found["equity"].tolist() == [pytest.approx(200), 0]
+    assert found["tenure"].tolist() == [Tenure.OWN_MORTGAGE, Tenure.RENT]
+
+
+def test_savings_and_pay_after_time_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    def seen(person_: int, month: int, **changes: object) -> dict[str, object]:
+        return {
+            "home": "a",
+            "address": 11,
+            "person": person_,
+            "month": month,
+            "weight": 3.0,
+            "age": 40,
+            "relation": 1 if person_ == 1 else 8,
+            "region": 2,
+            "work": 1,
+            "earnings": 4_000.0,
+            "income": 5_000.0,
+            "savings": 700.0,
+        } | changes
+
+    out = {"work": 8, "earnings": np.nan}
+    people = pd.DataFrame(
+        [
+            seen(1, 8),
+            *(seen(1, month, **out) for month in (9, 10, 11)),
+            seen(1, 12, earnings=3_000.0),
+            *(seen(2, month, age=10, **out) for month in range(8, 13)),
+        ]
+    )
+    found = schemas.check_table("savings_check", census_sipp.savings(people))
+    assert found.to_numpy().tolist() == [[3.0, HouseholdKind.SINGLE_PARENT, 2, 15_000.0, 700.0]]
+    assert census_sipp.pay_after_spells(people).empty  # one person is too few
+    monkeypatch.setattr(census_sipp, "FEWEST_PEOPLE", 1)
+    spells = schemas.check_table("pay_after_spells", census_sipp.pay_after_spells(people))
+    assert spells.to_numpy().tolist() == [[1, -0.25, 1]]
+
+
+def test_household_spending(tmp_path: Path) -> None:
+    row: dict[str, object] = {f"{line}{part}": 0 for line in LINES for part in ("PQ", "CQ")}
+    row |= {"FDHOMEPQ": 400, "FDHOMECQ": 800, "UTILPQ": 500, "TELEPHPQ": 200, "TELEPHCQ": np.nan}
+    about = {
+        "NEWID": "0012345",
+        "FINLWT21": 9_000.5,
+        "REGION": 2,
+        "MARITAL1": 1,
+        "PERSLT18": 1,
+        "FAM_SIZE": 3,
+        "CUTENURE": 4,
+        "FINCBTXM": 80_000,
+    }
+    write(tmp_path, "fmli231x.csv", [about | row])
+    write(tmp_path, "fmli232.csv", [about | row | {"NEWID": "0012346"}])
+    found = parse.parse_source("bls_ce_pumd", tmp_path)["spending_homes"]
+    assert len(found) == 2 * len(LINES)
+    first = found[found["record"] == "0012345"].set_index("line")
+    assert first.loc["FDHOME", "amount"] == 1200
+    assert first.loc["UTIL", "amount"] == 300  # without the phone bill it includes
+    assert first.loc["TELEPH", "amount"] == 200
+    assert (first["income"] == 20_000).all()
+    assert (first["kind"] == HouseholdKind.COUPLE_PARENTS).all()
+    assert (first["tenure"] == Tenure.RENT).all()
+
+
+def test_tables_are_saved_and_loaded(tmp_path: Path) -> None:
+    table = pd.DataFrame({"kind": ["a"], "value": [1.0]})
+    parse.save({"transfers": table}, tmp_path / "tidy")
+    pd.testing.assert_frame_equal(
+        parse.load(tmp_path / "tidy")["transfers"], table, check_dtype=False
+    )
