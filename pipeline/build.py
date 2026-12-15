@@ -49,7 +49,7 @@ class BaseYearData:
     transitions: TransitionArrays
     bridge: BridgeArrays
     tasks: tk.TaskTable
-    kappa: FloatArray
+    kappa: FloatArray  # share of jobs at companies ready to use AI, and its range, [I, 3]
     adoption_today: FloatArray
     foreign_share: float  # of US company shares, for the registry
     report: str
@@ -65,8 +65,13 @@ def build_base(
     size: int = SIZE,
     industries: Sequence[str] = tuple(INDUSTRIES),
     reports: Path | None = None,
+    low: Mapping[str, float] | None = None,
+    high: Mapping[str, float] | None = None,
 ) -> BaseYearData:
-    """Build the base year. The same inputs and seed always give the same arrays."""
+    """Build the base year. The same inputs and seed always give the same arrays.
+
+    low, high: parameters at the ends of their ranges, for the ranges of what rests on them.
+    """
     national = {name: eco.national(tables, name, BASE_YEAR) for name in eco.NATIONAL}
     raw = eco.build_economy(tables, industries)
     economy = eco.settle_rounding(eco.shrink_exports_passed_through(raw))
@@ -183,7 +188,12 @@ def build_base(
             category_group=np.array([int(group) for group in categories().values()]),
         ),
         tasks=tk.build_tasks(tables, occupations, jobs_table),
-        kappa=readiness(tables["company_sizes"], industries, params),
+        kappa=np.column_stack(
+            [
+                readiness(tables["company_sizes"], industries, values)
+                for values in (low or params, params, high or params)
+            ]
+        ),
         adoption_today=ai_use(tables["ai_use"], industries),
         foreign_share=owned_abroad(tables["share_ownership"]),
         report=report(checks, paid.changes, paid.filled),

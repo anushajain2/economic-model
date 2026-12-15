@@ -8,14 +8,14 @@ from pathlib import Path
 
 import numpy as np
 import yaml
-from ripple_engine.conventions import FloatArray
+from ripple_engine.conventions import FloatArray, Level
 from ripple_engine.store import pack
 from ripple_engine.types import BoolArray, IntArray
 
 from pipeline.build import BaseYearData
 from pipeline.laws import read_laws
 from pipeline.parse import load
-from pipeline.registry import load_registry
+from pipeline.registry import load_registry, values_at
 from pipeline.release import load_base
 from pipeline.tasks import activity_hours
 from trials.aggregate import collect, measure
@@ -235,7 +235,7 @@ def grade_all(dollars: float) -> int:
 
 def results(dollars: float) -> int:
     """Measure, reason about what wasn't tested, check and write the numbers for the model."""
-    base, archive, params = load_base(BASE), Archive(ARCHIVE), _params()
+    base, archive = load_base(BASE), Archive(ARCHIVE)
     systems, codes = read_systems(), base.tasks.activities
     if lacking := missing_systems(systems):
         say(f"not ready: trials/systems.yaml needs {' and '.join(lacking)}")
@@ -255,15 +255,16 @@ def results(dollars: float) -> int:
     reasoned, near = _reason_all(base, measured.saving, physical, Wallet(dollars))
     saving, status, price = join(measured, reasoned, physical, near)
     laws, jobs = read_laws(ROOT / "rules"), base.labour.emp_state.sum(axis=1)
-    discount = limit_discount(
-        base.tasks,
-        load(TIDY)["work_context"],
-        base.occupations,
-        licensed_share(laws, base.states, base.occupations, jobs),
-        read_rules(),
-        params,
-    )
-    exposure = exposure_arrays(base, discount, saving, status, price)
+    context, rules = load(TIDY)["work_context"], read_rules()
+    licensed = licensed_share(laws, base.states, base.occupations, jobs)
+    registry = load_registry(ROOT / "params" / "registry.yaml")
+    discounts = [
+        limit_discount(
+            base.tasks, context, base.occupations, licensed, rules, values_at(registry, level)
+        )
+        for level in Level
+    ]
+    exposure = exposure_arrays(base, discounts, saving, status, price)
     check_anchors(read_anchors(), base.occupations, base.occupation_titles, exposure.H[:, 1])
     RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "exposure.npz").write_bytes(pack(exposure))

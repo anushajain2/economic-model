@@ -97,6 +97,12 @@ def test_assumptions_are_the_nearest_ones() -> None:
     assert len(subgraph("profits.industry.farm").assumptions) == 2
 
 
+def test_assumptions_that_matter_most_come_first() -> None:
+    usual = [n.id for n in subgraph("income.disposable.total", top_assumptions=99).assumptions]
+    chosen = subgraph("income.disposable.total", top_assumptions=2, influential=usual[:0:-1])
+    assert [n.id for n in chosen.assumptions] == [usual[-1], usual[-2]]
+
+
 def test_contributions_decide_the_order_and_allow_because() -> None:
     contributions = {"wages.industry.farm": 9.0, "wages.industry.factory": -10.0}
     chosen = e.subgraph_for_narration(

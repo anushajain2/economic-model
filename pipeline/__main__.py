@@ -4,14 +4,14 @@ import argparse
 import sys
 from pathlib import Path
 
-from ripple_engine.conventions import SourceType
+from ripple_engine.conventions import Level, SourceType
 
 from pipeline.build import build_base
 from pipeline.download import DownloadError, download, record_checksums, verify
 from pipeline.laws import FAMILIES, read_laws, unfinished
 from pipeline.manifest import build_manifest, check_evidence_rule
 from pipeline.parse import load, parse_source, parsers, save
-from pipeline.registry import load_registry
+from pipeline.registry import load_registry, values_at
 from pipeline.release import save_base
 from pipeline.sources import Source, load_sources
 from pipeline.states import STATES
@@ -92,8 +92,9 @@ def build() -> int:
         say(f"{len(todo)} law files still to fill in: see python -m pipeline laws")
         return len(todo)
     registry = load_registry(ROOT / "params" / "registry.yaml")
-    values = {entry.id: entry.value for entry in registry.root}
-    save_base(build_base(load(TIDY), laws, states, values, SEED, reports=REPORTS), BASE)
+    low, values, high = (values_at(registry, level) for level in Level)
+    base = build_base(load(TIDY), laws, states, values, SEED, reports=REPORTS, low=low, high=high)
+    save_base(base, BASE)
     say(f"wrote    {BASE.relative_to(ROOT)}")
     return 0
 

@@ -52,6 +52,19 @@ TOP_ASSUMPTIONS = 2
 
 MIDPOINT = 0.5  # halfway along
 
+# --- uncertainty ---
+
+LIKELY_RANGE = (10.0, 90.0)  # percentiles
+BROWSER_RUNS, BROWSER_HOUSEHOLDS = 64, 15_000
+PRESET_RUNS = 2_000
+NOISE_SEEDS = 5
+LARGEST_NOISE = 0.05  # of the likely range's width
+BETA_PEAK = 4.0  # how strongly a beta distribution gathers around its central value
+BETA_GRID = 2_001  # points used to turn its density into shares
+POOR_FIT = 0.5  # below this share explained, a straight line doesn't describe the result
+TOP_DRIVERS = 5
+ACTIVITY_KIND_PARTS = 3  # of an activity code, which name the broad kind of work
+
 ENGINE_VERSION = "0.1.0"
 
 NO_INDEX = -1
@@ -372,6 +385,13 @@ def weighted_total(weights: FloatArray, values: FloatArray) -> float:
     if weights.shape != values.shape:
         raise ValueError(f"weights and values differ in shape: {weights.shape}, {values.shape}")
     return float(np.sum(weights * values))
+
+
+def normal_share(value: FloatArray) -> FloatArray:
+    """Share of a standard normal distribution below each value: (1 + erf(x / sqrt 2)) / 2."""
+    flat = [math.erf(one) for one in (value / math.sqrt(2)).ravel().tolist()]
+    found: FloatArray = (1 + np.array(flat).reshape(value.shape)) / 2
+    return found
 
 
 def trace_id(*parts: str) -> str:

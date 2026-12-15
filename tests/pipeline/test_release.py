@@ -70,9 +70,13 @@ def exposure(base: BaseYearData) -> ExposureArrays:
         activity_saving=saving,
         activity_status=np.full(2, ActivityStatus.TESTED, dtype=np.int64),
         limit_discount=none,
+        limit_discount_low=none,
+        limit_discount_high=none,
         H=np.array(by_job).T,
         ai_cost_share=np.full(3, 0.1),
-        kappa=base.kappa,
+        kappa=base.kappa[:, 1],
+        kappa_low=base.kappa[:, 0],
+        kappa_high=base.kappa[:, 2],
         adoption_today=base.adoption_today,
     )
 

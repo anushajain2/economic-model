@@ -6,7 +6,7 @@ A language model may write the text, but it never sees a value and can't add one
 
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from itertools import zip_longest
 from typing import Literal, Protocol
@@ -103,8 +103,12 @@ def subgraph_for_narration(
     top_causes: int = TOP_CAUSES,
     top_assumptions: int = TOP_ASSUMPTIONS,
     contributions: Mapping[str, float] | None = None,
+    influential: Sequence[str] = (),
 ) -> Subgraph:
-    """The number, the inputs that changed most and the nearest assumptions behind it.
+    """The number, the inputs that changed most and the main assumptions behind it.
+
+    influential: ids of the assumptions known to move the number most, which come first. The
+    nearest follow.
 
     contributions: measured effect of each cause, by id. Without them the inputs are only
     what the number was computed from, and the text may not call them causes.
@@ -117,6 +121,8 @@ def subgraph_for_narration(
         moved = [(name, quarter) for name in ranked if _change(values, name, quarter) != 0]
     unmeasured = ("assumption", "reasoning")
     behind = [node.id for node in chain(graph, node_id) if node.template.kind in unmeasured]
+    place = {name: number for number, name in enumerate(influential)}
+    behind.sort(key=lambda name: place.get(name, len(place)))
     chosen = [(node_id, quarter), *moved[:top_causes]]
     chosen += [(name, quarter) for name in behind if name != node_id][:top_assumptions]
     nodes = []

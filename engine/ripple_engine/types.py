@@ -238,17 +238,42 @@ class LabourArrays(ArrayBundle):
 
 @dataclass(frozen=True, eq=False)
 class ExposureArrays(ArrayBundle):
-    """How much working time AI can save, and what it costs."""
+    """How much working time AI can save, and what it costs.
+
+    `limit_discount` and `kappa` are central values. The fields next to them hold the smallest
+    and largest that the judgements behind them allow, for uncertainty runs.
+    """
 
     task_weight: SparseMatrix = array("T", "O", unit=Unit.FRACTION, kind=Kind.SPARSE)
     task_activity: IntArray = array("T", unit=Unit.CODE, kind=Kind.INT)
     activity_saving: FloatArray = array("D", len(Level), unit=Unit.FRACTION)
     activity_status: IntArray = array("D", unit=Unit.CODE, kind=Kind.INT)
     limit_discount: SparseMatrix = array("T", "O", unit=Unit.FRACTION, kind=Kind.SPARSE)
+    limit_discount_low: SparseMatrix = array("T", "O", unit=Unit.FRACTION, kind=Kind.SPARSE)
+    limit_discount_high: SparseMatrix = array("T", "O", unit=Unit.FRACTION, kind=Kind.SPARSE)
     H: FloatArray = array("O", len(Level), unit=Unit.FRACTION)
     ai_cost_share: FloatArray = array("O", unit=Unit.FRACTION)
     kappa: FloatArray = array("I", unit=Unit.FRACTION)
+    kappa_low: FloatArray = array("I", unit=Unit.FRACTION)
+    kappa_high: FloatArray = array("I", unit=Unit.FRACTION)
     adoption_today: FloatArray = array("I", unit=Unit.FRACTION)
+
+    def check(self, group: str, sizes: Mapping[str, int]) -> None:
+        """Also raise if low, central and high values are out of order or cover other cells."""
+        super().check(group, sizes)
+        least, usual, most = self.limit_discount_low, self.limit_discount, self.limit_discount_high
+        for other in (least, most):
+            same = np.array_equal(other.rows, usual.rows) and np.array_equal(other.cols, usual.cols)
+            if not same:
+                raise ContractError(f"{group}.limit_discount and its range cover different cells")
+        ranges = {
+            "activity_saving": tuple(self.activity_saving.T),
+            "limit_discount": (least.values, usual.values, most.values),
+            "kappa": (self.kappa_low, self.kappa, self.kappa_high),
+        }
+        for name, (low, central, high) in ranges.items():
+            if ((low > central) | (central > high)).any():
+                raise ContractError(f"{group}.{name} is outside its own range")
 
 
 @dataclass(frozen=True, eq=False)

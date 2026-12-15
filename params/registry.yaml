@@ -203,6 +203,26 @@
   slider: null
   used_by: [trials.__main__.attempts]
 
+- id: uncertainty.behaviour_link
+  label: How far errors in reasoned behaviour go the same way for everyone
+  value: 0.5
+  range: null
+  distribution: null
+  basis: reasoning
+  reference: docs/reasoning/shared_errors.md
+  slider: null
+  used_by: [engine.uncertainty.draw_inputs]
+
+- id: uncertainty.saving_link
+  label: How far errors in measured AI savings go the same way for similar work
+  value: 0.5
+  range: null
+  distribution: null
+  basis: reasoning
+  reference: docs/reasoning/shared_errors.md
+  slider: null
+  used_by: [engine.uncertainty.draw_inputs]
+
 - id: wages.response
   label: How local pay responds to openings per job-seeker
   value: 0.01

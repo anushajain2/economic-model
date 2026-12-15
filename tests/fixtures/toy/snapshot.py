@@ -94,9 +94,13 @@ def toy_snapshot(size: float = 1.0, copies: int = 1, rules: RulesArrays = law.SI
             activity_saving=np.array([[0.4, 0.5, 0.6], [0.0, 0.0, 0.0]]),
             activity_status=np.array([ActivityStatus.TESTED, ActivityStatus.PHYSICAL]),
             limit_discount=sparse([[0.0, 0.0]] * 3),
+            limit_discount_low=sparse([[0.0, 0.0]] * 3),
+            limit_discount_high=sparse([[0.0, 0.0]] * 3),
             H=np.array([[0.24, 0.30, 0.36], [0.0, 0.0, 0.0]]),
             ai_cost_share=toy.AI_COST_SHARE,
             kappa=np.ones(3),
+            kappa_low=np.full(3, 0.8),
+            kappa_high=np.ones(3),
             adoption_today=toy.ADOPTION_TODAY,
         ),
         "households": replace(households, hh_weight=households.hh_weight * size),
@@ -194,7 +198,7 @@ def _reasoned(name: str, value: float, low: float, high: float) -> dict[str, Any
         "distribution": "uniform",
         "basis": "reasoning",
         "reference": "docs/reasoning/toy.md",
-        "used_by": ["tests"],
+        "used_by": ["engine.toy"],
         "placeholder": name in ("prices.adjustment_speed", "imports.price_response"),
     }
 
@@ -213,6 +217,10 @@ TOY_REGISTRY = Registry.model_validate(
         _reasoned("jobs.subsidy_response", 0.3, 0.0, 1.0),
         _reasoned("retraining.scarcity", 0.8, 0.5, 0.95),
         _reasoned("retraining.quarters", 2.0, 1.0, 4.0),
+        *(
+            _reasoned(name, 0.5, 0.5, 0.5) | {"range": None, "distribution": None}
+            for name in ("uncertainty.saving_link", "uncertainty.behaviour_link")
+        ),
         {
             "id": "tax.corporate_rate",
             "label": "Toy corporate tax rate",

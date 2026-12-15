@@ -657,6 +657,8 @@ def nudged(group: str, name: str) -> Snapshot:
         changed = values + 0.01 * values  # cutting it would leave less than home suppliers sell
     elif isinstance(values, SparseMatrix):
         changed = dataclasses.replace(values, values=values.values * 0.99)
+    elif name == "kappa_high":
+        changed = values * 1.01  # cutting it would put it below the central value
     elif values.dtype == np.float64:
         changed = values * 0.99
     else:

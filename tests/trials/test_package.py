@@ -209,12 +209,22 @@ def base(tmp_path_factory: pytest.TempPathFactory) -> BaseYearData:
 def test_package_fits_the_engine(base: BaseYearData) -> None:
     tasks = base.tasks
     n = len(tasks.activities)
-    nothing = SparseMatrix(
-        tasks.weights.rows, tasks.weights.cols, np.zeros(tasks.weights.values.size),
-        tasks.weights.shape,
-    )  # fmt: skip
+
+    def limits(value: float) -> SparseMatrix:
+        work = tasks.weights
+        return SparseMatrix(work.rows, work.cols, np.full(work.values.size, value), work.shape)
+
     saving = np.tile([0.1, 0.2, 0.3], (n, 1))
-    found = exposure_arrays(base, nothing, saving, np.zeros(n, dtype=np.int64), np.full(n, 3.0))
+    found = exposure_arrays(
+        base, [limits(0.0), limits(0.0), limits(0.4)], saving, np.zeros(n, dtype=np.int64),
+        np.full(n, 3.0),
+    )  # fmt: skip
+    assert found.limit_discount_low.values.max() == 0
+    assert found.limit_discount_high.values.min() == 0.4
+    np.testing.assert_array_equal(
+        np.column_stack([found.kappa_low, found.kappa, found.kappa_high]), base.kappa
+    )
+    assert (found.kappa_low < found.kappa).any()
     np.testing.assert_allclose(found.H, np.tile([0.1, 0.2, 0.3], (3, 1)), rtol=1e-9)
     pay = hourly_pay(base)
     np.testing.assert_allclose(found.ai_cost_share, 3 / pay)

@@ -105,12 +105,13 @@ def hourly_pay(base: BaseYearData) -> FloatArray:
 
 def exposure_arrays(
     base: BaseYearData,
-    discount: SparseMatrix,
+    discounts: Sequence[SparseMatrix],
     saving: FloatArray,
     status: IntArray,
     cost: FloatArray,
 ) -> ExposureArrays:
-    work = base.tasks.weights
+    """Everything the model reads about AI at work. discounts: limits, by `Level`."""
+    work, discount = base.tasks.weights, discounts[Level.CENTRAL]
     by_level = [
         occupation_saving(
             work.values, base.tasks.activity[work.rows], work.cols, saving[:, level],
@@ -124,6 +125,8 @@ def exposure_arrays(
         activity_saving=saving,
         activity_status=status,
         limit_discount=discount,
+        limit_discount_low=discounts[Level.LOW],
+        limit_discount_high=discounts[Level.HIGH],
         H=np.array(by_level).T,
         ai_cost_share=ai_cost_share(
             work,
@@ -133,7 +136,9 @@ def exposure_arrays(
             cost,
             hourly_pay(base),
         ),
-        kappa=base.kappa,
+        kappa=base.kappa[:, Level.CENTRAL],
+        kappa_low=base.kappa[:, Level.LOW],
+        kappa_high=base.kappa[:, Level.HIGH],
         adoption_today=base.adoption_today,
     )
 

@@ -531,6 +531,36 @@
    }
   },
   {
+   "id": "data.exposure.kappa_high",
+   "label": "The same share, if companies are more ready",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "The same share, if companies are more ready",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "exposure.kappa_high",
+    "url": null
+   }
+  },
+  {
+   "id": "data.exposure.kappa_low",
+   "label": "The same share, if companies are less ready",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "The same share, if companies are less ready",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "exposure.kappa_low",
+    "url": null
+   }
+  },
+  {
    "id": "data.exposure.limit_discount",
    "label": "Physical, legal and practical limits on each task",
    "unit": "fraction",
@@ -542,6 +572,36 @@
    "leaf": {
     "kind": "data",
     "ref": "exposure.limit_discount",
+    "url": null
+   }
+  },
+  {
+   "id": "data.exposure.limit_discount_high",
+   "label": "The same limits, if they matter most",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "The same limits, if they matter most",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "exposure.limit_discount_high",
+    "url": null
+   }
+  },
+  {
+   "id": "data.exposure.limit_discount_low",
+   "label": "The same limits, if they matter least",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "The same limits, if they matter least",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "exposure.limit_discount_low",
     "url": null
    }
   },
@@ -2298,6 +2358,36 @@
    "leaf": {
     "kind": "reasoning",
     "ref": "docs/reasoning/trial_design.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.uncertainty.behaviour_link",
+   "label": "How far errors in reasoned behaviour go the same way for everyone",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "How far errors in reasoned behaviour go the same way for everyone",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/shared_errors.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.uncertainty.saving_link",
+   "label": "How far errors in measured AI savings go the same way for similar work",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "How far errors in measured AI savings go the same way for similar work",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/shared_errors.md",
     "url": null
    }
   },

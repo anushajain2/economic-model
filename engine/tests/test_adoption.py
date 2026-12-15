@@ -86,9 +86,8 @@ def test_limits_are_matched_to_their_own_task() -> None:
         cols=np.array([1, 0]),
         values=np.array([0.9, 0.5]),
     )
-    limited = dataclasses.replace(
-        SNAPSHOT, exposure=dataclasses.replace(exposure, limit_discount=limits)
-    )
+    same = {"limit_discount": limits, "limit_discount_low": limits, "limit_discount_high": limits}
+    limited = dataclasses.replace(SNAPSHOT, exposure=dataclasses.replace(exposure, **same))
     np.testing.assert_allclose(a.plan_ai(limited, toy_scenario(), PARAMS).saving, [0.15, 0.0])
 
 

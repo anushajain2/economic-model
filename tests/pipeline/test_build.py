@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from ripple_engine.conventions import FinalDemand, Status, Tenure, ValueAdded
+from ripple_engine.conventions import FinalDemand, Level, Status, Tenure, ValueAdded
 from ripple_engine.types import array_specs
 
 from pipeline import __main__ as steps
@@ -14,6 +14,7 @@ from pipeline.crosswalks.spending import categories
 from pipeline.laws import read_laws
 from pipeline.population.package import compare_savings
 from pipeline.reconcile_report import CrossCheckError
+from pipeline.registry import load_registry, values_at
 from tests.fixtures import country
 from tests.pipeline.test_laws import toy_files, write
 
@@ -24,6 +25,8 @@ PARAMS = {
     "adoption.ready_medium": 0.8,
     "adoption.ready_large": 1.0,
 }
+LESS_READY = PARAMS | {"adoption.ready_small": 0.3, "adoption.ready_medium": 0.7}
+MORE_READY = PARAMS | {"adoption.ready_small": 0.6, "adoption.ready_medium": 0.9}
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +38,8 @@ def build(folder: Path, seed: int = 1, **changes: pd.DataFrame) -> bd.BaseYearDa
     laws = read_laws(write(folder, toy_files()))
     return bd.build_base(
         TABLES | changes, laws, country.STATES, PARAMS, seed, size=900,
-        industries=country.INDUSTRIES, reports=folder / "reports",
+        industries=country.INDUSTRIES, reports=folder / "reports", low=LESS_READY,
+        high=MORE_READY,
     )  # fmt: skip
 
 
@@ -115,8 +119,11 @@ def test_other_parts_of_the_base_year(base: bd.BaseYearData) -> None:
     assert base.occupation_titles[1] == "Teachers"
     np.testing.assert_allclose(base.labour.quit_rate, 0.06)
     np.testing.assert_allclose(base.rules.price_parities, [[1.12] * 3, [0.92] * 3])
-    assert base.kappa[0] == pytest.approx(0.5 * 0.5 + 0.3 * 0.8 + 0.2 * 1.0)
-    assert base.kappa[4] == 1.0
+    np.testing.assert_allclose(
+        base.kappa[0],
+        [0.5 * 0.3 + 0.3 * 0.7 + 0.2, 0.5 * 0.5 + 0.3 * 0.8 + 0.2, 0.5 * 0.6 + 0.3 * 0.9 + 0.2],
+    )
+    assert base.kappa[4].tolist() == [1.0] * 3
     np.testing.assert_allclose(base.adoption_today, [0.02, 0.06, 0.04, 0.04, 0.04])
     assert base.foreign_share == pytest.approx(0.18)
     assert base.bridge.category_group.size == len(categories())
@@ -125,6 +132,14 @@ def test_other_parts_of_the_base_year(base: bd.BaseYearData) -> None:
     np.testing.assert_allclose(
         base.labour.cash_share[[0, 1, 3, 4]], 1 / country.BENEFITS, rtol=0.15
     )
+
+
+def test_parameters_at_the_ends_of_their_ranges() -> None:
+    registry = load_registry(Path(__file__).parents[2] / "params" / "registry.yaml")
+    low, central, high = (values_at(registry, level) for level in Level)
+    name, fixed = "adoption.ready_small", "uncertainty.saving_link"
+    assert [one[name] for one in (low, central, high)] == [0.4, 0.6, 0.8]
+    assert low[fixed] == central[fixed] == high[fixed]
 
 
 def test_building_twice_gives_the_same_arrays(base: bd.BaseYearData, tmp_path: Path) -> None:
