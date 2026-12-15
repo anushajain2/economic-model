@@ -67,6 +67,7 @@ extend-immutable-calls = ["ripple_engine.types.array"] # wraps dataclasses.field
 "engine/ripple_engine/types.py" = ["RUF009"] # `array(...)` wraps dataclasses.field
 "engine/ripple_engine/io_model.py" = ["N803"] # A, L, X and H are the standard matrix names
 "engine/tests/*" = ["ANN401"]                # helpers that build deliberately wrong inputs
+"tests/fixtures/*" = ["ANN401"]              # scenario changes passed through for validation
 
 [tool.mypy]
 python_version = "3.12"

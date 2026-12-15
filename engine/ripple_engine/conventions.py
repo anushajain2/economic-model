@@ -1,8 +1,8 @@
 """Units, codes, tolerances and id formats shared by every module.
 
 This is the only engine file allowed to contain numbers other than 0 and 1: unit
-conversions, numerical tolerances and the fixed codes of the enumerations. Economic
-parameters never belong here.
+conversions, numerical tolerances, limits on scenario controls and the fixed codes of the
+enumerations. Economic parameters never belong here.
 """
 
 import math
@@ -30,6 +30,17 @@ RUNTIME_TOLERANCE_RELATIVE = 1e-9
 BASELINE_OUTPUT_TOLERANCE_RELATIVE = 0.005
 BASELINE_EMPLOYMENT_TOLERANCE_RELATIVE = 0.01
 LOWEST_PLAUSIBLE_PRICE = 0.01  # a target below this is a bug, not economics
+
+# --- limits on what a scenario may ask for ---
+
+MAX_HORIZON_QUARTERS = 20
+YEARS_TO_PEAK_LIMITS = (1.0, 10.0)
+AI_COST_SCALE_LIMITS = (0.5, 2.0)
+BENEFIT_SCALE_LIMITS = (0.5, 2.0)
+HIGHEST_CORPORATE_TAX_RATE = 0.41
+MAX_SCENARIO_BYTES = 100_000  # stops a tiny link from unpacking into something enormous
+
+ENGINE_VERSION = "0.1.0"
 
 NO_INDEX = -1
 """Stored where a person has no industry or occupation. Mask it before indexing: NumPy
@@ -101,6 +112,14 @@ class HouseholdKind(IntEnum):
     OTHER = 4
 
 
+class RandomStream(IntEnum):
+    """One random stream per module. Never renumber these: it would change every result."""
+
+    FIRMS = 0
+    MATCHING = 1
+    HOUSEHOLDS = 2
+
+
 class Sector(IntEnum):
     """The four sectors of the accounts."""
 
@@ -169,8 +188,8 @@ SERIES_MAX_DIMENSIONS = 2  # quarter, then optionally one slice
 DATA_VERSION_PATTERN = r"^\d{4}\.\d+$"
 MEASUREMENT_VERSION_PATTERN = r"^\d+\.\d+$"
 ENGINE_VERSION_PATTERN = r"^\d+\.\d+\.\d+$"
+QUARTER_LABEL_PATTERN = r"^(\d{4})Q([1-4])$"
 DOTTED_ID_PATTERN = r"^[a-z0-9_-]+(\.[a-z0-9_-]+)+$"
-_QUARTER_LABEL = re.compile(r"(\d{4})Q([1-4])")
 
 
 def annual_to_quarterly[T: (float, FloatArray)](annual: T) -> T:
@@ -190,7 +209,7 @@ def weekly_to_quarterly[T: (float, FloatArray)](weekly: T) -> T:
 
 def quarter_label(start: str, quarter: int) -> str:
     """Display label of a quarter index, such as "2028Q2" for quarter 5 from "2027Q1"."""
-    match = _QUARTER_LABEL.fullmatch(start)
+    match = re.fullmatch(QUARTER_LABEL_PATTERN, start)
     if match is None:
         raise ValueError(f"start must look like 2027Q1, got {start!r}")
     if quarter < 0:

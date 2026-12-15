@@ -21,3 +21,13 @@
   slider: null
   used_by: [engine.io_model.adjust_prices]
   placeholder: true
+
+- id: tax.corporate_rate
+  label: Federal corporate tax rate today
+  value: 0.21
+  range: null
+  distribution: null
+  basis: law
+  reference: "Internal Revenue Code, 26 U.S.C. section 11(b)"
+  slider: null
+  used_by: [engine.run.run]
