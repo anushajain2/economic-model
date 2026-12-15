@@ -133,3 +133,46 @@ def test_redeployed_people_meet_extra_demand_before_anyone_is_hired() -> None:
 def test_nobody_leaves_gig_work_for_lower_pay() -> None:
     offers, old, wants = np.array([500.0, 600.0]), np.full(2, 1_000.0), np.full(2, 0.4)
     assert m.accept(offers, old, wants, np.full(2, 550.0)).tolist() == [False, True]
+
+
+def test_rent_owners_save_is_income_and_housing_but_not_cash() -> None:
+    """With $500 more of both, nothing a household can spend changes, nor does its cushion."""
+    plain, scenario, params = toy_snapshot(), toy_scenario(), toy_params()
+    data = plain.households
+    owned = np.full(data.hh_weight.size, 500.0)
+    total = data.hh_housing_cost + data.hh_committed_other + data.hh_flexible_budget
+    spending = total[:, None] * data.hh_budget_shares
+    spending[:, 0] += owned
+    changed = replace(
+        data,
+        hh_housing_cost=data.hh_housing_cost + owned,
+        hh_budget_shares=spending / spending.sum(axis=1, keepdims=True),
+        hh_own_rent=owned,
+    )
+    richer = replace(plain, households=changed)
+    before, after = prepare(plain, scenario, params), prepare(richer, scenario, params)
+    np.testing.assert_allclose(after.normal.flexible, before.normal.flexible)
+    first, _ = next(simulate_quarters(before, 1, None))
+    second, _ = next(simulate_quarters(after, 1, None))
+    for name in ("federal_tax", "state_tax", "payroll_tax"):
+        np.testing.assert_allclose(getattr(second.flows, name), getattr(first.flows, name))
+    np.testing.assert_allclose(second.flows.disposable, first.flows.disposable + 500)
+    np.testing.assert_allclose(
+        second.now.households.savings, first.now.households.savings, atol=1e-6
+    )
+
+
+def test_payments_on_debts_come_out_of_savings() -> None:
+    plain, scenario, params = toy_snapshot(), toy_scenario(), toy_params()
+    owing = np.full(plain.households.hh_weight.size, 200.0)
+    data = replace(
+        plain.households,
+        hh_min_debt_payment=owing,
+        hh_liquid_savings=plain.households.hh_liquid_savings + 1_000,
+    )
+    setup = prepare(replace(plain, households=data), scenario, params)
+    population, _ = next(simulate_quarters(setup, 1, None))
+    flows = population.flows
+    np.testing.assert_allclose(flows.debt_payments, owing)
+    first, _ = next(simulate_quarters(prepare(plain, scenario, params), 1, None))
+    np.testing.assert_allclose(flows.disposable, first.flows.disposable - 200)

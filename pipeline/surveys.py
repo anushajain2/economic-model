@@ -5,6 +5,7 @@ import pandas as pd
 from ripple_engine.conventions import HouseholdKind, Tenure
 
 ADULT = 18
+PRIVATE, STATE_OR_LOCAL, FEDERAL = range(3)  # who someone works for
 NO_DIPLOMA, HIGH_SCHOOL, SOME_COLLEGE, DEGREE = range(4)
 
 

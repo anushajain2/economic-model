@@ -88,6 +88,7 @@ def run_baseline(
                 outputs.companies.dividends,
                 outputs.spending_factor,
                 outputs.jobs.matching,
+                outputs.jobs.usual_drop,
                 outputs.jobs.entry,
                 spending if keep_spending else None,
             )

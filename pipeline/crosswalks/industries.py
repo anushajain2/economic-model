@@ -80,6 +80,12 @@ INDUSTRIES: dict[str, tuple[str, ...]] = {
     "GSLE": (),
 }  # fmt: skip
 GOVERNMENT = ("GFGD", "GFGN", "GFE", "GSLG", "GSLE")
+# Job counts don't tell these apart: defence from the rest of federal government, and state and
+# local enterprises, such as transit, from the rest. Their jobs are shared out by pay.
+POOLED = (("GFGN", "GFGD"), ("GSLG", "GSLE"))
+# Broad sectors by first two digits, for national totals that need plenty of survey records.
+_JOINED = {"21": "11", "45": "44", "49": "48", "53": "52", "55": "54", "56": "54", "62": "61",
+           "72": "71"}  # fmt: skip
 AI_SUPPLIERS = ("514", "5415")  # data processing and hosting; computer systems design
 # Sectors of the business survey and the turnover survey that differ from the codes above.
 _PREFIXES = {prefix: industry for industry, codes in INDUSTRIES.items() for prefix in codes}
@@ -101,6 +107,13 @@ def naics_to_bea(table: pd.DataFrame) -> pd.DataFrame:
     codes = table["industry"].drop_duplicates()
     lookup = {code: industry_of(code) or "" for code in codes}
     return table.assign(bea=table["industry"].map(lookup))
+
+
+def sector_of(industry: str) -> str:
+    if industry in GOVERNMENT:
+        return "government"
+    prefix = (INDUSTRIES[industry] or ("531",))[0][:2]
+    return "manufacturing" if prefix[0] == "3" else _JOINED.get(prefix, prefix)
 
 
 def covering(industry: str, published: list[str]) -> str | None:

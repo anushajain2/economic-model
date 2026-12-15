@@ -435,7 +435,8 @@ def cushion_months(
 ) -> FloatArray:
     """Savings / monthly fixed costs, [H]. Without fixed costs, savings never run out.
 
-    committed, min_debt_payment: dollars a quarter, [H].
+    committed: cash fixed costs, without the rent owners pay themselves. committed and
+    min_debt_payment: dollars a quarter, [H].
     """
     monthly = (committed + min_debt_payment) / MONTHS_PER_QUARTER
     endless = np.full_like(monthly, np.inf)

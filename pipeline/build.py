@@ -1,0 +1,273 @@
+"""Turn the tidy tables and the laws into everything the model needs about the base year."""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from ripple_engine.conventions import AreaType, FloatArray
+from ripple_engine.types import (
+    BridgeArrays,
+    EconomyArrays,
+    HouseholdArrays,
+    LabourArrays,
+    RulesArrays,
+    TransitionArrays,
+)
+
+from pipeline import economy as eco
+from pipeline import labour as lab
+from pipeline import tasks as tk
+from pipeline.crosswalks.industries import INDUSTRIES, covering, naics_to_bea
+from pipeline.crosswalks.occupations import check_sorted, draw_occupations
+from pipeline.crosswalks.spending import categories, pce_to_industry
+from pipeline.laws import FederalTax, Law, rules_arrays
+from pipeline.population.package import SIZE, Benefits, Jobs, build_population, check_arrays
+from pipeline.reconcile_report import CrossCheck, report, require
+from pipeline.sources import BASE_YEAR
+from pipeline.sources.fed_scf import SURVEY_YEAR
+
+ALL_PRICES = "CUUR0000SA0"  # consumer prices, all items, not adjusted for seasons
+YEARLY = 13
+SIZES = ("small", "medium", "large")
+
+
+@dataclass(frozen=True, eq=False)
+class BaseYearData:
+    """Everything but the AI trials and the behaviour measurements."""
+
+    industries: tuple[str, ...]
+    occupations: tuple[str, ...]
+    occupation_titles: tuple[str, ...]
+    occupation_groups: tuple[str, ...]
+    states: tuple[str, ...]
+    economy: EconomyArrays
+    labour: LabourArrays
+    households: HouseholdArrays
+    rules: RulesArrays
+    transitions: TransitionArrays
+    bridge: BridgeArrays
+    tasks: tk.TaskTable
+    kappa: FloatArray
+    adoption_today: FloatArray
+    foreign_share: float  # of US company shares, for the registry
+    report: str
+    savings_gaps: pd.DataFrame
+
+
+def build_base(
+    tables: dict[str, pd.DataFrame],
+    laws: Sequence[Law],
+    states: Sequence[str],
+    params: Mapping[str, float],
+    seed: int,
+    size: int = SIZE,
+    industries: Sequence[str] = tuple(INDUSTRIES),
+    reports: Path | None = None,
+) -> BaseYearData:
+    """Build the base year. The same inputs and seed always give the same arrays."""
+    national = {name: eco.national(tables, name, BASE_YEAR) for name in eco.NATIONAL}
+    raw = eco.build_economy(tables, industries)
+    economy = eco.settle_rounding(eco.shrink_exports_passed_through(raw))
+    corporate, payout = eco.ownership(
+        economy,
+        national["corporate_profits"],
+        national["net_dividends"] + national["proprietors_income"],
+        corporate_rate(laws, params["tax.corporate_rate"]),
+    )
+    compensation = economy.va[:, 0]
+
+    # Jobs and pay.
+    occupations = tuple(sorted(set(tables["matrix_jobs"]["occupation"])))
+    check_sorted(list(occupations))
+    adults = tables["survey_adults"]
+    counted = lab.jobs_by_occupation(
+        tables["matrix_jobs"], industries, occupations, lab.public_shares(adults), reports
+    )
+    counted = lab.share_pooled(counted, compensation, industries)
+    paid = lab.build_labour(
+        counted, tables["wages_by_industry"], compensation, industries, occupations
+    )
+    employed = adults["status"] == 0
+    workers = float(adults.loc[employed, "person_weight"].sum())
+    people = lab.jobs_to_people(paid, workers)
+    by_job = people.emp.sum(axis=0)
+    usual_pay = (people.emp * people.wage).sum(axis=0) / np.where(by_job > 0, by_job, 1.0)
+    wage_state = lab.state_pay(tables["wages_by_state"], states, occupations, usual_pay)
+    rng = np.random.default_rng(seed)
+    jobs_table = pd.Series(by_job, index=list(occupations))
+    named = adults.assign(occupation=draw_occupations(adults["occupation"], jobs_table, rng))
+
+    # Households.
+    rules = rules_arrays(laws, states, price_levels(tables["price_parities"], states))
+    jobs = Jobs(
+        industries=tuple(industries),
+        occupations=occupations,
+        states=tuple(states),
+        emp=people.emp,
+        wage_state=wage_state,
+        cash_share=people.cash_share,
+        compensation=compensation,
+    )
+    benefits = Benefits(
+        total=national["social_benefits"],
+        medicare=national["medicare"],
+        medicaid=national["medicaid"],
+        unemployment=national["unemployment_benefits"],
+    )
+    population = build_population(
+        tables, jobs, benefits, rules, price_rise(tables["monthly_series"]), seed, size
+    )
+    check_arrays(population.arrays)
+
+    groups = tuple(sorted({code[:2] for code in occupations}))
+    labour = LabourArrays(
+        emp=people.emp,
+        wage=people.wage,
+        emp_state=lab.state_jobs(adults, tables["survey_homes"], states, people.emp, industries),
+        wage_state=population.wage_state,
+        quit_rate=lab.turnover(tables["turnover"], industries, "quits"),
+        vacancy_rate=lab.turnover(tables["turnover"], industries, "openings"),
+        cash_share=people.cash_share,
+        occupation_group=np.array([groups.index(code[:2]) for code in occupations]),
+        hours=lab.usual_hours(named, occupations),
+    )
+
+    checks = [
+        CrossCheck("Value added against GDP", float(raw.va.sum()), national["gdp"], 0.005),
+        CrossCheck(
+            "Pay by industry against the national total",
+            float(compensation.sum()),
+            national["compensation"],
+            0.005,
+        ),
+        CrossCheck(
+            "Jobs in the matrix against jobs after linking codes",
+            float(counted.sum()),
+            float(tables["matrix_jobs"]["jobs"].sum()),
+            0.001,
+        ),
+        CrossCheck(
+            "Spending by category against the national total",
+            float(tables["spending_bridge"][list(_PARTS)].sum().sum()),
+            national["spending"],
+            0.005,
+        ),
+    ]
+    require(checks)
+    titles = tables["occupations"].set_index("occupation")["title"]
+    return BaseYearData(
+        industries=tuple(industries),
+        occupations=occupations,
+        occupation_titles=tuple(str(titles.get(code, code)) for code in occupations),
+        occupation_groups=groups,
+        states=tuple(states),
+        economy=eco.economy_arrays(economy, corporate, payout),
+        labour=labour,
+        households=population.arrays,
+        rules=rules,
+        transitions=TransitionArrays(
+            transitions=tk.transitions(
+                tables["occupation_moves"], tables["occupation_codes"], occupations, jobs_table
+            ),
+            retrain_neighbours=tk.retraining_neighbours(tables["related_occupations"], occupations),
+            rehire_pay_drop=tk.pay_drop(tables["pay_after_spells"]),
+        ),
+        bridge=BridgeArrays(
+            pce_to_industry=pce_to_industry(
+                tables["spending_bridge"],
+                economy.commodity_shares,
+                pd.Series(economy.output, index=list(industries)),
+            ),
+            category_group=np.array([int(group) for group in categories().values()]),
+        ),
+        tasks=tk.build_tasks(tables, occupations, jobs_table),
+        kappa=readiness(tables["company_sizes"], industries, params),
+        adoption_today=ai_use(tables["ai_use"], industries),
+        foreign_share=owned_abroad(tables["share_ownership"]),
+        report=report(checks, paid.changes, paid.filled),
+        savings_gaps=population.savings_gaps,
+    )
+
+
+_PARTS = ("producers", "transport", "wholesale", "retail")
+
+
+def corporate_rate(laws: Sequence[Law], registered: float) -> float:
+    """Today's federal rate, which the law file and the registry must agree on."""
+    rates = [law.corporate_rate for law in laws if isinstance(law, FederalTax)]
+    if rates != [registered]:
+        raise ValueError(f"the registry has a corporate tax rate of {registered}, the law {rates}")
+    return registered
+
+
+def price_levels(table: pd.DataFrame, states: Sequence[str]) -> FloatArray:
+    """Price level by state and area, [S, area], national average 1.
+
+    Cities and suburbs share their state's metropolitan level and rural areas have the other.
+    A state with only one of the two has it everywhere.
+    """
+    wide = table.pivot(index="state", columns="metropolitan", values="index")
+    wide = wide.reindex(index=list(states), columns=[False, True])
+    if missing := wide.index[wide.isna().all(axis=1)].tolist():
+        raise ValueError(f"no price level for {', '.join(missing)}")
+    rural = wide[False].fillna(wide[True]).to_numpy(dtype=np.float64)
+    metropolitan = wide[True].fillna(wide[False]).to_numpy(dtype=np.float64)
+    levels = np.zeros((len(states), len(AreaType)))
+    levels[:, AreaType.CITY] = levels[:, AreaType.SUBURB] = metropolitan
+    levels[:, AreaType.RURAL] = rural
+    return levels
+
+
+def price_rise(series: pd.DataFrame) -> float:
+    """Consumer prices in the base year over those in the year of the wealth survey."""
+    yearly = series[(series["series"] == ALL_PRICES) & (series["month"] == YEARLY)]
+    level = yearly.set_index("year")["value"]
+    return float(level[BASE_YEAR] / level[SURVEY_YEAR])
+
+
+def readiness(
+    sizes: pd.DataFrame, industries: Sequence[str], params: Mapping[str, float]
+) -> FloatArray:
+    """Share of each industry's jobs at companies ready to use AI: kappa, [I].
+
+    kappa = sum over sizes of (share of jobs at companies of that size x its readiness).
+    Government agencies are large organisations, and the company counts leave them out.
+    """
+    known = matched_sizes(sizes)
+    shares = known.reindex(list(industries))
+    ready = np.array([params[f"adoption.ready_{size}"] for size in SIZES])
+    result: FloatArray = np.where(
+        shares.isna().any(axis=1), params["adoption.ready_large"], shares.to_numpy() @ ready
+    )
+    return result
+
+
+def matched_sizes(sizes: pd.DataFrame) -> pd.DataFrame:
+    """Share of jobs by company size, from the most detailed codes that fit each industry."""
+    table = naics_to_bea(sizes)
+    table = table[table["bea"] != ""]
+    length = table["industry"].str.len()
+    table = table[length == length.groupby(table["bea"]).transform("min")]
+    wide = table.pivot_table(index="bea", columns="size", values="jobs", aggfunc="sum")
+    wide = wide.reindex(columns=list(SIZES)).fillna(0.0)
+    return wide[wide.sum(axis=1) > 0].div(wide.sum(axis=1), axis=0)
+
+
+def ai_use(table: pd.DataFrame, industries: Sequence[str]) -> FloatArray:
+    """Share of companies already using AI, from the survey's sectors, [I].
+
+    Sectors the survey doesn't cover, such as farming and government, get the average of those
+    it does.
+    """
+    by_sector = table.set_index("sector")["share"]
+    everywhere = float(by_sector.mean())
+    found = [covering(one, list(by_sector.index)) for one in industries]
+    return np.array([float(by_sector[code]) if code else everywhere for code in found])
+
+
+def owned_abroad(table: pd.DataFrame) -> float:
+    """Share of US company shares owned abroad in the base year."""
+    now = table[table["year"] == BASE_YEAR].set_index("series")["value"]
+    return float(now["FL263064105"] / now["FL893064105"])

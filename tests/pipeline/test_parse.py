@@ -498,6 +498,8 @@ def person(serial: str, **changes: object) -> dict[str, object]:
         "WKHP": 40,
         "WKWN": 52,
         "HINS1": 1,
+        "HINS3": 2,
+        "HINS4": 1,
         "SSP": 0,
         "SSIP": 0,
         "PAP": 0,
@@ -546,7 +548,9 @@ def test_survey_households(tmp_path: Path) -> None:
     assert adults["earnings"].tolist() == [0, 0, pytest.approx(11_000), 0]
     assert adults["public_income"].tolist() == [pytest.approx(5_500), 0, 0, 0]
     assert adults["private_income"].tolist() == [pytest.approx(110)] * 4
-    assert adults["government"].tolist() == [False, False, False, True]
+    assert adults["employer"].tolist() == [0, 0, 0, 1]
+    assert not adults["medicare"].any()
+    assert adults["medicaid"].all()
     assert adults["hours"].tolist() == [520] * 4
     assert found["occupation_codes"].to_numpy().tolist() == [["0010", "1110XX"]]
     text = "".join(found[name].to_csv() for name in found)

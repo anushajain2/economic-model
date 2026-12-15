@@ -27,7 +27,7 @@ def adults(**changes: object) -> pd.DataFrame:
         "person_weight": [1.0, 3.0, 2.0, 9.0],
         "status": [Status.EMPLOYED, Status.EMPLOYED, Status.EMPLOYED, Status.RETIRED],
         "industry": ["6111", "6111", "23", "6111"],
-        "government": [False, True, False, True],
+        "employer": [0, 1, 0, 1],
         "occupation": ["11-1011", "11-1011", "", "25-2021"],
         "hours": [400.0, 600.0, 520.0, 0.0],
     }
@@ -36,9 +36,30 @@ def adults(**changes: object) -> pd.DataFrame:
 
 def test_public_workers() -> None:
     assert lab.public_shares(adults()) == {"23": 0.0, "61": 0.75}
-    assert lab.bea_industry("6111", True) == "GSLG"
-    assert lab.bea_industry("6111", False) == "61"
-    assert lab.bea_industry("9211", True) == "GSLG"
+    vets = adults(employer=[2, 1, 0, 1])
+    assert lab.public_shares(vets)["61"] == 1.0  # federal workers are counted elsewhere
+    assert lab.bea_industry("6111", 1) == "GSLG"
+    assert lab.bea_industry("6111", 0) == "61"
+    assert lab.bea_industry("6221", 2) == "GFGN"
+    assert lab.bea_industry("9211", 2) == "GFGN"
+    assert lab.bea_industry("928110P1", 2) == "GFGD"
+    assert lab.bea_industry("491", 2) == "GFE"
+    assert lab.bea_industry("9211", 1) == "GSLG"
+
+
+def test_jobs_counted_together_are_shared_by_pay() -> None:
+    names = ["23", "GFGD", "GFGN"]
+    emp = np.array([[5.0, 0.0], [0.0, 0.0], [30.0, 10.0]])
+    shared = lab.share_pooled(emp, np.array([9.0, 3.0, 1.0]), names)
+    np.testing.assert_allclose(shared, [[5.0, 0.0], [22.5, 7.5], [7.5, 2.5]])
+
+
+def test_people_with_two_jobs_count_once() -> None:
+    emp = np.array([[40.0, 10.0]])
+    labour = lab.Labour(emp, np.array([[9.0, 6.0]]), np.ones(1), pd.DataFrame(), pd.DataFrame())
+    people = lab.jobs_to_people(labour, 40.0)
+    np.testing.assert_allclose(people.emp.sum(), 40)
+    np.testing.assert_allclose(people.emp * people.wage, emp * labour.wage)
 
 
 def test_jobs_by_state_follow_the_survey() -> None:

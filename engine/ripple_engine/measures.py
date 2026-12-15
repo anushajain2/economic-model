@@ -132,6 +132,8 @@ MEASURES: Mapping[str, Callable[[Population], FloatArray | float]] = MappingProx
         "benefits.unemployment.total": _flow("unemployment"),
         "payments.total": _flow("payments"),
         "income.private.total": _flow("private"),
+        "income.own_rent.total": _flow("own_rent"),
+        "payments.debt.total": _flow("debt_payments"),
         "dividends.households.total": _flow("dividends"),
         "taxes.federal.total": _flow("federal_tax"),
         "taxes.state.total": _flow("state_tax"),

@@ -500,6 +500,12 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
     "income.private.total": lambda u: np.full(
         QUARTERS, u.data("households.hh_private_income") @ u.data("households.hh_weight")
     ),
+    "income.own_rent.total": lambda u: np.full(
+        QUARTERS, u.data("households.hh_own_rent") @ u.data("households.hh_weight")
+    ),
+    "payments.debt.total": lambda u: np.full(
+        QUARTERS, u.data("households.hh_min_debt_payment") @ u.data("households.hh_weight")
+    ),
     "taxes.total": lambda u: (
         u.now("taxes.federal.total") + u.now("taxes.state.total") + u.now("taxes.payroll.total")
     ),
@@ -509,6 +515,8 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
         u.now("wages.total")
         + u.now("dividends.households.total")
         + u.now("income.private.total")
+        + u.now("income.own_rent.total")
+        - u.now("payments.debt.total")
         + u.now("benefits.total")
         + u.now("payments.total")
         - u.now("taxes.total")
@@ -537,6 +545,8 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
         - u.now("taxes.corporate.total")
         - u.now("dividends.total")
         - u.now("income.private.total")
+        - u.now("income.own_rent.total")
+        + u.now("payments.debt.total")
         - u.now("investment.total")
     ),
     "balances.government_debt": lambda u: (
@@ -568,10 +578,19 @@ FROM_RECORDS = {
 
 
 def economy_with_imports() -> Snapshot:
-    """Four records for each household, so that even rare events happen to somebody."""
+    """Four records for each household, so that even rare events happen to somebody.
+
+    Half the households save $400 of rent by owning, and every household pays $50 on debts.
+    """
     plain = toy_snapshot(copies=4)
     economy = dataclasses.replace(plain.economy, import_share=np.full(3, 0.1), A_dom=0.9 * toy.A)
-    return dataclasses.replace(plain, economy=economy)
+    n = plain.households.hh_weight.size
+    homes = dataclasses.replace(
+        plain.households,
+        hh_own_rent=400.0 * (np.arange(n) % 2),
+        hh_min_debt_payment=np.full(n, 50.0),
+    )
+    return dataclasses.replace(plain, economy=economy, households=homes)
 
 
 def declared_inputs(family: str) -> set[str]:

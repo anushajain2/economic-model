@@ -101,6 +101,7 @@ def test_kinds_and_directions() -> None:
         "tax_refunds": {(g, h)},
         "wage_subsidy": {(g, f)},
         "production_subsidy": {(g, f)},
+        "debt_payments": {(h, f)},
         "consumption": {(h, f), (h, r)},
         "government_purchases": {(g, f), (g, r)},
         "investment": {(f, f), (f, r)},

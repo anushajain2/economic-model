@@ -62,6 +62,7 @@ KINDS: Mapping[str, KindRule] = MappingProxyType(
         "wage_subsidy": _kind((_G, _F)),
         "production_subsidy": _kind((_G, _F)),
         "private_income": _kind((_F, _H)),
+        "debt_payments": _kind((_H, _F)),
         "consumption": _kind((_H, _F), (_H, _R)),
         "government_purchases": _kind((_G, _F), (_G, _R)),
         "investment": _kind((_F, _F), (_F, _R)),

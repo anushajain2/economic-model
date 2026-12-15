@@ -1,6 +1,36 @@
 # Every parameter the engine uses, with the evidence behind it. Each needs a basis (data, law,
 # measurement or reasoning) and a reference; reasoning points to a file in docs/reasoning/.
 
+- id: adoption.ready_large
+  label: Share of companies with 500 or more employees that are ready to use AI
+  value: 0.95
+  range: [0.85, 1.0]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/adoption_readiness.md
+  slider: null
+  used_by: [pipeline.build.readiness]
+
+- id: adoption.ready_medium
+  label: Share of companies with 20 to 499 employees that are ready to use AI
+  value: 0.8
+  range: [0.6, 0.95]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/adoption_readiness.md
+  slider: null
+  used_by: [pipeline.build.readiness]
+
+- id: adoption.ready_small
+  label: Share of companies with fewer than 20 employees that are ready to use AI
+  value: 0.6
+  range: [0.4, 0.8]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/adoption_readiness.md
+  slider: null
+  used_by: [pipeline.build.readiness]
+
 - id: adoption.steepness
   label: How sharply AI adoption speeds up and slows down
   value: 8.0

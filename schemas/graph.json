@@ -161,7 +161,7 @@
    "label": "Companies' money since the start",
    "unit": "dollars",
    "kind": "computed",
-   "formula_words": "Balance last quarter plus profits, minus corporate tax, dividends, pensions, interest and rent paid, and investment",
+   "formula_words": "Balance last quarter plus profits and debt payments received, minus corporate tax, dividends, pensions, interest and rent paid, and investment",
    "formula_tex": null,
    "inputs": [
     "balances.firms@previous",
@@ -169,6 +169,8 @@
     "taxes.corporate.total",
     "dividends.total",
     "income.private.total",
+    "income.own_rent.total",
+    "payments.debt.total",
     "investment.total"
    ],
    "start": [
@@ -720,6 +722,36 @@
    "leaf": {
     "kind": "data",
     "ref": "households.hh_liquid_savings",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_min_debt_payment",
+   "label": "Each household's regular payments on debts",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Each household's regular payments on debts",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_min_debt_payment",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_own_rent",
+   "label": "What each owner would pay in rent beyond the cost of owning",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "What each owner would pay in rent beyond the cost of owning",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_own_rent",
     "url": null
    }
   },
@@ -1745,6 +1777,8 @@
     "payments.total",
     "taxes.total",
     "data.households.hh_private_income",
+    "data.households.hh_own_rent",
+    "data.households.hh_min_debt_payment",
     "data.households.hh_income_fifth",
     "data.households.hh_equity_share",
     "data.households.hh_weight"
@@ -1757,15 +1791,31 @@
    "label": "Household income after tax",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Wages, dividends, pensions, interest, rent, benefits and policy payments, minus taxes",
+   "formula_words": "Wages, dividends, pensions, interest, rent, benefits and policy payments, minus taxes and payments on debts",
    "formula_tex": null,
    "inputs": [
     "wages.total",
     "dividends.households.total",
     "income.private.total",
+    "income.own_rent.total",
+    "payments.debt.total",
     "benefits.total",
     "payments.total",
     "taxes.total"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "income.own_rent.total",
+   "label": "Rent owners save by owning their homes",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What owners would pay to rent their homes, minus what the homes cost them: the same as in the base year. It counts as income and as housing, and isn't taxed",
+   "formula_tex": null,
+   "inputs": [
+    "data.households.hh_own_rent",
+    "data.households.hh_weight"
    ],
    "start": [],
    "leaf": null
@@ -1950,6 +2000,51 @@
     "data.economy.import_share"
    ],
    "leaf": null
+  },
+  {
+   "id": "parameter.adoption.ready_large",
+   "label": "Share of companies with 500 or more employees that are ready to use AI",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Share of companies with 500 or more employees that are ready to use AI",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/adoption_readiness.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.adoption.ready_medium",
+   "label": "Share of companies with 20 to 499 employees that are ready to use AI",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Share of companies with 20 to 499 employees that are ready to use AI",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/adoption_readiness.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.adoption.ready_small",
+   "label": "Share of companies with fewer than 20 employees that are ready to use AI",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Share of companies with fewer than 20 employees that are ready to use AI",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/adoption_readiness.md",
+    "url": null
+   }
   },
   {
    "id": "parameter.adoption.steepness",
@@ -2145,6 +2240,20 @@
     "ref": "docs/reasoning/similar_pay.md",
     "url": null
    }
+  },
+  {
+   "id": "payments.debt.total",
+   "label": "Payments on debts",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Regular payments on loans and cards, the same as in the base year",
+   "formula_tex": null,
+   "inputs": [
+    "data.households.hh_min_debt_payment",
+    "data.households.hh_weight"
+   ],
+   "start": [],
+   "leaf": null
   },
   {
    "id": "payments.total",

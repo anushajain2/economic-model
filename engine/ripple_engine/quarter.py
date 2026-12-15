@@ -61,6 +61,7 @@ class Normal:
     dividends: FloatArray  # [I]
     spending_factor: FloatArray  # keeps the baseline's spending at its base-year level, [K]
     matching: float  # hiring efficiency that keeps its employment steady
+    usual_drop: float  # average of 1 - the fall in pay on finding a job, over job-seekers
     entry: float  # chance of starting to look for work that keeps its workforce steady
     spending: FloatArray | None  # [H, K]; kept only when spending is held at this level
 
@@ -205,6 +206,8 @@ def pay_incomes(
         payments=by_home(payment),
         dividends=dividends,
         private=data.hh_private_income,
+        own_rent=data.hh_own_rent,
+        debt_payments=data.hh_min_debt_payment,
         federal_tax=taxes.federal,
         state_tax=taxes.state,
         payroll_tax=taxes.payroll,
@@ -240,7 +243,8 @@ def post_incomes(
         ("wages", owners, people, {"paid": companies.wages, "received": total(flows.wages)}),
         ("dividends", owners, people, {"received": paid_home}),
         ("dividends", owners, abroad, {"paid": np.array([foreign])}),
-        ("private_income", owners, people, {"received": total(flows.private)}),
+        ("private_income", owners, people, {"received": total(flows.private + flows.own_rent)}),
+        ("debt_payments", people, owners, {"paid": total(flows.debt_payments)}),
         ("benefits", state, people, {"received": total(flows.unemployment + flows.other_benefits)}),
         ("policy_payments", state, people, {"received": total(flows.payments)}),
         ("tax_refunds", state, people, {"received": total(np.maximum(-income_tax, 0))}),
@@ -283,7 +287,7 @@ def spend(
         params["work.gig_pay_ratio"],
         params["work.similar_pay"],
     )
-    fixed = households.committed_total(setup.normal.committed, group)
+    fixed = households.committed_total(setup.normal.committed, group) - data.hh_own_rent
     cushion = households.cushion_months(before.savings, fixed, data.hh_min_debt_payment)
     plan = households.combine_policies(situations, setup.types.lookup(cushion), policies)
     committed, flexible = households.planned_spending(
@@ -405,6 +409,7 @@ class JobMarket:
     layoffs: FloatArray  # everyone laid off, [I]
     openings: FloatArray  # [I, O]
     matching: float  # see `Normal`
+    usual_drop: float  # see `Normal`
     entry: float  # see `Normal`
 
 
@@ -455,14 +460,14 @@ def run_job_market(
 
     # Openings, and who gets them.
     _, openings = io.demand_gap(wanted, employment(persons, weight, staff.shape))
-    persons, vacancies, seekers, waiting, efficiency = _hire(
+    persons, vacancies, seekers, waiting, efficiency, usual_drop = _hire(
         persons,
         openings,
         state.labour.wage,
         household_plan.row,
         setup,
         luck[CHURN_DRAWS:],
-        None if normal is None else normal.matching,
+        None if normal is None else (normal.matching, normal.usual_drop),
     )
     reference = (vacancies, seekers) if normal is None else (normal.vacancies, normal.seekers)
     scarce = _scarce_nearby(vacancies, seekers, *reference, setup)
@@ -497,6 +502,7 @@ def run_job_market(
         by_industry,
         openings,
         efficiency,
+        usual_drop,
         entry,
     )
 
@@ -543,14 +549,16 @@ def _hire(
     rows: IntArray,
     setup: Setup,
     luck: FloatArray,
-    efficiency: float | None,
-) -> tuple[PersonState, FloatArray, FloatArray, BoolArray, float]:
+    usual: tuple[float, float] | None,
+) -> tuple[PersonState, FloatArray, FloatArray, BoolArray, float, float]:
     """Match job-seekers with openings, [I, O].
 
     rows: policy row by household. luck: random numbers for where each person looks, who gets an
-    offer (two) and which industry they join, [4, P]. efficiency: of matching, or None to work
-    out the one that brings employment back to its base-year level. Returns people, openings and
-    seekers by state and occupation, who is still waiting, [P], and the efficiency.
+    offer (two) and which industry they join, [4, P]. usual: the efficiency of matching and the
+    usual fall in pay in the run without changes, or None to work them out: the efficiency that
+    brings employment back to its base-year level, and the average fall among job-seekers, so
+    that changing jobs doesn't move average pay. Returns people, openings and seekers by state
+    and occupation, who is still waiting, [P], and those two numbers.
     """
     snapshot, jobs, params = setup.snapshot, setup.jobs, setup.params
     weight, data = setup.base.person_weight, snapshot.households
@@ -573,7 +581,12 @@ def _hire(
     drop = snapshot.transitions.rehire_pay_drop
     who = np.flatnonzero(looking)
     alpha = params["matching.elasticity"]
-    if efficiency is None:
+    if usual is not None:
+        efficiency, usual_drop = usual
+    else:
+        late = np.minimum(persons.quarters_out[who], drop.size - 1)
+        total = float(weight[who].sum())
+        usual_drop = float(weight[who] @ (1 - drop[late])) / total if total > 0 else 1.0
         accepting = matching.acceptance_rates(
             persons,
             who,
@@ -585,7 +598,7 @@ def _hire(
             reservation,
             current,
             drop,
-            jobs.usual_drop,
+            usual_drop,
         )
         at_work = float(weight[persons.status == Status.EMPLOYED].sum())
         missing = setup.base_employment - at_work
@@ -602,7 +615,7 @@ def _hire(
     chance = np.divide(made, seekers, out=np.zeros_like(made), where=seekers > 0).ravel()
     offered = firms.choose_people(market, applied * chance, weight, offers, order)
 
-    offer = matching.offered_pay(persons, target, wage, persons.quarters_out, drop, jobs.usual_drop)
+    offer = matching.offered_pay(persons, target, wage, persons.quarters_out, drop, usual_drop)
     hired = offered & matching.accept(offer, persons.wage, reservation, current)
     industry = persons.industry.copy()
     industry[hired] = matching.pick_industry(
@@ -627,7 +640,7 @@ def _hire(
         reservation=np.where(looking, reservation, 1.0),
         low_offer=poor,
     )
-    return persons, vacancies, seekers, persons.status == Status.UNEMPLOYED, efficiency
+    return persons, vacancies, seekers, persons.status == Status.UNEMPLOYED, efficiency, usual_drop
 
 
 def _scarce_nearby(

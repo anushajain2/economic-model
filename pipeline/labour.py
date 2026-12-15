@@ -1,7 +1,7 @@
 """Build jobs, pay, hours and turnover by industry, occupation and state for the base year."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +10,14 @@ from ripple_engine.conventions import MONTHS_PER_QUARTER, FloatArray, Status
 
 from pipeline.balance import RasResult, large_changes, ras
 from pipeline.crosswalks.checks import matched
-from pipeline.crosswalks.industries import GOVERNMENT, covering, industry_of, naics_to_bea
+from pipeline.crosswalks.industries import (
+    GOVERNMENT,
+    POOLED,
+    covering,
+    industry_of,
+    naics_to_bea,
+)
+from pipeline.surveys import FEDERAL, PRIVATE, STATE_OR_LOCAL
 
 CROSS_INDUSTRY = "000000"
 
@@ -39,9 +46,9 @@ def jobs_by_occupation(
 ) -> FloatArray:
     """Jobs by industry and occupation, [I, O].
 
-    public_share: share of each industry's workers who work for government. The job matrix
-    counts public schools and hospitals with private ones, but the industry tables count them
-    as state and local government.
+    public_share: share of each industry's workers employed by a state or local government. The
+    job matrix counts public schools and hospitals with private ones, but the industry tables
+    count them as government.
     """
     table = matched(naics_to_bea(matrix), "bea", "jobs", "jobs_by_industry", reports)
     table["known"] = table["occupation"].where(table["occupation"].isin(list(occupations)), "")
@@ -58,13 +65,36 @@ def jobs_by_occupation(
 
 
 def public_shares(adults: pd.DataFrame) -> dict[str, float]:
-    """Share of workers in each industry who are government employees, from the survey."""
-    working = adults[adults["status"] == Status.EMPLOYED]
+    """Share of each industry's workers employed by a state or local government, from the survey.
+
+    Federal employees are left out: the job matrix already lists them on their own.
+    """
+    working = adults[(adults["status"] == Status.EMPLOYED) & (adults["employer"] != FEDERAL)]
     industry = working["industry"].map(lambda code: industry_of(str(code)) or "")
     weight = working["person_weight"]
-    public = (weight * working["government"]).groupby(industry).sum()
+    public = (weight * (working["employer"] == STATE_OR_LOCAL)).groupby(industry).sum()
     shares = public / weight.groupby(industry).sum()
     return {str(name): float(share) for name, share in shares.items() if name}
+
+
+def share_pooled(
+    emp: FloatArray, compensation: FloatArray, industries: Sequence[str]
+) -> FloatArray:
+    """Split jobs counted together, such as defence and other federal jobs, by pay."""
+    shared, place = emp.copy(), {name: i for i, name in enumerate(industries)}
+    for group in POOLED:
+        rows = [place[name] for name in group if name in place]
+        paid = compensation[rows]
+        if len(rows) > 1 and paid.sum() > 0:
+            shared[rows] = np.outer(paid / paid.sum(), emp[rows].sum(axis=0))
+    return shared
+
+
+def jobs_to_people(labour: "Labour", workers: float) -> "Labour":
+    """Count workers once each. Some hold two jobs, so there are fewer workers than jobs, and
+    each worker's pay covers all their jobs."""
+    share = workers / float(labour.emp.sum())
+    return replace(labour, emp=labour.emp * share, wage=labour.wage / share)
 
 
 def published_pay(
@@ -179,8 +209,8 @@ def state_jobs(
         homes[["home", "state"]], on="home", validate="m:1"
     )
     industry = [
-        bea_industry(str(code), bool(public))
-        for code, public in zip(working["industry"], working["government"], strict=True)
+        bea_industry(str(code), int(employer))
+        for code, employer in zip(working["industry"], working["employer"], strict=True)
     ]
     counts = working.assign(bea=industry).pivot_table(
         index="state", columns="bea", values="person_weight", aggfunc="sum"
@@ -193,11 +223,13 @@ def state_jobs(
     return result
 
 
-def bea_industry(code: str, government: bool) -> str:
-    """The industry of one worker. Public employees of schools and hospitals count as state and
-    local government, as in the industry tables."""
+def bea_industry(code: str, employer: int) -> str:
+    """The industry of one worker. Public employees of schools and hospitals count as government,
+    as in the industry tables."""
     industry = industry_of(code) or ""
-    return "GSLG" if government and industry and industry not in GOVERNMENT else industry
+    if employer == PRIVATE or (industry in GOVERNMENT and industry != "GSLG"):
+        return industry
+    return "GFGN" if employer == FEDERAL else "GSLG"
 
 
 def usual_hours(adults: pd.DataFrame, occupations: Sequence[str]) -> FloatArray:

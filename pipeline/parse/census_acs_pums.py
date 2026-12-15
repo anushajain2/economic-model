@@ -29,7 +29,8 @@ REFERENCE = 20
 PARTNERS = (21, 22, 23, 24)
 AT_WORK = (1, 2, 4, 5)
 UNEMPLOYED = 3
-GOVERNMENT = (3, 4, 5)  # local, state and federal employees
+YES = 1
+LOCAL, STATE, FEDERAL = 3, 4, 5  # class of worker
 RETIREMENT_AGE, EARLY_RETIREMENT_AGE = 65, 62
 
 _HOMES: Columns = {
@@ -67,6 +68,8 @@ _PEOPLE: Columns = {
     "hours": "WKHP",
     "weeks": ("WKWN", "WKW"),
     "insurance": "HINS1",
+    "medicare": "HINS3",
+    "medicaid": "HINS4",
     "social_security": "SSP",
     "supplement": "SSIP",
     "assistance": "PAP",
@@ -185,11 +188,17 @@ def _adults(adults: pd.DataFrame, numbers: pd.Series) -> pd.DataFrame:
             ).astype("int64"),
             "occupation": adults["occupation"].fillna("").str.strip(),
             "industry": adults["industry"].fillna("").str.strip(),
-            "government": adults["employer"].isin(GOVERNMENT),
+            "employer": np.select(
+                [adults["employer"].isin([LOCAL, STATE]), adults["employer"] == FEDERAL],
+                [surveys.STATE_OR_LOCAL, surveys.FEDERAL],
+                surveys.PRIVATE,
+            ).astype("int64"),
             "earnings": (amount["wages"] + amount["own_business"].clip(lower=0)) * money,
             "hours": amount["hours"].astype(float) * WEEKS_PER_QUARTER,
             "weeks": amount["weeks"].astype(float).clip(upper=52),
-            "employer_insurance": adults["insurance"] == 1,
+            "employer_insurance": adults["insurance"] == YES,
+            "medicare": adults["medicare"] == YES,
+            "medicaid": adults["medicaid"] == YES,
             "public_income": public * money,
             "private_income": private * money,
         }

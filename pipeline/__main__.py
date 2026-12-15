@@ -6,15 +6,21 @@ from pathlib import Path
 
 from ripple_engine.conventions import SourceType
 
+from pipeline.build import build_base
 from pipeline.download import DownloadError, download, record_checksums, verify
 from pipeline.laws import FAMILIES, read_laws, unfinished
 from pipeline.manifest import build_manifest, check_evidence_rule
+from pipeline.parse import load, parse_source, parsers, save
+from pipeline.registry import load_registry
+from pipeline.release import save_base
 from pipeline.sources import Source, load_sources
 from pipeline.states import STATES
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA, RULES = ROOT / "data", ROOT / "rules"
 RAW, MANIFEST = DATA / "raw", DATA / "manifest.json"
+TIDY, BASE, REPORTS = (DATA / "interim" / name for name in ("tidy", "base", "reports"))
+SEED = 1  # of the household sample: any fixed number does
 
 
 def say(text: str) -> None:
@@ -64,14 +70,47 @@ def list_laws() -> int:
     return len(todo)
 
 
+def parse_all() -> int:
+    """Tidy every downloaded source. Returns how many aren't downloaded yet."""
+    missing = 0
+    for source in parsers():
+        folder = RAW / source
+        if not folder.is_dir():
+            say(f"missing  {source} isn't downloaded")
+            missing += 1
+            continue
+        save(parse_source(source, folder), TIDY)
+        say(f"tidied   {source}")
+    return missing
+
+
+def build() -> int:
+    """Build the base year. Returns how many law files still stand in the way."""
+    states = [state.code for state in STATES]
+    laws = read_laws(RULES)
+    if todo := unfinished(laws, states):
+        say(f"{len(todo)} law files still to fill in: see python -m pipeline laws")
+        return len(todo)
+    registry = load_registry(ROOT / "params" / "registry.yaml")
+    values = {entry.id: entry.value for entry in registry.root}
+    save_base(build_base(load(TIDY), laws, states, values, SEED, reports=REPORTS), BASE)
+    say(f"wrote    {BASE.relative_to(ROOT)}")
+    return 0
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline", description=__doc__)
     steps = parser.add_subparsers(dest="step", required=True)
     fetch = steps.add_parser("download", help="fetch and check every source")
     fetch.add_argument("--offline", action="store_true", help="only use files already saved")
     steps.add_parser("laws", help="list the law files still to fill in")
+    steps.add_parser("parse", help="turn downloaded files into tidy tables")
+    steps.add_parser("build", help="build the base year from the tidy tables and the laws")
     chosen = parser.parse_args(arguments)
-    left = download_all(chosen.offline) if chosen.step == "download" else list_laws()
+    if chosen.step == "download":
+        left = download_all(chosen.offline)
+    else:
+        left = {"laws": list_laws, "parse": parse_all, "build": build}[chosen.step]()
     return int(left > 0)
 
 

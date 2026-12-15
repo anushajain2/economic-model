@@ -256,7 +256,9 @@ class HouseholdArrays(ArrayBundle):
     """Synthetic households (`hh_`) and their adults (`p_`), one row each.
 
     Public income is Social Security and other benefits except unemployment; private income is
-    pensions, interest and rent. Both stay at their base-year level during a run.
+    pensions, interest and rent. Own rent is what owners would pay to rent their home beyond what
+    it costs them: national accounts count it as income and as housing, but it is neither cash nor
+    taxed. All three, and payments on debts, stay at their base-year level during a run.
     """
 
     hh_weight: FloatArray = array("H", unit=Unit.COUNT)
@@ -277,6 +279,7 @@ class HouseholdArrays(ArrayBundle):
     hh_equity_share: FloatArray = array("H", unit=Unit.FRACTION)
     hh_public_income: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     hh_private_income: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
+    hh_own_rent: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     p_household: IntArray = array("P", unit=Unit.CODE, kind=Kind.INT)
     p_age: IntArray = array("P", unit=Unit.YEARS, kind=Kind.INT)
     p_marital: IntArray = array("P", unit=Unit.CODE, kind=Kind.INT)

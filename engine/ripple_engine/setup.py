@@ -14,7 +14,6 @@ from ripple_engine.conventions import (
     Level,
     Searcher,
     Situation,
-    Status,
     ValueAdded,
 )
 from ripple_engine.government import corporate_tax
@@ -40,12 +39,10 @@ class Channels:
 
 @dataclass(frozen=True, eq=False)
 class JobMarketBase:
-    """The job market in normal times. usual_drop: average of 1 - the fall in pay on finding a
-    new job, over the people who normally look for one."""
+    """The job market in normal times."""
 
     network: matching.SearchNetwork
     state_shares: FloatArray  # of each industry's jobs, [S, I]
-    usual_drop: float
 
 
 @dataclass(frozen=True, eq=False)
@@ -108,7 +105,7 @@ def prepare(
     group = snapshot.bridge.category_group
     cushion = households.cushion_months(
         data.hh_liquid_savings,
-        households.committed_total(spending, group),
+        households.committed_total(spending, group) - data.hh_own_rent,
         data.hh_min_debt_payment,
     )
     rows = types.lookup(cushion)
@@ -145,7 +142,7 @@ def prepare(
         new_job_mix=np.divide(staff, by_job, out=np.zeros_like(staff), where=by_job > 0),
         price_level=price_level(snapshot),
         investment_factor=1 - lost,
-        jobs=_job_market(snapshot, base, persons),
+        jobs=_job_market(snapshot),
     )
 
 
@@ -187,21 +184,12 @@ def search_plan(
     return found
 
 
-def _job_market(snapshot: Snapshot, base: BaseYear, persons: PersonState) -> JobMarketBase:
-    labour, weight = snapshot.labour, base.person_weight
-    working = persons.status == Status.EMPLOYED
-    leaving = np.where(working, labour.quit_rate[np.maximum(persons.industry, 0)], 0.0)
-    out = (persons.status == Status.UNEMPLOYED) | (persons.status == Status.GIG_PART_TIME)
-    looking = np.where(out, 1.0, leaving) * weight
-    late = np.minimum(persons.quarters_out, SPELL_QUARTERS)
-    drop = snapshot.transitions.rehire_pay_drop
-    total = float(looking.sum())
+def _job_market(snapshot: Snapshot) -> JobMarketBase:
     return JobMarketBase(
         network=matching.search_network(
             snapshot.transitions.transitions, snapshot.transitions.retrain_neighbours
         ),
-        state_shares=matching.state_shares(labour.emp_state),
-        usual_drop=float((looking * (1 - drop[late])).sum()) / total if total > 0 else 1.0,
+        state_shares=matching.state_shares(snapshot.labour.emp_state),
     )
 
 

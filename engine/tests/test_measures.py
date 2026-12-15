@@ -91,6 +91,8 @@ def by_hand(p: Population) -> dict[str, FloatArray | float]:
         total["benefits.total"] += weight * (flows.unemployment + flows.other_benefits)[home]
         total["payments.total"] += weight * flows.payments[home]
         total["income.private.total"] += weight * data.hh_private_income[home]
+        total["income.own_rent.total"] += weight * data.hh_own_rent[home]
+        total["payments.debt.total"] += weight * data.hh_min_debt_payment[home]
         total["dividends.households.total"] += weight * flows.dividends[home]
         for kind in ("federal", "state", "payroll"):
             tax = weight * getattr(flows, f"{kind}_tax")[home]

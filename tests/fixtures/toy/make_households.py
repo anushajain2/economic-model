@@ -144,6 +144,7 @@ def make_households(copies: int = 1) -> HouseholdArrays:
         hh_equity_share=equity_share,
         hh_public_income=public,
         hh_private_income=private,
+        hh_own_rent=np.zeros(n),
         p_household=p_household,
         p_age=np.where(p_status == Status.RETIRED, 70, 30 + 5 * (np.arange(len(household)) % 7)),
         p_marital=zeros,
