@@ -1,0 +1,286 @@
+{
+  "$defs": {
+    "ArrayEntry": {
+      "additionalProperties": false,
+      "description": "What one stored array holds and where it came from.",
+      "properties": {
+        "dims": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "title": "Dims",
+          "type": "array"
+        },
+        "placeholder": {
+          "default": false,
+          "title": "Placeholder",
+          "type": "boolean"
+        },
+        "source_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        }
+      },
+      "required": [
+        "dims",
+        "unit",
+        "source_ids"
+      ],
+      "title": "ArrayEntry",
+      "type": "object"
+    },
+    "CodeLabel": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label"
+      ],
+      "title": "CodeLabel",
+      "type": "object"
+    },
+    "SnapshotVersions": {
+      "additionalProperties": false,
+      "properties": {
+        "behaviour": {
+          "pattern": "^\\d+\\.\\d+$",
+          "title": "Behaviour",
+          "type": "string"
+        },
+        "data": {
+          "pattern": "^\\d{4}\\.\\d+$",
+          "title": "Data",
+          "type": "string"
+        },
+        "trials": {
+          "pattern": "^\\d+\\.\\d+$",
+          "title": "Trials",
+          "type": "string"
+        }
+      },
+      "required": [
+        "data",
+        "trials",
+        "behaviour"
+      ],
+      "title": "SnapshotVersions",
+      "type": "object"
+    },
+    "SourceRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "release": {
+          "minLength": 1,
+          "title": "Release",
+          "type": "string"
+        },
+        "sha256": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Sha256",
+          "type": "object"
+        },
+        "source_type": {
+          "$ref": "#/$defs/SourceType"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "source_type",
+        "release",
+        "sha256"
+      ],
+      "title": "SourceRecord",
+      "type": "object"
+    },
+    "SourceType": {
+      "description": "The only kinds of evidence a data source may be.",
+      "enum": [
+        "statistical_microdata",
+        "statistical_table",
+        "administrative",
+        "law",
+        "price_list",
+        "ripple_measurement"
+      ],
+      "title": "SourceType",
+      "type": "string"
+    },
+    "Unit": {
+      "description": "What a stored array's values measure.",
+      "enum": [
+        "dollars per quarter",
+        "dollars per week",
+        "dollars",
+        "index, base year = 1",
+        "hours per quarter",
+        "weeks",
+        "quarters",
+        "years",
+        "count",
+        "fraction",
+        "code",
+        "flag"
+      ],
+      "title": "Unit",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Codes in their fixed order, plus a description of every array in the snapshot.",
+  "properties": {
+    "activities": {
+      "items": {
+        "$ref": "#/$defs/CodeLabel"
+      },
+      "minItems": 1,
+      "title": "Activities",
+      "type": "array"
+    },
+    "ai_supplier_mask": {
+      "items": {
+        "type": "boolean"
+      },
+      "title": "Ai Supplier Mask",
+      "type": "array"
+    },
+    "arrays": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ArrayEntry"
+      },
+      "title": "Arrays",
+      "type": "object"
+    },
+    "base_year": {
+      "title": "Base Year",
+      "type": "integer"
+    },
+    "files": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Files",
+      "type": "object"
+    },
+    "industries": {
+      "items": {
+        "$ref": "#/$defs/CodeLabel"
+      },
+      "minItems": 1,
+      "title": "Industries",
+      "type": "array"
+    },
+    "n_households": {
+      "exclusiveMinimum": 0,
+      "title": "N Households",
+      "type": "integer"
+    },
+    "n_persons": {
+      "exclusiveMinimum": 0,
+      "title": "N Persons",
+      "type": "integer"
+    },
+    "occupations": {
+      "items": {
+        "$ref": "#/$defs/CodeLabel"
+      },
+      "minItems": 1,
+      "title": "Occupations",
+      "type": "array"
+    },
+    "placeholder": {
+      "title": "Placeholder",
+      "type": "boolean"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRecord"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "spending_categories": {
+      "items": {
+        "$ref": "#/$defs/CodeLabel"
+      },
+      "minItems": 1,
+      "title": "Spending Categories",
+      "type": "array"
+    },
+    "states": {
+      "items": {
+        "$ref": "#/$defs/CodeLabel"
+      },
+      "minItems": 1,
+      "title": "States",
+      "type": "array"
+    },
+    "tasks": {
+      "items": {
+        "$ref": "#/$defs/CodeLabel"
+      },
+      "minItems": 1,
+      "title": "Tasks",
+      "type": "array"
+    },
+    "versions": {
+      "$ref": "#/$defs/SnapshotVersions"
+    }
+  },
+  "required": [
+    "versions",
+    "base_year",
+    "placeholder",
+    "industries",
+    "occupations",
+    "activities",
+    "tasks",
+    "states",
+    "spending_categories",
+    "ai_supplier_mask",
+    "n_households",
+    "n_persons",
+    "sources",
+    "files",
+    "arrays"
+  ],
+  "title": "Meta",
+  "type": "object"
+}

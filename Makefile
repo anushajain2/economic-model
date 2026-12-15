@@ -1,4 +1,4 @@
-.PHONY: setup test lint economics format
+.PHONY: setup test lint economics format schemas
 
 setup:
 	uv sync --locked
@@ -10,6 +10,7 @@ lint:
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
 	uv run --locked mypy
+	uv run --locked python -m tools.engine_numbers
 
 # Once any economics test file exists, pytest failing to collect a test is an error.
 economics:
@@ -22,3 +23,6 @@ economics:
 format:
 	uv run --locked ruff check --fix .
 	uv run --locked ruff format .
+
+schemas:
+	uv run --locked python -m tools.write_schemas
