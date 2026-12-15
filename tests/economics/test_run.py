@@ -50,6 +50,7 @@ def policies(draw: st.DrawFn) -> dict[str, Any]:
 @st.composite
 def scenarios(draw: st.DrawFn) -> Scenario:
     ai = scenario_dict()["ai"] | {
+        "evidence": draw(st.sampled_from(["tested_only", "tested_and_reasoned"])),
         "spread": draw(share),
         "years_to_peak": draw(st.floats(1.0, 10.0)),
         "ai_cost_scale": draw(st.floats(0.5, 2.0)),

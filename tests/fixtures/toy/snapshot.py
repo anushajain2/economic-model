@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 import numpy as np
-from ripple_engine.conventions import ENGINE_VERSION, SourceType
+from ripple_engine.conventions import ENGINE_VERSION, ActivityStatus, SourceType
 from ripple_engine.params import Params, build_params
 from ripple_engine.scenario import Scenario
 from ripple_engine.types import (
@@ -67,10 +67,12 @@ def toy_snapshot(size: float = 1.0) -> Snapshot:
             task_weight=sparse([[0.6, 0.0], [0.4, 0.0], [0.0, 1.0]]),
             task_activity=np.array([0, 1, 1]),
             activity_saving=np.array([[0.4, 0.5, 0.6], [0.0, 0.0, 0.0]]),
+            activity_status=np.array([ActivityStatus.TESTED, ActivityStatus.PHYSICAL]),
             limit_discount=sparse([[0.0, 0.0]] * 3),
             H=np.array([[0.24, 0.30, 0.36], [0.0, 0.0, 0.0]]),
             ai_cost_share=toy.AI_COST_SHARE,
             kappa=np.ones(3),
+            adoption_today=toy.ADOPTION_TODAY,
         ),
         "households": replace(households, hh_weight=households.hh_weight * size),
         "rules": RulesArrays(price_parities=np.ones((2, 3))),
@@ -173,6 +175,16 @@ TOY_REGISTRY = Registry.model_validate(
             "reference": "docs/reasoning/toy.md",
             "used_by": ["tests"],
             "placeholder": True,
+        },
+        {
+            "id": "adoption.steepness",
+            "label": "Toy adoption curve",
+            "value": 8.0,
+            "range": [4.0, 12.0],
+            "distribution": "uniform",
+            "basis": "reasoning",
+            "reference": "docs/reasoning/toy.md",
+            "used_by": ["tests"],
         },
         {
             "id": "tax.corporate_rate",

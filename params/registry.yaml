@@ -1,6 +1,16 @@
 # Every parameter the engine uses, with the evidence behind it. Each needs a basis (data, law,
 # measurement or reasoning) and a reference; reasoning points to a file in docs/reasoning/.
 
+- id: adoption.steepness
+  label: How sharply AI adoption speeds up and slows down
+  value: 8.0
+  range: [4.0, 12.0]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/adoption_speed.md
+  slider: null
+  used_by: [engine.adoption.plan_ai]
+
 - id: imports.price_response
   label: How imports respond to US prices
   value: 1.0

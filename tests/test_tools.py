@@ -28,6 +28,7 @@ def test_committed_graph_matches_the_code() -> None:
         ("def f(a: float = 0.5) -> float:\n    return a * 2", [1, 2]),
         ("y = x[:, 2]", [1]),
         ("x = -0.5", [1]),
+        ("x = 1 + 1", [1]),
         ("x = 0 + 1 - 1.0 + 0.0", []),
         ("flag = True\nname = '35'", []),
     ],

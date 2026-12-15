@@ -12,7 +12,7 @@ import numpy as np
 from ripple_engine.accounts import Ledger, post
 from ripple_engine.conventions import LOWEST_PLAUSIBLE_PRICE, FloatArray, Sector, Unit
 from ripple_engine.trace import traced
-from ripple_engine.types import ArrayBundle, BoolArray, array
+from ripple_engine.types import ArrayBundle, BoolArray, array, by_cell
 
 
 class ImplausiblePriceError(Exception):
@@ -209,9 +209,16 @@ def domestic_final_demand(demand: RealDemand, import_share: FloatArray) -> Float
     "output.industry.{industry}",
     label="Output of {industry}",
     unit=Unit.DOLLARS_PER_QUARTER,
-    formula_words="Enough to meet final demand and everything other industries need to make theirs",
+    formula_words="Enough to meet final demand and everything industries buy, AI included",
     formula_tex=r"X = (I - A_{dom})^{-1} f",
-    inputs=("demand.home.industry.*", "data.economy.a_dom"),
+    inputs=(
+        "demand.home.industry.*",
+        "data.economy.a_dom",
+        "ai_spending.per_output.industry.*",
+        "prices.ai",
+        "imports.share.industry.*",
+        "assumption.ai_suppliers",
+    ),
 )
 def solve_output(L: FloatArray, f_dom: FloatArray) -> FloatArray:
     """X = L f_dom, output in base-year dollars, [I].
@@ -234,10 +241,11 @@ def labour_coefficients(
     """l = l0 x [1 - H_o x dA_i x (rho_L + rho_F)_i x pass_o], workers per unit of output, [I, O].
 
     H: share of an occupation's hours AI saves, [O]. adoption_change: rise in adoption since
-    the base year, [I]. share_cut: share of freed hours ended by layoffs or hiring freezes,
-    [I]. passes: whether AI is cheaper than the wage, [O]. Redeployed hours don't cut jobs.
+    the base year, [I] or [I, O]. share_cut: share of freed hours ended by layoffs or hiring
+    freezes, [I]. passes: whether AI is cheaper than the wage, [O]. Redeployed hours don't cut
+    jobs.
     """
-    return base * (1 - np.outer(adoption_change * share_cut, H * passes))
+    return base * (1 - by_cell(adoption_change) * by_cell(share_cut) * H * passes)
 
 
 def labour_needed(per_unit: FloatArray, output: FloatArray) -> FloatArray:
@@ -264,6 +272,13 @@ def ai_supplier_mix(is_supplier: BoolArray, base_output: FloatArray) -> FloatArr
     if not total > 0:
         raise ValueError("no industry supplies AI")
     return supplied / total
+
+
+def ai_price(
+    supplier_mix: FloatArray, import_share: FloatArray, p: FloatArray, import_price: FloatArray
+) -> float:
+    """p_AI = sum_i mix_i [(1 - m_i) p_i + m_i p_import_i], price index of AI purchases."""
+    return float(supplier_mix @ ((1 - import_share) * p + import_share * import_price))
 
 
 def with_ai_inputs(

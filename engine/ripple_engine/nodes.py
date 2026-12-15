@@ -7,9 +7,11 @@ totals, are described here.
 from dataclasses import fields
 
 from ripple_engine import io_model as io
+from ripple_engine.adoption import occupation_saving
 from ripple_engine.conventions import Unit
 from ripple_engine.trace import (
     Graph,
+    LeafKind,
     NodeTemplate,
     build_graph,
     leaf,
@@ -25,8 +27,23 @@ _JOB_MARKET = "assumption.stand_in.job_market"
 _FOREIGN_PRICES = "assumption.foreign_prices"
 _OPENING = "assumption.opening_balances"
 _DEMAND = "data.economy.final_demand"
+_AI_SUPPLIERS = "assumption.ai_suppliers"
+_OVERRIDES = "scenario.ai.overrides"
+# Which hours AI takes on, beyond how much it could save: where it is cheaper, and whether
+# only tested abilities count.
+_WHERE_USED = (
+    "data.exposure.ai_cost_share",
+    "scenario.ai.ai_cost_scale",
+    "scenario.policy.ai_usage_tax",
+    "data.exposure.activity_status",
+    "scenario.ai.evidence",
+    "data.labour.emp",
+    "data.labour.hours",
+    _OVERRIDES,
+)
 
 FUNCTIONS = (
+    occupation_saving,
     io.price_change,
     io.adjust_prices,
     io.import_shares,
@@ -37,6 +54,105 @@ FUNCTIONS = (
 )
 
 TOTALS = (
+    NodeTemplate(
+        "adoption.industry.{industry}",
+        "Share of {industry} companies using AI",
+        Unit.FRACTION,
+        "Today's share, rising along an S-curve towards the scenario's ceiling",
+        r"A_i = u_i + \max(\lambda \kappa_i - u_i, 0) \, g(\tau)",
+        inputs=(
+            "data.exposure.adoption_today",
+            "data.exposure.kappa",
+            "scenario.ai.spread",
+            "scenario.ai.years_to_peak",
+            _OVERRIDES,
+            "parameter.adoption.steepness",
+            "data.labour.emp",
+        ),
+    ),
+    NodeTemplate(
+        "freed_hours.industry.{industry}",
+        "Hours of work AI does in {industry}",
+        Unit.HOURS_PER_QUARTER,
+        "Rise in adoption, times the hours this output needs, times the share AI can save, "
+        "for jobs where AI is cheaper",
+        r"F_i = \sum_o \Delta A_i L_{i,o} \bar{h}_o H_o \, pass_o",
+        inputs=(
+            "adoption.industry.{industry}",
+            "data.exposure.adoption_today",
+            "output.industry.{industry}",
+            "output.base_year.industry.{industry}",
+            "exposure.occupation.*",
+            *_WHERE_USED,
+        ),
+    ),
+    NodeTemplate(
+        "freed_hours.occupation.{occupation}",
+        "Hours of work AI does for {occupation}",
+        Unit.HOURS_PER_QUARTER,
+        "Rise in adoption, times the hours each industry's output needs, times the share AI "
+        "can save, if AI is cheaper",
+        r"F_o = \sum_i \Delta A_i L_{i,o} \bar{h}_o H_o \, pass_o",
+        inputs=(
+            "adoption.industry.*",
+            "data.exposure.adoption_today",
+            "output.industry.*",
+            "output.base_year.industry.*",
+            "exposure.occupation.{occupation}",
+            *_WHERE_USED,
+        ),
+    ),
+    NodeTemplate(
+        "ai_spending.per_output.industry.{industry}",
+        "What {industry} spends on AI per dollar of output",
+        Unit.FRACTION,
+        "Hours AI does in each job per dollar of output, times hourly pay, times AI's cost as "
+        "a share of pay",
+        r"a_i = \sum_o \Delta A_i l_{i,o} \bar{h}_o H_o \, pass_o w_{i,o} \phi_o \cdot scale",
+        inputs=(
+            "adoption.industry.{industry}",
+            "data.exposure.adoption_today",
+            "output.base_year.industry.{industry}",
+            "exposure.occupation.*",
+            *_WHERE_USED,
+            "data.labour.wage",
+        ),
+    ),
+    NodeTemplate(
+        "ai_spending.industry.{industry}",
+        "What {industry} spends on AI",
+        _MONEY,
+        "Spending on AI per dollar of output, times output",
+        r"AI_i = a_i X_i",
+        inputs=("ai_spending.per_output.industry.{industry}", "output.industry.{industry}"),
+    ),
+    NodeTemplate(
+        "ai_tax.total",
+        "Total AI usage tax",
+        _MONEY,
+        "What companies spend on AI times the tax rate",
+        inputs=("ai_spending.industry.*", "scenario.policy.ai_usage_tax"),
+    ),
+    NodeTemplate(
+        "prices.ai",
+        "Price of AI services",
+        Unit.PRICE_INDEX,
+        "The average price charged by the industries that supply AI, at home and abroad",
+        inputs=(
+            "prices.industry.*",
+            "imports.share.industry.*",
+            _FOREIGN_PRICES,
+            _AI_SUPPLIERS,
+        ),
+    ),
+    NodeTemplate(
+        "output.base_year.industry.{industry}",
+        "Output of {industry} in the base year",
+        _MONEY,
+        "Enough to meet base-year demand and everything industries bought from each other",
+        r"X^0 = (I - A_{dom})^{-1} f^0",
+        inputs=(_DEMAND, "data.economy.a_dom", "data.economy.import_share"),
+    ),
     NodeTemplate(
         "employment.industry.{industry}",
         "Jobs in {industry}",
@@ -86,12 +202,15 @@ TOTALS = (
         "profits.industry.{industry}",
         "Profits in {industry}",
         _MONEY,
-        "Sales, minus what the industry buys from others, minus wages; before tax",
-        r"\Pi_i = p_i X_i - \sum_j p_j a_{ji} X_i - W_i",
+        "Sales, minus what the industry buys from others, wages, AI and any AI tax; before "
+        "corporate tax",
+        r"\Pi_i = p_i X_i - \sum_j p_j a_{ji} X_i - W_i - (1 + \tau_{AI}) AI_i",
         inputs=(
             "output.industry.{industry}",
             "prices.industry.*",
             "wages.industry.{industry}",
+            "ai_spending.industry.{industry}",
+            "scenario.policy.ai_usage_tax",
             "data.economy.a",
             "data.economy.a_dom",
             _FOREIGN_PRICES,
@@ -107,10 +226,10 @@ TOTALS = (
     ),
     NodeTemplate(
         "taxes.total",
-        "Total taxes",
+        "Taxes paid by households",
         _MONEY,
-        "Temporary rule: income minus what households spent last quarter",
-        inputs=("wages.total", "dividends.total", "spending.total@previous", _HOUSEHOLDS),
+        "Temporary rule: the same as in the base year",
+        inputs=(_HOUSEHOLDS,),
     ),
     NodeTemplate(
         "income.disposable.total",
@@ -138,11 +257,6 @@ TOTALS = (
         _MONEY,
         "Spending on every category, added up",
         inputs=("spending.category.*",),
-        start=(
-            "data.households.hh_housing_cost",
-            "data.households.hh_committed_other",
-            "data.households.hh_flexible_budget",
-        ),
     ),
     NodeTemplate(
         "government.purchases.total",
@@ -179,6 +293,9 @@ TOTALS = (
         inputs=(
             "output.industry.*",
             "demand.consumption.industry.*",
+            "ai_spending.industry.*",
+            "prices.ai",
+            _AI_SUPPLIERS,
             "imports.share.industry.*",
             "data.economy.a",
             "data.economy.a_dom",
@@ -216,11 +333,12 @@ TOTALS = (
         "balances.government_debt",
         "Government debt since the start",
         Unit.DOLLARS,
-        "Debt last quarter plus government purchases, minus taxes",
+        "Debt last quarter plus government purchases, minus household taxes and the AI tax",
         inputs=(
             "balances.government_debt@previous",
             "government.purchases.total",
             "taxes.total",
+            "ai_tax.total",
         ),
         start=(_OPENING,),
     ),
@@ -255,7 +373,21 @@ _DATA = {
     "households.hh_flexible_budget": "Each household's flexible spending",
     "households.hh_budget_shares": "How each household divides its spending",
     "households.hh_liquid_savings": "Each household's savings in the base year",
+    "labour.hours": "Usual hours in each job",
+    "labour.wage": "Pay by industry and occupation in the base year",
+    "exposure.task_weight": "How each job's time is divided among its tasks",
+    "exposure.task_activity": "Which kind of work each task is",
+    "exposure.activity_status": "Whether each kind of work was tested, reasoned or physical",
+    "exposure.limit_discount": "Physical, legal and practical limits on each task",
+    "exposure.kappa": "Share of companies in each industry ready to use AI",
+    "exposure.adoption_today": "Share of companies in each industry already using AI",
     "bridge.pce_to_industry": "Which industries each kind of spending goes to",
+}
+
+# Measured by Ripple's own trials of AI systems.
+_TRIALS = {
+    "exposure.activity_saving": "Time AI saves on each kind of work",
+    "exposure.ai_cost_share": "Cost of AI per hour saved, as a share of pay",
 }
 
 _ASSUMPTIONS = (
@@ -264,6 +396,13 @@ _ASSUMPTIONS = (
     (_JOB_MARKET, "Temporary stand-in for how people find and lose jobs"),
     (_FOREIGN_PRICES, "Foreign prices stay at their base-year level"),
     ("assumption.base_year_prices", "Every price index starts at the same level"),
+    (_AI_SUPPLIERS, "Companies buy AI from the industries that supply it, in line with their size"),
+    ("scenario.ai.evidence", "Your setting: whether untested AI abilities count"),
+    ("scenario.ai.spread", "Your setting: how far AI spreads"),
+    ("scenario.ai.years_to_peak", "Your setting: how many years it takes"),
+    ("scenario.ai.ai_cost_scale", "Your setting: how much AI costs compared with today"),
+    (_OVERRIDES, "Your setting: jobs or industries with their own AI settings"),
+    ("scenario.policy.ai_usage_tax", "Your setting: tax on what companies spend on AI"),
     (_OPENING, "Balances other than household savings are counted from the start of the run"),
 )
 
@@ -272,10 +411,11 @@ def _data_leaves() -> list[NodeTemplate]:
     """One leaf per snapshot array in use. The snapshot's metadata names its sources."""
     groups = {item.name: item.type for item in fields(Snapshot) if item.name != "meta"}
     leaves = []
-    for name, label in _DATA.items():
+    for name, label in (_DATA | _TRIALS).items():
         group, array_name = name.split(".")
+        kind: LeafKind = "trial" if name in _TRIALS else "data"
         spec = array_specs(groups[group])[array_name]  # type: ignore[arg-type]
-        leaves.append(leaf(f"data.{name.lower()}", label, spec.unit, "data", name))
+        leaves.append(leaf(f"data.{name.lower()}", label, spec.unit, kind, name))
     return leaves
 
 

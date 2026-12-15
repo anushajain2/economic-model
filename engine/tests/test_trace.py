@@ -19,7 +19,13 @@ from ripple_engine.state import base_year, initial_state
 from ripple_engine.types import RunResult, Series, Snapshot
 
 from tests.fixtures.toy import economy as toy
-from tests.fixtures.toy.snapshot import TOY_REGISTRY, toy_params, toy_scenario, toy_snapshot
+from tests.fixtures.toy.snapshot import (
+    TOY_REGISTRY,
+    scenario_dict,
+    toy_params,
+    toy_scenario,
+    toy_snapshot,
+)
 
 SNAPSHOT = toy_snapshot()
 META = SNAPSHOT.meta
@@ -46,7 +52,9 @@ def run_with_price_changes(
         )
 
     monkeypatch.setattr(stubs, "company_response", cheaper)
-    return run(snapshot, toy_scenario(horizon_quarters=quarters), PARAMS, seed=1)
+    settings = scenario_dict()["ai"] | {"ai_cost_scale": 1.5}
+    scenario = toy_scenario(horizon_quarters=quarters, ai=settings, policy={"ai_usage_tax": 0.1})
+    return run(snapshot, scenario, PARAMS, seed=1)
 
 
 # --- describing calculations ---
@@ -249,6 +257,18 @@ class Used:
         self.names.add("assumption.foreign_prices")
         return np.ones(3)
 
+    def note(self, *names: str) -> None:
+        """Inputs that make no difference with this run's settings."""
+        self.names.update(names)
+
+    def setting(self, name: str) -> float:
+        self.names.add(f"scenario.{name}")
+        return {"ai.spread": 1.0, "ai.ai_cost_scale": 1.5, "policy.ai_usage_tax": 0.1}[name]
+
+    def ai_suppliers(self) -> Any:
+        self.names.add("assumption.ai_suppliers")
+        return np.array([0.0, 0.0, 1.0])
+
     def companies(self) -> stubs.CompanyResponse:
         self.names.add("assumption.stand_in.companies")
         return stubs.company_response(np.zeros((3, 2)))
@@ -274,11 +294,71 @@ def category_prices(u: Used) -> Any:
     return price @ u.data("bridge.pce_to_industry").T
 
 
+def ai_prices(u: Used) -> Any:
+    share = u.now("imports.share.industry")
+    return ((1 - share) * u.now("prices.industry") + share * u.foreign_prices()) @ u.ai_suppliers()
+
+
+def output(u: Used) -> Any:
+    """Solves the AI purchases and the output they depend on together, quarter by quarter."""
+    home = u.data("economy.A_dom")
+    spent = u.now("ai_spending.per_output.industry") / u.now("prices.ai")[:, None]
+    from_home = u.ai_suppliers() * (1 - u.now("imports.share.industry"))
+    demand = u.now("demand.home.industry")
+    return [
+        np.linalg.solve(np.eye(3) - home - np.outer(from_home[q], spent[q]), demand[q])
+        for q in range(len(demand))
+    ]
+
+
+def hours_per_output(u: Used) -> Any:
+    """Hours AI does per dollar of output, by quarter, industry and occupation."""
+    u.note("scenario.ai.overrides", "scenario.ai.evidence", "data.exposure.activity_status")
+    rise = u.now("adoption.industry") - u.data("exposure.adoption_today")
+    workers = u.data("labour.emp") / u.now("output.base_year.industry")[0][:, None]
+    cost = u.data("exposure.ai_cost_share") * u.setting("ai.ai_cost_scale")
+    worth_it = cost * (1 + u.setting("policy.ai_usage_tax")) < 1
+    saved = u.now("exposure.occupation")[0] * worth_it
+    return rise[:, :, None] * workers * u.data("labour.hours") * saved
+
+
+def adoption(u: Used) -> Any:
+    u.note("scenario.ai.overrides", "data.labour.emp", "scenario.ai.years_to_peak")
+    today = u.data("exposure.adoption_today")
+    k = u.parameter("adoption.steepness") / 20
+    quarter = np.arange(2.0, 2 + len(u.values["wages.total"][1:]))[:, None]
+    curve = 1 / (1 + np.exp(-k * (quarter - 10)))
+    low, high = 1 / (1 + np.exp(k * 10)), 1 / (1 + np.exp(-k * 10))
+    room = u.setting("ai.spread") * u.data("exposure.kappa") - today
+    return today + room * (curve - low) / (high - low)
+
+
+def exposure(u: Used) -> Any:
+    u.note("data.exposure.limit_discount")
+    tasks = u.data("exposure.task_weight")
+    saved = u.data("exposure.activity_saving")[u.data("exposure.task_activity")[tasks.rows], 1]
+    by_job = np.bincount(tasks.cols, weights=tasks.values * saved)
+    return np.tile(by_job, (3, 1))
+
+
+def base_output(u: Used) -> Any:
+    final = u.data("economy.final_demand")
+    demand = (1 - u.data("economy.import_share")) * final[:, :3].sum(axis=1) + final[:, 3]
+    return np.tile(np.linalg.solve(np.eye(3) - u.data("economy.A_dom"), demand), (3, 1))
+
+
+def ai_per_output(u: Used) -> Any:
+    hourly = u.data("labour.wage") / u.data("labour.hours")
+    cost = hourly * u.data("exposure.ai_cost_share") * u.setting("ai.ai_cost_scale")
+    return (hours_per_output(u) * cost).sum(axis=2)
+
+
 def profits(u: Used) -> Any:
     home, every = u.data("economy.A_dom"), u.data("economy.A")
     price, output = u.now("prices.industry"), u.now("output.industry")
     unit_inputs = price @ home + u.foreign_prices() @ (every - home)
-    return output * (price - unit_inputs) - u.now("wages.industry")
+    ai = u.now("ai_spending.industry") * (1 + u.setting("policy.ai_usage_tax"))
+    return output * (price - unit_inputs) - u.now("wages.industry") - ai
 
 
 def imports(u: Used) -> Any:
@@ -287,7 +367,10 @@ def imports(u: Used) -> Any:
     inputs = u.now("output.industry") @ (u.foreign_prices() @ foreign_inputs)
     bought = u.now("demand.consumption.industry") + final[:, 1] + final[:, 2]
     bought = bought + u.companies().investment
-    return inputs + (u.now("imports.share.industry") * u.foreign_prices() * bought).sum(axis=1)
+    share = u.now("imports.share.industry")
+    ai_bought = u.now("ai_spending.industry").sum(axis=1) / u.now("prices.ai")
+    ai_abroad = ai_bought * (share * u.foreign_prices() @ u.ai_suppliers())
+    return inputs + ai_abroad + (share * u.foreign_prices() * bought).sum(axis=1)
 
 
 FORMULAS: dict[str, Callable[[Used], Any]] = {
@@ -309,9 +392,22 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
         (u.now("spending.category") / u.now("prices.category")) @ u.data("bridge.pce_to_industry")
     ),
     "demand.home.industry": home_demand,
-    "output.industry": lambda u: (
-        u.now("demand.home.industry") @ np.linalg.inv(np.eye(3) - u.data("economy.A_dom")).T
+    "exposure.occupation": exposure,
+    "adoption.industry": adoption,
+    "output.base_year.industry": base_output,
+    "output.industry": output,
+    "freed_hours.industry": lambda u: hours_per_output(u).sum(axis=2) * u.now("output.industry"),
+    "freed_hours.occupation": lambda u: (
+        hours_per_output(u) * u.now("output.industry")[:, :, None]
+    ).sum(axis=1),
+    "ai_spending.per_output.industry": ai_per_output,
+    "ai_spending.industry": lambda u: (
+        u.now("ai_spending.per_output.industry") * u.now("output.industry")
     ),
+    "ai_tax.total": lambda u: (
+        u.now("ai_spending.industry").sum(axis=1) * u.setting("policy.ai_usage_tax")
+    ),
+    "prices.ai": ai_prices,
     "unemployment.rate": lambda u: (
         u.now("unemployment.total") / (u.now("unemployment.total") + u.now("employment.total"))
     ),
@@ -347,6 +443,7 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
         u.before("balances.government_debt")
         + u.now("government.purchases.total")
         - u.now("taxes.total")
+        - u.now("ai_tax.total")
     ),
     "balances.rest_of_world": lambda u: (
         u.before("balances.rest_of_world")
@@ -360,9 +457,7 @@ STAND_IN_FORMULAS: dict[str, Callable[[Used], Any]] = {
     "employment.total": lambda u: u.now("employment.industry").sum(axis=1),
     "unemployment.total": lambda u: u.before("unemployment.total"),
     "spending.category": lambda u: u.before("spending.category"),
-    "taxes.total": lambda u: (
-        u.now("wages.total") + u.now("dividends.total") - u.before("spending.total")
-    ),
+    "taxes.total": lambda u: np.full(3, 5e6),  # the base year's, worked out by hand
 }
 
 

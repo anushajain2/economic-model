@@ -50,6 +50,8 @@ LARGE_NUMBERS = ((1e12, "trillion"), (1e9, "billion"), (1e6, "million"))
 TOP_CAUSES = 3
 TOP_ASSUMPTIONS = 2
 
+MIDPOINT = 0.5  # halfway along
+
 ENGINE_VERSION = "0.1.0"
 
 NO_INDEX = -1
@@ -172,6 +174,14 @@ class FinalDemand(IntEnum):
     EXPORTS = 3
     IMPORTS = 4
     INVENTORIES = 5
+
+
+class ActivityStatus(IntEnum):
+    """How the time AI saves on a work activity is known."""
+
+    TESTED = 0
+    REASONED = 1
+    PHYSICAL = 2  # needs hands or presence, so software saves nothing
 
 
 class Level(IntEnum):

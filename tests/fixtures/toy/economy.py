@@ -28,6 +28,7 @@ HOURS = 520.0
 
 AI_SAVING = np.array([0.30, 0.0])
 AI_COST_SHARE = np.array([0.15, 0.15])
+ADOPTION_TODAY = np.array([0.05, 0.10, 0.20])
 AI_SUPPLIER = np.array([False, False, True])
 
 NO_IMPORTS = np.zeros(3)

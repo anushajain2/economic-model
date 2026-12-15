@@ -2,6 +2,93 @@
  "engine": "0.1.0",
  "nodes": [
   {
+   "id": "adoption.industry.{industry}",
+   "label": "Share of {industry} companies using AI",
+   "unit": "fraction",
+   "kind": "computed",
+   "formula_words": "Today's share, rising along an S-curve towards the scenario's ceiling",
+   "formula_tex": "A_i = u_i + \\max(\\lambda \\kappa_i - u_i, 0) \\, g(\\tau)",
+   "inputs": [
+    "data.exposure.adoption_today",
+    "data.exposure.kappa",
+    "scenario.ai.spread",
+    "scenario.ai.years_to_peak",
+    "scenario.ai.overrides",
+    "parameter.adoption.steepness",
+    "data.labour.emp"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "ai_spending.industry.{industry}",
+   "label": "What {industry} spends on AI",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Spending on AI per dollar of output, times output",
+   "formula_tex": "AI_i = a_i X_i",
+   "inputs": [
+    "ai_spending.per_output.industry.{industry}",
+    "output.industry.{industry}"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "ai_spending.per_output.industry.{industry}",
+   "label": "What {industry} spends on AI per dollar of output",
+   "unit": "fraction",
+   "kind": "computed",
+   "formula_words": "Hours AI does in each job per dollar of output, times hourly pay, times AI's cost as a share of pay",
+   "formula_tex": "a_i = \\sum_o \\Delta A_i l_{i,o} \\bar{h}_o H_o \\, pass_o w_{i,o} \\phi_o \\cdot scale",
+   "inputs": [
+    "adoption.industry.{industry}",
+    "data.exposure.adoption_today",
+    "output.base_year.industry.{industry}",
+    "exposure.occupation.*",
+    "data.exposure.ai_cost_share",
+    "scenario.ai.ai_cost_scale",
+    "scenario.policy.ai_usage_tax",
+    "data.exposure.activity_status",
+    "scenario.ai.evidence",
+    "data.labour.emp",
+    "data.labour.hours",
+    "scenario.ai.overrides",
+    "data.labour.wage"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "ai_tax.total",
+   "label": "Total AI usage tax",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What companies spend on AI times the tax rate",
+   "formula_tex": null,
+   "inputs": [
+    "ai_spending.industry.*",
+    "scenario.policy.ai_usage_tax"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "assumption.ai_suppliers",
+   "label": "Companies buy AI from the industries that supply it, in line with their size",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Companies buy AI from the industries that supply it, in line with their size",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "assumption.ai_suppliers",
+    "url": null
+   }
+  },
+  {
    "id": "assumption.base_year_prices",
    "label": "Every price index starts at the same level",
    "unit": null,
@@ -114,12 +201,13 @@
    "label": "Government debt since the start",
    "unit": "dollars",
    "kind": "computed",
-   "formula_words": "Debt last quarter plus government purchases, minus taxes",
+   "formula_words": "Debt last quarter plus government purchases, minus household taxes and the AI tax",
    "formula_tex": null,
    "inputs": [
     "balances.government_debt@previous",
     "government.purchases.total",
-    "taxes.total"
+    "taxes.total",
+    "ai_tax.total"
    ],
    "start": [
     "assumption.opening_balances"
@@ -266,6 +354,126 @@
    }
   },
   {
+   "id": "data.exposure.activity_saving",
+   "label": "Time AI saves on each kind of work",
+   "unit": "fraction",
+   "kind": "trial",
+   "formula_words": "Time AI saves on each kind of work",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "trial",
+    "ref": "exposure.activity_saving",
+    "url": null
+   }
+  },
+  {
+   "id": "data.exposure.activity_status",
+   "label": "Whether each kind of work was tested, reasoned or physical",
+   "unit": "code",
+   "kind": "data",
+   "formula_words": "Whether each kind of work was tested, reasoned or physical",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "exposure.activity_status",
+    "url": null
+   }
+  },
+  {
+   "id": "data.exposure.adoption_today",
+   "label": "Share of companies in each industry already using AI",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of companies in each industry already using AI",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "exposure.adoption_today",
+    "url": null
+   }
+  },
+  {
+   "id": "data.exposure.ai_cost_share",
+   "label": "Cost of AI per hour saved, as a share of pay",
+   "unit": "fraction",
+   "kind": "trial",
+   "formula_words": "Cost of AI per hour saved, as a share of pay",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "trial",
+    "ref": "exposure.ai_cost_share",
+    "url": null
+   }
+  },
+  {
+   "id": "data.exposure.kappa",
+   "label": "Share of companies in each industry ready to use AI",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of companies in each industry ready to use AI",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "exposure.kappa",
+    "url": null
+   }
+  },
+  {
+   "id": "data.exposure.limit_discount",
+   "label": "Physical, legal and practical limits on each task",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Physical, legal and practical limits on each task",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "exposure.limit_discount",
+    "url": null
+   }
+  },
+  {
+   "id": "data.exposure.task_activity",
+   "label": "Which kind of work each task is",
+   "unit": "code",
+   "kind": "data",
+   "formula_words": "Which kind of work each task is",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "exposure.task_activity",
+    "url": null
+   }
+  },
+  {
+   "id": "data.exposure.task_weight",
+   "label": "How each job's time is divided among its tasks",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "How each job's time is divided among its tasks",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "exposure.task_weight",
+    "url": null
+   }
+  },
+  {
    "id": "data.households.hh_budget_shares",
    "label": "How each household divides its spending",
    "unit": "fraction",
@@ -386,6 +594,36 @@
    }
   },
   {
+   "id": "data.labour.hours",
+   "label": "Usual hours in each job",
+   "unit": "hours per quarter",
+   "kind": "data",
+   "formula_words": "Usual hours in each job",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "labour.hours",
+    "url": null
+   }
+  },
+  {
+   "id": "data.labour.wage",
+   "label": "Pay by industry and occupation in the base year",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Pay by industry and occupation in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "labour.wage",
+    "url": null
+   }
+  },
+  {
    "id": "demand.consumption.industry.{industry}",
    "label": "How much households buy from {industry}",
    "unit": "dollars per quarter",
@@ -461,6 +699,72 @@
    "leaf": null
   },
   {
+   "id": "exposure.occupation.{occupation}",
+   "label": "Share of {occupation} hours AI could save",
+   "unit": "fraction",
+   "kind": "computed",
+   "formula_words": "Time spent on each task, times the time AI saves on it, less any limits",
+   "formula_tex": "H_o = \\sum_t w_{o,t} \\max(s_{d(t)}, 0) (1 - b_{o,t})",
+   "inputs": [
+    "data.exposure.task_weight",
+    "data.exposure.task_activity",
+    "data.exposure.activity_saving",
+    "data.exposure.limit_discount"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "freed_hours.industry.{industry}",
+   "label": "Hours of work AI does in {industry}",
+   "unit": "hours per quarter",
+   "kind": "computed",
+   "formula_words": "Rise in adoption, times the hours this output needs, times the share AI can save, for jobs where AI is cheaper",
+   "formula_tex": "F_i = \\sum_o \\Delta A_i L_{i,o} \\bar{h}_o H_o \\, pass_o",
+   "inputs": [
+    "adoption.industry.{industry}",
+    "data.exposure.adoption_today",
+    "output.industry.{industry}",
+    "output.base_year.industry.{industry}",
+    "exposure.occupation.*",
+    "data.exposure.ai_cost_share",
+    "scenario.ai.ai_cost_scale",
+    "scenario.policy.ai_usage_tax",
+    "data.exposure.activity_status",
+    "scenario.ai.evidence",
+    "data.labour.emp",
+    "data.labour.hours",
+    "scenario.ai.overrides"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "freed_hours.occupation.{occupation}",
+   "label": "Hours of work AI does for {occupation}",
+   "unit": "hours per quarter",
+   "kind": "computed",
+   "formula_words": "Rise in adoption, times the hours each industry's output needs, times the share AI can save, if AI is cheaper",
+   "formula_tex": "F_o = \\sum_i \\Delta A_i L_{i,o} \\bar{h}_o H_o \\, pass_o",
+   "inputs": [
+    "adoption.industry.*",
+    "data.exposure.adoption_today",
+    "output.industry.*",
+    "output.base_year.industry.*",
+    "exposure.occupation.{occupation}",
+    "data.exposure.ai_cost_share",
+    "scenario.ai.ai_cost_scale",
+    "scenario.policy.ai_usage_tax",
+    "data.exposure.activity_status",
+    "scenario.ai.evidence",
+    "data.labour.emp",
+    "data.labour.hours",
+    "scenario.ai.overrides"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
    "id": "government.purchases.total",
    "label": "Government purchases",
    "unit": "dollars per quarter",
@@ -525,18 +829,52 @@
    "leaf": null
   },
   {
+   "id": "output.base_year.industry.{industry}",
+   "label": "Output of {industry} in the base year",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Enough to meet base-year demand and everything industries bought from each other",
+   "formula_tex": "X^0 = (I - A_{dom})^{-1} f^0",
+   "inputs": [
+    "data.economy.final_demand",
+    "data.economy.a_dom",
+    "data.economy.import_share"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
    "id": "output.industry.{industry}",
    "label": "Output of {industry}",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Enough to meet final demand and everything other industries need to make theirs",
+   "formula_words": "Enough to meet final demand and everything industries buy, AI included",
    "formula_tex": "X = (I - A_{dom})^{-1} f",
    "inputs": [
     "demand.home.industry.*",
-    "data.economy.a_dom"
+    "data.economy.a_dom",
+    "ai_spending.per_output.industry.*",
+    "prices.ai",
+    "imports.share.industry.*",
+    "assumption.ai_suppliers"
    ],
    "start": [],
    "leaf": null
+  },
+  {
+   "id": "parameter.adoption.steepness",
+   "label": "How sharply AI adoption speeds up and slows down",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "How sharply AI adoption speeds up and slows down",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/adoption_speed.md",
+    "url": null
+   }
   },
   {
    "id": "parameter.imports.price_response",
@@ -582,6 +920,22 @@
     "ref": "Internal Revenue Code, 26 U.S.C. section 11(b)",
     "url": null
    }
+  },
+  {
+   "id": "prices.ai",
+   "label": "Price of AI services",
+   "unit": "index, base year = 1",
+   "kind": "computed",
+   "formula_words": "The average price charged by the industries that supply AI, at home and abroad",
+   "formula_tex": null,
+   "inputs": [
+    "prices.industry.*",
+    "imports.share.industry.*",
+    "assumption.foreign_prices",
+    "assumption.ai_suppliers"
+   ],
+   "start": [],
+   "leaf": null
   },
   {
    "id": "prices.category.{category}",
@@ -635,12 +989,14 @@
    "label": "Profits in {industry}",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Sales, minus what the industry buys from others, minus wages; before tax",
-   "formula_tex": "\\Pi_i = p_i X_i - \\sum_j p_j a_{ji} X_i - W_i",
+   "formula_words": "Sales, minus what the industry buys from others, wages, AI and any AI tax; before corporate tax",
+   "formula_tex": "\\Pi_i = p_i X_i - \\sum_j p_j a_{ji} X_i - W_i - (1 + \\tau_{AI}) AI_i",
    "inputs": [
     "output.industry.{industry}",
     "prices.industry.*",
     "wages.industry.{industry}",
+    "ai_spending.industry.{industry}",
+    "scenario.policy.ai_usage_tax",
     "data.economy.a",
     "data.economy.a_dom",
     "assumption.foreign_prices"
@@ -649,6 +1005,96 @@
     "data.economy.va"
    ],
    "leaf": null
+  },
+  {
+   "id": "scenario.ai.ai_cost_scale",
+   "label": "Your setting: how much AI costs compared with today",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: how much AI costs compared with today",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.ai.ai_cost_scale",
+    "url": null
+   }
+  },
+  {
+   "id": "scenario.ai.evidence",
+   "label": "Your setting: whether untested AI abilities count",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: whether untested AI abilities count",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.ai.evidence",
+    "url": null
+   }
+  },
+  {
+   "id": "scenario.ai.overrides",
+   "label": "Your setting: jobs or industries with their own AI settings",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: jobs or industries with their own AI settings",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.ai.overrides",
+    "url": null
+   }
+  },
+  {
+   "id": "scenario.ai.spread",
+   "label": "Your setting: how far AI spreads",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: how far AI spreads",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.ai.spread",
+    "url": null
+   }
+  },
+  {
+   "id": "scenario.ai.years_to_peak",
+   "label": "Your setting: how many years it takes",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: how many years it takes",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.ai.years_to_peak",
+    "url": null
+   }
+  },
+  {
+   "id": "scenario.policy.ai_usage_tax",
+   "label": "Your setting: tax on what companies spend on AI",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Your setting: tax on what companies spend on AI",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "scenario.policy.ai_usage_tax",
+    "url": null
+   }
   },
   {
    "id": "spending.category.{category}",
@@ -679,24 +1125,17 @@
    "inputs": [
     "spending.category.*"
    ],
-   "start": [
-    "data.households.hh_housing_cost",
-    "data.households.hh_committed_other",
-    "data.households.hh_flexible_budget"
-   ],
+   "start": [],
    "leaf": null
   },
   {
    "id": "taxes.total",
-   "label": "Total taxes",
+   "label": "Taxes paid by households",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Temporary rule: income minus what households spent last quarter",
+   "formula_words": "Temporary rule: the same as in the base year",
    "formula_tex": null,
    "inputs": [
-    "wages.total",
-    "dividends.total",
-    "spending.total@previous",
     "assumption.stand_in.households"
    ],
    "start": [],
@@ -726,6 +1165,9 @@
    "inputs": [
     "output.industry.*",
     "demand.consumption.industry.*",
+    "ai_spending.industry.*",
+    "prices.ai",
+    "assumption.ai_suppliers",
     "imports.share.industry.*",
     "data.economy.a",
     "data.economy.a_dom",

@@ -36,6 +36,7 @@ from ripple_engine.conventions import (
     NO_INDEX,
     SERIES_MAX_DIMENSIONS,
     SHARES_TOLERANCE,
+    ActivityStatus,
     AreaType,
     ChildAge,
     FinalDemand,
@@ -91,6 +92,11 @@ def check_codes(name: str, codes: IntArray, n_codes: int, lowest: int = 0) -> No
     """Raise unless every code is between `lowest` and `n_codes` - 1."""
     if ((codes < lowest) | (codes >= n_codes)).any():
         raise ContractError(f"{name} has codes outside {lowest} to {n_codes - 1}")
+
+
+def by_cell(values: FloatArray) -> FloatArray:
+    """Values by industry, [I], as a column that applies to every occupation; [I, O] as is."""
+    return values[:, None] if values.ndim == 1 else values
 
 
 def read_only(array: npt.NDArray[Any]) -> npt.NDArray[Any]:
@@ -219,10 +225,12 @@ class ExposureArrays(ArrayBundle):
     task_weight: SparseMatrix = array("T", "O", unit=Unit.FRACTION, kind=Kind.SPARSE)
     task_activity: IntArray = array("T", unit=Unit.CODE, kind=Kind.INT)
     activity_saving: FloatArray = array("D", len(Level), unit=Unit.FRACTION)
+    activity_status: IntArray = array("D", unit=Unit.CODE, kind=Kind.INT)
     limit_discount: SparseMatrix = array("T", "O", unit=Unit.FRACTION, kind=Kind.SPARSE)
     H: FloatArray = array("O", len(Level), unit=Unit.FRACTION)
     ai_cost_share: FloatArray = array("O", unit=Unit.FRACTION)
     kappa: FloatArray = array("I", unit=Unit.FRACTION)
+    adoption_today: FloatArray = array("I", unit=Unit.FRACTION)
 
 
 @dataclass(frozen=True, eq=False)
@@ -452,6 +460,8 @@ class Snapshot:
                 _check_described(f"{item.name}.{name}", spec, self.meta.arrays)
             bundle.check(item.name, sizes)
         check_codes("exposure.task_activity", self.exposure.task_activity, sizes["D"])
+        status = self.exposure.activity_status
+        check_codes("exposure.activity_status", status, len(ActivityStatus))
 
 
 def _check_described(name: str, spec: ArraySpec, entries: Mapping[str, ArrayEntry]) -> None:

@@ -8,9 +8,10 @@ import pytest
 from ripple_engine import run as r
 from ripple_engine import stubs
 from ripple_engine.accounts import AccountingError, Ledger, post
+from ripple_engine.adoption import plan_ai
 from ripple_engine.conventions import ENGINE_VERSION, Sector, Status, ValueAdded
 from ripple_engine.population import PopulationError
-from ripple_engine.scenario import Scenario, ScenarioError
+from ripple_engine.scenario import Scenario, ScenarioError, baseline_of
 from ripple_engine.state import base_year, government_state, initial_state
 from ripple_engine.types import Series
 
@@ -19,6 +20,7 @@ from tests.fixtures.toy.snapshot import scenario_dict, toy_params, toy_scenario,
 
 SNAPSHOT = toy_snapshot()
 PARAMS = toy_params()
+NO_AI = plan_ai(SNAPSHOT, baseline_of(toy_scenario()), PARAMS)
 
 
 def test_engine_version_matches_the_package() -> None:
@@ -131,7 +133,7 @@ def test_one_quarter_repeats_base_year_profits_and_unemployment() -> None:
     """Profit is sales less inputs and wages. 8 of the households are 40 unemployed people."""
     base = base_year(SNAPSHOT)
     start = initial_state(SNAPSHOT, base)
-    state, _ = r.step(start, 0, SNAPSHOT, base, PARAMS, r.quarter_streams(1, 0))
+    state, _ = r.step(start, 0, SNAPSHOT, base, NO_AI, PARAMS, r.quarter_streams(1, 0))
     surplus = SNAPSHOT.economy.va[:, ValueAdded.OPERATING_SURPLUS]
     np.testing.assert_allclose(state.economy.profits, surplus)
     kept = surplus * (1 - SNAPSHOT.economy.payout)

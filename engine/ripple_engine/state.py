@@ -18,6 +18,7 @@ from ripple_engine.conventions import (
 from ripple_engine.io_model import (
     Inputs,
     RealDemand,
+    ai_supplier_mix,
     domestic_final_demand,
     leontief_inverse,
     solve_output,
@@ -79,11 +80,13 @@ class BaseYear:
     """Base-year facts that every quarter refers back to, worked out once per run."""
 
     inputs: Inputs
-    leontief: FloatArray
     import_share: FloatArray
     import_price: FloatArray
     demand: RealDemand
     output: FloatArray
+    workers_per_output: FloatArray  # per base-year dollar, [I, O]
+    hourly_wage: FloatArray  # [I, O]
+    ai_supplier_mix: FloatArray
     person_weight: FloatArray
 
 
@@ -101,14 +104,18 @@ def base_year(snapshot: Snapshot) -> BaseYear:
         investment=use[:, FinalDemand.INVESTMENT] + use[:, FinalDemand.INVENTORIES],
         exports=use[:, FinalDemand.EXPORTS],
     )
-    leontief = leontief_inverse(inputs.domestic)
+    home_demand = domestic_final_demand(demand, economy.import_share)
+    output = solve_output(leontief_inverse(inputs.domestic), home_demand)
+    supplies_ai = np.array(snapshot.meta.ai_supplier_mask)
     return BaseYear(
         inputs=inputs,
-        leontief=leontief,
         import_share=economy.import_share,
         import_price=np.ones_like(economy.import_share),
         demand=demand,
-        output=solve_output(leontief, domestic_final_demand(demand, economy.import_share)),
+        output=output,
+        workers_per_output=snapshot.labour.emp / output[:, None],
+        hourly_wage=snapshot.labour.wage / snapshot.labour.hours,
+        ai_supplier_mix=ai_supplier_mix(supplies_ai, output),
         person_weight=snapshot.households.hh_weight[snapshot.households.p_household],
     )
 
@@ -140,7 +147,7 @@ def initial_state(snapshot: Snapshot, base: BaseYear) -> State:
         economy=EconomyState(
             prices=np.ones_like(base.output),
             output=base.output,
-            labour_coef=snapshot.labour.emp / base.output[:, None],
+            labour_coef=base.workers_per_output,
             ai_spend=zeros,
             profits=snapshot.economy.va[:, ValueAdded.OPERATING_SURPLUS],
             retained=zeros,

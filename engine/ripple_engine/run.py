@@ -8,11 +8,13 @@ import numpy as np
 from ripple_engine import accounts, stubs
 from ripple_engine import io_model as io
 from ripple_engine.accounts import Ledger
+from ripple_engine.adoption import AiPlan, ai_spending, freed_hours, plan_ai
 from ripple_engine.conventions import (
     ENGINE_VERSION,
     FloatArray,
     RandomStream,
     Sector,
+    ValueAdded,
 )
 from ripple_engine.measures import MEASURES, Population, employment, wage_bill
 from ripple_engine.nodes import COMPUTED
@@ -105,10 +107,11 @@ def simulate_quarters(
     state = initial_state(snapshot, base)
     weights = snapshot.households.hh_weight
     start = start_counts(state.persons, base.person_weight)
+    ai = plan_ai(snapshot, scenario, params)
     for quarter in range(scenario.horizon_quarters):
         previous = state
         streams = quarter_streams(seed, quarter)
-        state, outputs = step(previous, quarter, snapshot, base, params, streams)
+        state, outputs = step(previous, quarter, snapshot, base, ai, params, streams)
         accounts.check(
             previous.accounts.stocks,
             state.accounts.stocks,
@@ -126,6 +129,7 @@ def step(
     quarter: int,
     snapshot: Snapshot,
     base: BaseYear,
+    ai: AiPlan,
     params: Params,
     streams: Streams,
 ) -> tuple[State, dict[str, FloatArray | float]]:
@@ -133,9 +137,22 @@ def step(
     data, economy = snapshot.households, state.economy
     weights = data.hh_weight
 
-    # 1 to 3: hours freed by AI, and what companies do with them and the savings.
+    # 1: hours freed by AI and what it costs, per dollar of output. This quarter's output
+    # isn't known yet, so companies plan with last quarter's.
+    hours_per_output = freed_hours(
+        ai.rise(quarter), base.workers_per_output, snapshot.labour.hours, ai.saving, ai.passes
+    )
+    ai_per_output, ai_tax_per_output = ai_spending(
+        hours_per_output,
+        base.hourly_wage,
+        snapshot.exposure.ai_cost_share,
+        ai.cost_scale,
+        ai.tax_rate,
+    )
+
+    # 2 and 3: what companies do with those hours and the savings.
     employed = employment(state.persons, base.person_weight, economy.labour_coef.shape)
-    response = stubs.company_response(stubs.freed_hours(employed))
+    response = stubs.company_response(hours_per_output * economy.output[:, None])
 
     # 4: prices.
     target_change = io.price_change(base.inputs.domestic, response.unit_cost_change)
@@ -148,8 +165,9 @@ def step(
 
     # 5 and 6: incomes and taxes. Dividends come from last quarter's profits.
     dividends = snapshot.economy.payout * economy.profits
-    base_spending = state.households.spending.sum(axis=1)
-    income = stubs.household_income(state.persons, data, float(dividends.sum()), base_spending)
+    surplus = snapshot.economy.va[:, ValueAdded.OPERATING_SURPLUS]
+    base_dividends = float((snapshot.economy.payout * surplus).sum())
+    income = stubs.household_income(state.persons, data, float(dividends.sum()), base_dividends)
     wages_paid = wage_bill(state.persons, base.person_weight, prices.size)
     ledger = _post_incomes(Ledger(quarter), income, weights, wages_paid, dividends)
 
@@ -163,11 +181,24 @@ def step(
         exports=base.demand.exports,
     )
 
-    # 8: output and sales.
+    # 8: output and sales, including AI bought from its suppliers.
     home_demand = io.domestic_final_demand(demand, imported)
-    output = io.solve_output(base.leontief, home_demand)
-    sales = io.nominal_sales(output, base.inputs, demand, imported, prices, base.import_price)
+    ai_price = io.ai_price(base.ai_supplier_mix, imported, prices, base.import_price)
+    inputs = io.with_ai_inputs(
+        base.inputs, ai_per_output / ai_price, base.ai_supplier_mix, imported
+    )
+    output = io.solve_output(io.leontief_inverse(inputs.domestic), home_demand)
+    sales = io.nominal_sales(output, inputs, demand, imported, prices, base.import_price)
     ledger = io.post_sales(ledger, sales)
+    ai_spend, ai_tax = ai_per_output * output, ai_tax_per_output * output
+    ledger = accounts.post(
+        ledger,
+        "tax_ai",
+        Sector.FIRMS,
+        Sector.GOVERNMENT,
+        float(ai_tax.sum()),
+        {"paid": ai_tax},
+    )
     inputs_bought = sales.intermediate.sum(axis=0) + sales.intermediate_imported.sum(axis=0)
 
     # 9 to 11: workers needed, and who finds or loses a job.
@@ -181,8 +212,8 @@ def step(
         prices=prices,
         output=output,
         labour_coef=economy.labour_coef,
-        ai_spend=economy.ai_spend,
-        profits=prices * output - inputs_bought - wages_paid,
+        ai_spend=ai_spend,
+        profits=prices * output - inputs_bought - wages_paid - ai_tax,
         retained=economy.profits - dividends,
     )
     outputs: dict[Callable[..., FloatArray], FloatArray] = {
@@ -203,7 +234,20 @@ def step(
         government=government_state(ledger, stocks.government_debt),
         accounts=AccountsState(stocks, ledger),
     )
-    return new_state, {template_of(function).family: v for function, v in outputs.items()}
+    hours = hours_per_output * output[:, None]
+    recorded: dict[str, FloatArray | float] = {
+        template_of(function).family: value for function, value in outputs.items()
+    }
+    return new_state, recorded | {
+        "exposure.occupation": ai.could_save,
+        "adoption.industry": ai.by_industry(quarter),
+        "freed_hours.industry": hours.sum(axis=1),
+        "freed_hours.occupation": hours.sum(axis=0),
+        "ai_spending.industry": ai_spend,
+        "prices.ai": ai_price,
+        "ai_spending.per_output.industry": ai_per_output,
+        "output.base_year.industry": base.output,
+    }
 
 
 def _post_incomes(
@@ -244,7 +288,8 @@ def totals(population: Population) -> dict[str, FloatArray | float]:
         "unemployment.rate": looking / (working + looking),
         "profits.industry": state.economy.profits,
         "dividends.total": paid("dividends"),
-        "taxes.total": float(sum(state.government.revenue.values())),
+        "taxes.total": paid("tax_income"),
+        "ai_tax.total": paid("tax_ai"),
         "spending.total": paid("consumption"),
         "government.purchases.total": paid("government_purchases"),
         "investment.total": paid("investment"),
