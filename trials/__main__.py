@@ -36,6 +36,7 @@ from trials.runner.sandbox import DockerSandbox
 from trials.runner.systems import connect, missing_systems, read_systems
 from trials.samples.builder import draft_sample
 from trials.samples.review_app import Review
+from trials.wallet import Wallet
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -48,19 +49,6 @@ PORT = 8040
 
 def say(text: str) -> None:
     sys.stdout.write(text + "\n")
-
-
-class Wallet:
-    """Stops paid work at a limit. Asks before each call, and counts after it."""
-
-    def __init__(self, limit: float) -> None:
-        self.limit, self.spent = limit, 0.0
-
-    def can_spend(self, most: float = 0.0) -> bool:
-        return self.spent + most < self.limit
-
-    def pay(self, dollars: float) -> None:
-        self.spent += dollars
 
 
 def _settings() -> dict[str, object]:

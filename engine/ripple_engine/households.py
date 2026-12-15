@@ -135,6 +135,12 @@ def type_table(
 
     rank: from `earner_rank`. groups: occupation group by occupation, [O].
     """
+    rows = match_rows(policies.type_keys, int(groups.max()) + 1)
+    return TypeTable(rows, fixed_keys(data, rank, groups))
+
+
+def match_rows(keys: IntArray, n_groups: int) -> IntArray:
+    """The most specific row of `keys` for every combination of keys, or -1."""
     sizes = (
         len(HouseholdKind),
         _N_CHILD,
@@ -143,15 +149,18 @@ def type_table(
         _N_CUSHIONS,
         len(Tenure),
         len(AreaType),
-        int(groups.max()) + 1,
+        n_groups,
     )
     rows = np.full(sizes, NO_INDEX)
-    keys = policies.type_keys
     general_first = np.argsort(-(keys < 0).sum(axis=1), kind="stable")
     for row in general_first:
         place = tuple(slice(None) if key < 0 else int(key) for key in keys[row])
         rows[place] = row
+    return rows
 
+
+def fixed_keys(data: HouseholdArrays, rank: IntArray, groups: IntArray) -> IntArray:
+    """Each household's type, with 0 for its cushion, which changes over time, [H, keys]."""
     main = np.flatnonzero(rank == 0)
     main = main[np.argsort(data.p_household[main])]
     occupation = data.p_occupation[main]
@@ -164,7 +173,7 @@ def type_table(
     fixed[:, TypeKey.AREA] = data.hh_area
     # Someone who has never worked counts with the first group.
     fixed[:, TypeKey.OCCUPATION_GROUP] = np.where(occupation >= 0, groups[occupation], 0)
-    return TypeTable(rows, fixed)
+    return fixed
 
 
 def youngest_child(children: IntArray) -> IntArray:

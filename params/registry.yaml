@@ -41,6 +41,26 @@
   slider: null
   used_by: [engine.adoption.plan_ai]
 
+- id: behaviour.example_pay_cut
+  label: Pay cut described to the language model when reasoning about households
+  value: 0.2
+  range: [0.1, 0.3]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/behaviour_examples.md
+  slider: null
+  used_by: [behaviour.situations.situation_words]
+
+- id: behaviour.example_payment
+  label: Extra money described to the language model, as a share of monthly income
+  value: 0.1
+  range: [0.05, 0.2]
+  distribution: triangular
+  basis: reasoning
+  reference: docs/reasoning/behaviour_examples.md
+  slider: null
+  used_by: [behaviour.situations.situation_words]
+
 - id: dividends.foreign_share
   label: Share of dividends paid to owners abroad
   value: 0.2

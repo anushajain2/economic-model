@@ -2062,6 +2062,36 @@
    }
   },
   {
+   "id": "parameter.behaviour.example_pay_cut",
+   "label": "Pay cut described to the language model when reasoning about households",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Pay cut described to the language model when reasoning about households",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/behaviour_examples.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.behaviour.example_payment",
+   "label": "Extra money described to the language model, as a share of monthly income",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "Extra money described to the language model, as a share of monthly income",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/behaviour_examples.md",
+    "url": null
+   }
+  },
+  {
    "id": "parameter.dividends.foreign_share",
    "label": "Share of dividends paid to owners abroad",
    "unit": null,
