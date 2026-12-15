@@ -1,0 +1,11 @@
+# Not usable yet: fill every empty value from the law, then delete the placeholder line.
+family: federal_tax
+placeholder: true
+effective: "2024-01-01"
+citation: "To be added: sections of the Internal Revenue Code and the yearly inflation notice"
+brackets: null # single, married and head: lists of {start, rate} from lowest income up
+standard_deduction: null # single, married and head
+child_credit: null # amount, refundable, earnings_floor, earnings_rate, fade_start, fade_rate
+earned_income_credit: null # rate, earnings, fade_start, fade_rate for 0, 1, 2 and 3+ children
+payroll: null # social_security_rate, social_security_cap, medicare_rate, with the employer's share
+corporate_rate: null

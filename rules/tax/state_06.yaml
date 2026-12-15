@@ -1,0 +1,9 @@
+# Not usable yet: fill every empty value from the law, then delete the placeholder line.
+family: state_tax
+placeholder: true
+state: "06" # California
+effective: "2024-01-01"
+citation: "To be added: section of the California income tax law"
+brackets: null # single, married and head: lists of {start, rate} from lowest income up
+standard_deduction: null # single, married and head
+taxes_unemployment_benefits: null

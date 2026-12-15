@@ -1,4 +1,4 @@
-.PHONY: setup test lint economics format schemas
+.PHONY: setup test lint economics format schemas data-download laws
 
 setup:
 	uv sync --locked
@@ -27,3 +27,10 @@ format:
 schemas:
 	uv run --locked python -m tools.write_schemas
 	uv run --locked python -m tools.write_graph
+
+data-download:
+	uv run --locked python -m pipeline download
+
+# Lists the tax, benefit and pay laws that still have to be typed in.
+laws:
+	uv run --locked python -m pipeline laws

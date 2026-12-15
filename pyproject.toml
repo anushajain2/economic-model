@@ -4,6 +4,11 @@ version = "0.1.0"
 description = "A simulator of how AI adoption and policy changes ripple through the US economy"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.27",
+    "openpyxl>=3.1",
+    "pandas>=2.2",
+    "pandera[pandas]>=0.20",
+    "pyarrow>=17",
     "pyyaml>=6.0", # reads the parameter registry and scenario files
     "ripple-engine",
 ]
@@ -12,6 +17,7 @@ dependencies = [
 dev = [
     "hypothesis>=6.100", # property-based tests
     "mypy>=1.11",        # type checking
+    "pandas-stubs>=3.1.2.261202",
     "pytest>=8.3",       # test runner
     "pytest-cov>=5.0",   # engine coverage floor
     "ruff>=0.6",         # linting and formatting
@@ -67,6 +73,7 @@ extend-immutable-calls = ["ripple_engine.types.array"] # wraps dataclasses.field
 "engine/ripple_engine/types.py" = ["RUF009"] # `array(...)` wraps dataclasses.field
 "engine/ripple_engine/io_model.py" = ["N803"] # A, L, X and H are the standard matrix names
 "engine/tests/*" = ["ANN401"]                # helpers that build deliberately wrong inputs
+"tests/pipeline/*" = ["ANN401"]              # the same, and rows of made-up files
 "tests/fixtures/*" = ["ANN401"]              # scenario changes passed through for validation
 
 [tool.mypy]

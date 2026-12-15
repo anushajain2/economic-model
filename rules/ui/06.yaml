@@ -1,0 +1,10 @@
+# Not usable yet: fill every empty value from the law, then delete the placeholder line.
+family: unemployment_benefit
+placeholder: true
+state: "06" # California
+effective: "2024-01-01"
+citation: "To be added: section of the California unemployment compensation law"
+share_of_weekly_wage: null
+minimum_weekly: null
+maximum_weekly: null
+maximum_weeks: null

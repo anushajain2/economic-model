@@ -1,0 +1,7 @@
+# Not usable yet: fill every empty value from the law, then delete the placeholder line.
+family: minimum_wage
+placeholder: true
+state: "39" # Ohio
+effective: "2024-01-01"
+citation: "To be added: section of the Ohio minimum wage law"
+hourly: null
