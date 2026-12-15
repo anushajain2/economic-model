@@ -26,3 +26,4 @@ format:
 
 schemas:
 	uv run --locked python -m tools.write_schemas
+	uv run --locked python -m tools.write_graph

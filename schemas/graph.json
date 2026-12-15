@@ -1,0 +1,797 @@
+{
+ "engine": "0.1.0",
+ "nodes": [
+  {
+   "id": "assumption.base_year_prices",
+   "label": "Every price index starts at the same level",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Every price index starts at the same level",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "assumption.base_year_prices",
+    "url": null
+   }
+  },
+  {
+   "id": "assumption.foreign_prices",
+   "label": "Foreign prices stay at their base-year level",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Foreign prices stay at their base-year level",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "assumption.foreign_prices",
+    "url": null
+   }
+  },
+  {
+   "id": "assumption.opening_balances",
+   "label": "Balances other than household savings are counted from the start of the run",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Balances other than household savings are counted from the start of the run",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "assumption.opening_balances",
+    "url": null
+   }
+  },
+  {
+   "id": "assumption.stand_in.companies",
+   "label": "Temporary stand-in for how companies respond to AI",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Temporary stand-in for how companies respond to AI",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "assumption.stand_in.companies",
+    "url": null
+   }
+  },
+  {
+   "id": "assumption.stand_in.households",
+   "label": "Temporary stand-in for household taxes and spending",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Temporary stand-in for household taxes and spending",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "assumption.stand_in.households",
+    "url": null
+   }
+  },
+  {
+   "id": "assumption.stand_in.job_market",
+   "label": "Temporary stand-in for how people find and lose jobs",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Temporary stand-in for how people find and lose jobs",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "assumption.stand_in.job_market",
+    "url": null
+   }
+  },
+  {
+   "id": "balances.firms",
+   "label": "Companies' money since the start",
+   "unit": "dollars",
+   "kind": "computed",
+   "formula_words": "Balance last quarter plus profits, minus dividends and investment",
+   "formula_tex": null,
+   "inputs": [
+    "balances.firms@previous",
+    "profits.industry.*",
+    "dividends.total",
+    "investment.total"
+   ],
+   "start": [
+    "assumption.opening_balances"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "balances.government_debt",
+   "label": "Government debt since the start",
+   "unit": "dollars",
+   "kind": "computed",
+   "formula_words": "Debt last quarter plus government purchases, minus taxes",
+   "formula_tex": null,
+   "inputs": [
+    "balances.government_debt@previous",
+    "government.purchases.total",
+    "taxes.total"
+   ],
+   "start": [
+    "assumption.opening_balances"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "balances.households_savings",
+   "label": "Household savings",
+   "unit": "dollars",
+   "kind": "computed",
+   "formula_words": "Savings last quarter plus income after tax, minus spending",
+   "formula_tex": null,
+   "inputs": [
+    "balances.households_savings@previous",
+    "income.disposable.total",
+    "spending.total"
+   ],
+   "start": [
+    "data.households.hh_liquid_savings"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "balances.rest_of_world",
+   "label": "Other countries' money since the start",
+   "unit": "dollars",
+   "kind": "computed",
+   "formula_words": "Balance last quarter plus US imports, minus US exports",
+   "formula_tex": null,
+   "inputs": [
+    "balances.rest_of_world@previous",
+    "trade.imports.total",
+    "trade.exports.total"
+   ],
+   "start": [
+    "assumption.opening_balances"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "data.bridge.pce_to_industry",
+   "label": "Which industries each kind of spending goes to",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Which industries each kind of spending goes to",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "bridge.pce_to_industry",
+    "url": null
+   }
+  },
+  {
+   "id": "data.economy.a",
+   "label": "What each industry buys from every other",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "What each industry buys from every other",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "economy.A",
+    "url": null
+   }
+  },
+  {
+   "id": "data.economy.a_dom",
+   "label": "What each industry buys from others at home",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "What each industry buys from others at home",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "economy.A_dom",
+    "url": null
+   }
+  },
+  {
+   "id": "data.economy.final_demand",
+   "label": "Who bought each industry's output in the base year",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Who bought each industry's output in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "economy.final_demand",
+    "url": null
+   }
+  },
+  {
+   "id": "data.economy.import_share",
+   "label": "Imported share of each product in the base year",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Imported share of each product in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "economy.import_share",
+    "url": null
+   }
+  },
+  {
+   "id": "data.economy.payout",
+   "label": "Share of profit each industry pays out",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of profit each industry pays out",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "economy.payout",
+    "url": null
+   }
+  },
+  {
+   "id": "data.economy.va",
+   "label": "Wages, profits and taxes in each industry in the base year",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Wages, profits and taxes in each industry in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "economy.va",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_budget_shares",
+   "label": "How each household divides its spending",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "How each household divides its spending",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_budget_shares",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_committed_other",
+   "label": "Each household's other fixed costs",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Each household's other fixed costs",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_committed_other",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_flexible_budget",
+   "label": "Each household's flexible spending",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Each household's flexible spending",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_flexible_budget",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_housing_cost",
+   "label": "Each household's housing cost",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Each household's housing cost",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_housing_cost",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_liquid_savings",
+   "label": "Each household's savings in the base year",
+   "unit": "dollars",
+   "kind": "data",
+   "formula_words": "Each household's savings in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_liquid_savings",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.p_status",
+   "label": "Who is working, looking or neither in the base year",
+   "unit": "code",
+   "kind": "data",
+   "formula_words": "Who is working, looking or neither in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.p_status",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.p_wage",
+   "label": "Each worker's pay in the base year",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Each worker's pay in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.p_wage",
+    "url": null
+   }
+  },
+  {
+   "id": "data.labour.emp",
+   "label": "Jobs by industry and occupation in the base year",
+   "unit": "count",
+   "kind": "data",
+   "formula_words": "Jobs by industry and occupation in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "labour.emp",
+    "url": null
+   }
+  },
+  {
+   "id": "demand.consumption.industry.{industry}",
+   "label": "How much households buy from {industry}",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Spending on each category divided by its price, shared among industries",
+   "formula_tex": "c_i = \\sum_k b_{ki} S_k / p_k",
+   "inputs": [
+    "spending.category.*",
+    "prices.category.*",
+    "data.bridge.pce_to_industry"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "demand.home.industry.{industry}",
+   "label": "Final demand for {industry} products made at home",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What households, government and investors buy, less imports, plus exports",
+   "formula_tex": "f_i = (1 - m_i)(c_i + g_i + v_i) + e_i",
+   "inputs": [
+    "demand.consumption.industry.{industry}",
+    "data.economy.final_demand",
+    "imports.share.industry.{industry}",
+    "assumption.stand_in.companies"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "dividends.total",
+   "label": "Total dividends",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Each industry's profit last quarter times the share it pays out, added up",
+   "formula_tex": null,
+   "inputs": [
+    "profits.industry.*@previous",
+    "data.economy.payout"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "employment.industry.{industry}",
+   "label": "Jobs in {industry}",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "People working in the industry last quarter, plus hires, minus people who left",
+   "formula_tex": null,
+   "inputs": [
+    "employment.industry.{industry}@previous",
+    "assumption.stand_in.job_market"
+   ],
+   "start": [
+    "data.labour.emp"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "employment.total",
+   "label": "Total jobs",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "Jobs in every industry, plus people doing gig or part-time work between jobs",
+   "formula_tex": null,
+   "inputs": [
+    "employment.industry.*",
+    "assumption.stand_in.job_market"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "government.purchases.total",
+   "label": "Government purchases",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What government bought in the base year, at this quarter's prices",
+   "formula_tex": null,
+   "inputs": [
+    "data.economy.final_demand",
+    "prices.industry.*",
+    "imports.share.industry.*",
+    "assumption.foreign_prices"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "imports.share.industry.{industry}",
+   "label": "Imported share of {industry} products",
+   "unit": "fraction",
+   "kind": "computed",
+   "formula_words": "The base-year share, higher when home prices rise against foreign ones",
+   "formula_tex": "m_i = \\min(m^0_i (p_i / p^{imp}_i)^{\\varepsilon}, 1)",
+   "inputs": [
+    "data.economy.import_share",
+    "prices.industry.{industry}",
+    "assumption.foreign_prices",
+    "parameter.imports.price_response"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "income.disposable.total",
+   "label": "Household income after tax",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Wages plus dividends minus taxes",
+   "formula_tex": null,
+   "inputs": [
+    "wages.total",
+    "dividends.total",
+    "taxes.total"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "investment.total",
+   "label": "Business investment",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Base-year investment plus any extra, at this quarter's prices",
+   "formula_tex": null,
+   "inputs": [
+    "data.economy.final_demand",
+    "prices.industry.*",
+    "imports.share.industry.*",
+    "assumption.foreign_prices",
+    "assumption.stand_in.companies"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "output.industry.{industry}",
+   "label": "Output of {industry}",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Enough to meet final demand and everything other industries need to make theirs",
+   "formula_tex": "X = (I - A_{dom})^{-1} f",
+   "inputs": [
+    "demand.home.industry.*",
+    "data.economy.a_dom"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "parameter.imports.price_response",
+   "label": "How imports respond to US prices",
+   "unit": null,
+   "kind": "reasoning",
+   "formula_words": "How imports respond to US prices",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "reasoning",
+    "ref": "docs/reasoning/import_response.md",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.prices.adjustment_speed",
+   "label": "Share of the gap to the new price closed each quarter",
+   "unit": null,
+   "kind": "assumption",
+   "formula_words": "Share of the gap to the new price closed each quarter",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "assumption",
+    "ref": "Not measured yet: to be calibrated to weekly gasoline prices and consumer price series",
+    "url": null
+   }
+  },
+  {
+   "id": "parameter.tax.corporate_rate",
+   "label": "Federal corporate tax rate today",
+   "unit": null,
+   "kind": "data",
+   "formula_words": "Federal corporate tax rate today",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "Internal Revenue Code, 26 U.S.C. section 11(b)",
+    "url": null
+   }
+  },
+  {
+   "id": "prices.category.{category}",
+   "label": "Price of {category}",
+   "unit": "index, base year = 1",
+   "kind": "computed",
+   "formula_words": "The average price of the home and foreign products it is made up of",
+   "formula_tex": "p_k = \\sum_i b_{ki} [(1 - m_i) p_i + m_i p^{imp}_i]",
+   "inputs": [
+    "data.bridge.pce_to_industry",
+    "prices.industry.*",
+    "imports.share.industry.*",
+    "assumption.foreign_prices"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "prices.industry.{industry}",
+   "label": "Price of {industry} output",
+   "unit": "index, base year = 1",
+   "kind": "computed",
+   "formula_words": "Last quarter's price, moved part of the way to where it is heading",
+   "formula_tex": "p_t = p_{t-1} + \\lambda (p^*_t - p_{t-1})",
+   "inputs": [
+    "prices.industry.{industry}@previous",
+    "prices.target_change.industry.{industry}",
+    "parameter.prices.adjustment_speed"
+   ],
+   "start": [
+    "assumption.base_year_prices"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "prices.target_change.industry.{industry}",
+   "label": "Change in where {industry} prices are heading",
+   "unit": "index, base year = 1",
+   "kind": "computed",
+   "formula_words": "The industry's own cost change, plus the cost changes of all its suppliers",
+   "formula_tex": "\\Delta p^* = (I - A_{dom}^\\top)^{-1} \\Delta v",
+   "inputs": [
+    "data.economy.a_dom",
+    "assumption.stand_in.companies"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "profits.industry.{industry}",
+   "label": "Profits in {industry}",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Sales, minus what the industry buys from others, minus wages; before tax",
+   "formula_tex": "\\Pi_i = p_i X_i - \\sum_j p_j a_{ji} X_i - W_i",
+   "inputs": [
+    "output.industry.{industry}",
+    "prices.industry.*",
+    "wages.industry.{industry}",
+    "data.economy.a",
+    "data.economy.a_dom",
+    "assumption.foreign_prices"
+   ],
+   "start": [
+    "data.economy.va"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "spending.category.{category}",
+   "label": "Household spending on {category}",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Temporary rule: the same as last quarter",
+   "formula_tex": null,
+   "inputs": [
+    "spending.category.{category}@previous",
+    "assumption.stand_in.households"
+   ],
+   "start": [
+    "data.households.hh_housing_cost",
+    "data.households.hh_committed_other",
+    "data.households.hh_flexible_budget",
+    "data.households.hh_budget_shares"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "spending.total",
+   "label": "Total household spending",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Spending on every category, added up",
+   "formula_tex": null,
+   "inputs": [
+    "spending.category.*"
+   ],
+   "start": [
+    "data.households.hh_housing_cost",
+    "data.households.hh_committed_other",
+    "data.households.hh_flexible_budget"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "taxes.total",
+   "label": "Total taxes",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Temporary rule: income minus what households spent last quarter",
+   "formula_tex": null,
+   "inputs": [
+    "wages.total",
+    "dividends.total",
+    "spending.total@previous",
+    "assumption.stand_in.households"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "trade.exports.total",
+   "label": "Total exports",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Base-year exports at this quarter's prices",
+   "formula_tex": null,
+   "inputs": [
+    "data.economy.final_demand",
+    "prices.industry.*"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "trade.imports.total",
+   "label": "Total imports",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Imported inputs, plus the imported share of everything bought at home",
+   "formula_tex": null,
+   "inputs": [
+    "output.industry.*",
+    "demand.consumption.industry.*",
+    "imports.share.industry.*",
+    "data.economy.a",
+    "data.economy.a_dom",
+    "data.economy.final_demand",
+    "assumption.foreign_prices",
+    "assumption.stand_in.companies"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "unemployment.rate",
+   "label": "Unemployment rate",
+   "unit": "fraction",
+   "kind": "computed",
+   "formula_words": "People looking for work divided by everyone working or looking",
+   "formula_tex": "u = \\frac{U}{U + E}",
+   "inputs": [
+    "unemployment.total",
+    "employment.total"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "unemployment.total",
+   "label": "People out of work and looking",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "People looking last quarter, plus those who lost jobs, minus those who found one",
+   "formula_tex": null,
+   "inputs": [
+    "unemployment.total@previous",
+    "assumption.stand_in.job_market"
+   ],
+   "start": [
+    "data.households.p_status"
+   ],
+   "leaf": null
+  },
+  {
+   "id": "wages.industry.{industry}",
+   "label": "Wages paid in {industry}",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Each worker's pay, added up over everyone working there at the start of the quarter",
+   "formula_tex": null,
+   "inputs": [
+    "employment.industry.{industry}@previous",
+    "data.households.p_wage"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "wages.total",
+   "label": "Total wages",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Wages paid in every industry, added up",
+   "formula_tex": null,
+   "inputs": [
+    "wages.industry.*"
+   ],
+   "start": [],
+   "leaf": null
+  }
+ ]
+}

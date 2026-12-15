@@ -40,6 +40,16 @@ BENEFIT_SCALE_LIMITS = (0.5, 2.0)
 HIGHEST_CORPORATE_TAX_RATE = 0.41
 MAX_SCENARIO_BYTES = 100_000  # stops a tiny link from unpacking into something enormous
 
+# --- how numbers are written in explanations ---
+
+MAX_NARRATION_WORDS = 120
+CENTRAL_FIGURES = 3  # significant figures for a single value
+RANGE_FIGURES = 2  # and for the ends of a range
+PERCENT = 100
+LARGE_NUMBERS = ((1e12, "trillion"), (1e9, "billion"), (1e6, "million"))
+TOP_CAUSES = 3
+TOP_ASSUMPTIONS = 2
+
 ENGINE_VERSION = "0.1.0"
 
 NO_INDEX = -1

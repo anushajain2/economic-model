@@ -1,5 +1,6 @@
 """The quarterly loop: run the baseline and the scenario, and take the difference."""
 
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 import numpy as np
@@ -12,9 +13,9 @@ from ripple_engine.conventions import (
     FloatArray,
     RandomStream,
     Sector,
-    Status,
-    weighted_total,
 )
+from ripple_engine.measures import MEASURES, Population, employment, wage_bill
+from ripple_engine.nodes import COMPUTED
 from ripple_engine.params import Params
 from ripple_engine.population import population_check, start_counts
 from ripple_engine.scenario import (
@@ -33,7 +34,10 @@ from ripple_engine.state import (
     government_state,
     initial_state,
 )
-from ripple_engine.types import PersonState, RunResult, Series, Snapshot, Versions
+from ripple_engine.trace import Recorder, close_quarter, collect, record, template_of
+from ripple_engine.types import RunResult, Series, Snapshot, Versions
+
+_TEMPLATES = {template.family: template for template in COMPUTED}
 
 
 @dataclass(frozen=True)
@@ -80,16 +84,31 @@ def run(snapshot: Snapshot, scenario: Scenario, params: Params, seed: int) -> Ru
 
 
 def simulate(snapshot: Snapshot, scenario: Scenario, params: Params, seed: int) -> Series:
-    """One run. Money and people are checked every quarter; a gap stops the run."""
+    """One run: every described number, by quarter."""
+    recorder = Recorder()
+    for population, outputs in simulate_quarters(snapshot, scenario, params, seed):
+        quarter = population.now.quarter
+        for name, value in (outputs | totals(population)).items():
+            recorder = record(recorder, _TEMPLATES[name], value, quarter)
+        close_quarter(recorder, COMPUTED, quarter)
+    return collect(recorder)
+
+
+def simulate_quarters(
+    snapshot: Snapshot, scenario: Scenario, params: Params, seed: int
+) -> Iterator[tuple[Population, dict[str, FloatArray | float]]]:
+    """Each quarter's population and engine outputs.
+
+    Money and people are checked every quarter; a gap stops the run.
+    """
     base = base_year(snapshot)
     state = initial_state(snapshot, base)
     weights = snapshot.households.hh_weight
     start = start_counts(state.persons, base.person_weight)
-    quarters = []
     for quarter in range(scenario.horizon_quarters):
         previous = state
         streams = quarter_streams(seed, quarter)
-        state, prices = step(previous, quarter, snapshot, base, params, streams)
+        state, outputs = step(previous, quarter, snapshot, base, params, streams)
         accounts.check(
             previous.accounts.stocks,
             state.accounts.stocks,
@@ -99,8 +118,7 @@ def simulate(snapshot: Snapshot, scenario: Scenario, params: Params, seed: int) 
             weights,
         )
         population_check(state.persons, base.person_weight, start, quarter)
-        quarters.append(summarise(state, prices, weights, base.person_weight))
-    return Series({name: np.array([q[name] for q in quarters]) for name in quarters[0]})
+        yield Population(previous, state, weights, base.person_weight), outputs
 
 
 def step(
@@ -110,8 +128,8 @@ def step(
     base: BaseYear,
     params: Params,
     streams: Streams,
-) -> tuple[State, FloatArray]:
-    """One quarter in a fixed order. Returns the new state and consumer prices, [K]."""
+) -> tuple[State, dict[str, FloatArray | float]]:
+    """One quarter in a fixed order. Returns the new state and the traced outputs by id."""
     data, economy = snapshot.households, state.economy
     weights = data.hh_weight
 
@@ -120,8 +138,8 @@ def step(
     response = stubs.company_response(stubs.freed_hours(employed))
 
     # 4: prices.
-    target = 1 + io.price_change(base.inputs.domestic, response.unit_cost_change)
-    prices = io.adjust_prices(economy.prices, target, params["prices.adjustment_speed"])
+    target_change = io.price_change(base.inputs.domestic, response.unit_cost_change)
+    prices = io.adjust_prices(economy.prices, 1 + target_change, params["prices.adjustment_speed"])
     imported = io.import_shares(
         base.import_share, prices, base.import_price, params["imports.price_response"]
     )
@@ -146,7 +164,8 @@ def step(
     )
 
     # 8: output and sales.
-    output = io.solve_output(base.leontief, io.domestic_final_demand(demand, imported))
+    home_demand = io.domestic_final_demand(demand, imported)
+    output = io.solve_output(base.leontief, home_demand)
     sales = io.nominal_sales(output, base.inputs, demand, imported, prices, base.import_price)
     ledger = io.post_sales(ledger, sales)
     inputs_bought = sales.intermediate.sum(axis=0) + sales.intermediate_imported.sum(axis=0)
@@ -166,7 +185,16 @@ def step(
         profits=prices * output - inputs_bought - wages_paid,
         retained=economy.profits - dividends,
     )
-    return State(
+    outputs: dict[Callable[..., FloatArray], FloatArray] = {
+        io.price_change: target_change,
+        io.adjust_prices: prices,
+        io.import_shares: imported,
+        io.consumer_prices: consumer_prices,
+        io.household_demand: demand.consumption,
+        io.domestic_final_demand: home_demand,
+        io.solve_output: output,
+    }
+    new_state = State(
         quarter=quarter,
         economy=new_economy,
         labour=state.labour,
@@ -174,23 +202,8 @@ def step(
         persons=persons,
         government=government_state(ledger, stocks.government_debt),
         accounts=AccountsState(stocks, ledger),
-    ), consumer_prices
-
-
-def employment(persons: PersonState, weights: FloatArray, shape: tuple[int, ...]) -> FloatArray:
-    """Weighted workers by industry and occupation, [I, O]. weights: adults per record, [P]."""
-    working = persons.status == Status.EMPLOYED
-    total = np.zeros(shape)
-    cells = (persons.industry[working], persons.occupation[working])
-    np.add.at(total, cells, weights[working])
-    return total
-
-
-def wage_bill(persons: PersonState, weights: FloatArray, n_industries: int) -> FloatArray:
-    """Weighted wages paid by each industry, dollars a quarter, [I]."""
-    working = persons.status == Status.EMPLOYED
-    paid = weights[working] * persons.wage[working]
-    return np.bincount(persons.industry[working], weights=paid, minlength=n_industries)
+    )
+    return new_state, {template_of(function).family: v for function, v in outputs.items()}
 
 
 def _post_incomes(
@@ -213,32 +226,36 @@ def _post_incomes(
     return accounts.post(ledger, "tax_income", households, government, float(taxes.sum()), sides)
 
 
-def summarise(
-    state: State, consumer_prices: FloatArray, weights: FloatArray, person_weight: FloatArray
-) -> dict[str, FloatArray | float]:
-    """This quarter's headline values by trace id. Totals are weighted national amounts."""
-    stocks, ledger = state.accounts.stocks, state.accounts.ledger
-    by_status = np.bincount(state.persons.status, weights=person_weight, minlength=len(Status))
-    working = float(by_status[Status.EMPLOYED] + by_status[Status.GIG_PART_TIME])
-    looking = float(by_status[Status.UNEMPLOYED])
+# Kinds of payment that can go to foreign sellers.
+_IMPORTS = ("intermediate", "consumption", "government_purchases", "investment")
+
+
+def totals(population: Population) -> dict[str, FloatArray | float]:
+    """This quarter's national totals by id, from the households and from the ledger."""
+    state = population.now
+    stocks, postings = state.accounts.stocks, state.accounts.ledger.postings
 
     def paid(kind: str) -> float:
-        return float(sum(posting.paid for posting in ledger.postings if posting.kind == kind))
+        return float(sum(posting.paid for posting in postings if posting.kind == kind))
 
-    return {
-        "employment.total": working,
+    measured = {name: measure(population) for name, measure in MEASURES.items()}
+    looking, working = float(measured["unemployment.total"]), float(measured["employment.total"])
+    return measured | {
         "unemployment.rate": looking / (working + looking),
-        "output.industry": state.economy.output,
-        "prices.industry": state.economy.prices,
-        "prices.category": consumer_prices,
         "profits.industry": state.economy.profits,
-        "wages.total": paid("wages"),
         "dividends.total": paid("dividends"),
         "taxes.total": float(sum(state.government.revenue.values())),
-        "income.disposable.total": weighted_total(weights, state.households.income),
         "spending.total": paid("consumption"),
-        "spending.category": weights @ state.households.spending,
-        "balances.households_savings": stocks.households_savings,
+        "government.purchases.total": paid("government_purchases"),
+        "investment.total": paid("investment"),
+        "trade.exports.total": paid("exports"),
+        "trade.imports.total": float(
+            sum(
+                posting.paid
+                for posting in postings
+                if posting.payee is Sector.REST_OF_WORLD and posting.kind in _IMPORTS
+            )
+        ),
         "balances.firms": stocks.firms_net_financial,
         "balances.government_debt": stocks.government_debt,
         "balances.rest_of_world": stocks.rest_of_world_net,

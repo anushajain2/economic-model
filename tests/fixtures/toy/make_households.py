@@ -87,7 +87,8 @@ def make_households() -> HouseholdArrays:
                 rows += [(state, industry, occupation, weight, kind) for kind in WORKING]
     for i in range(N_HOUSEHOLDS - len(rows)):
         kind = NOT_WORKING[i % len(NOT_WORKING)]
-        rows.append((i % 2, i % 3, i % 2, NOT_WORKING_WEIGHT, kind))
+        state = int(i // len(NOT_WORKING) % 8 >= 5)  # 5 of every 8 live in the first state
+        rows.append((state, i % 3, i % 2, NOT_WORKING_WEIGHT, kind))
 
     household, status, industry_of, occupation_of, wage = [], [], [], [], []
     for h, (_, industry, occupation, _, (_, adults, _)) in enumerate(rows):

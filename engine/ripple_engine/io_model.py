@@ -11,6 +11,7 @@ import numpy as np
 
 from ripple_engine.accounts import Ledger, post
 from ripple_engine.conventions import LOWEST_PLAUSIBLE_PRICE, FloatArray, Sector, Unit
+from ripple_engine.trace import traced
 from ripple_engine.types import ArrayBundle, BoolArray, array
 
 
@@ -66,6 +67,14 @@ def leontief_inverse(A_dom: FloatArray) -> FloatArray:
     return np.linalg.solve(identity - A_dom, identity)
 
 
+@traced(
+    "prices.target_change.industry.{industry}",
+    label="Change in where {industry} prices are heading",
+    unit=Unit.PRICE_INDEX,
+    formula_words="The industry's own cost change, plus the cost changes of all its suppliers",
+    formula_tex=r"\Delta p^* = (I - A_{dom}^\top)^{-1} \Delta v",
+    inputs=("data.economy.a_dom", "assumption.stand_in.companies"),
+)
 def price_change(A_dom: FloatArray, unit_cost_change: FloatArray) -> FloatArray:
     """Delta p* = (I - A_dom^T)^-1 Delta v, change in target prices from base, [I].
 
@@ -77,6 +86,19 @@ def price_change(A_dom: FloatArray, unit_cost_change: FloatArray) -> FloatArray:
     return np.linalg.solve(np.eye(A_dom.shape[0]) - A_dom.T, unit_cost_change)
 
 
+@traced(
+    "prices.industry.{industry}",
+    label="Price of {industry} output",
+    unit=Unit.PRICE_INDEX,
+    formula_words="Last quarter's price, moved part of the way to where it is heading",
+    formula_tex=r"p_t = p_{t-1} + \lambda (p^*_t - p_{t-1})",
+    inputs=(
+        "prices.industry.{industry}@previous",
+        "prices.target_change.industry.{industry}",
+        "parameter.prices.adjustment_speed",
+    ),
+    start=("assumption.base_year_prices",),
+)
 def adjust_prices(previous: FloatArray, target: FloatArray, speed: float) -> FloatArray:
     """p = p_previous + speed x (p_target - p_previous), price indices, [I].
 
@@ -90,6 +112,19 @@ def adjust_prices(previous: FloatArray, target: FloatArray, speed: float) -> Flo
     return previous + speed * (target - previous)
 
 
+@traced(
+    "imports.share.industry.{industry}",
+    label="Imported share of {industry} products",
+    unit=Unit.FRACTION,
+    formula_words="The base-year share, higher when home prices rise against foreign ones",
+    formula_tex=r"m_i = \min(m^0_i (p_i / p^{imp}_i)^{\varepsilon}, 1)",
+    inputs=(
+        "data.economy.import_share",
+        "prices.industry.{industry}",
+        "assumption.foreign_prices",
+        "parameter.imports.price_response",
+    ),
+)
 def import_shares(
     base_share: FloatArray, p: FloatArray, import_price: FloatArray, response: float
 ) -> FloatArray:
@@ -102,6 +137,19 @@ def import_shares(
     return np.minimum(base_share * (p / import_price) ** response, 1.0)
 
 
+@traced(
+    "prices.category.{category}",
+    label="Price of {category}",
+    unit=Unit.PRICE_INDEX,
+    formula_words="The average price of the home and foreign products it is made up of",
+    formula_tex=r"p_k = \sum_i b_{ki} [(1 - m_i) p_i + m_i p^{imp}_i]",
+    inputs=(
+        "data.bridge.pce_to_industry",
+        "prices.industry.*",
+        "imports.share.industry.*",
+        "assumption.foreign_prices",
+    ),
+)
 def consumer_prices(
     p: FloatArray, pce_to_industry: FloatArray, import_share: FloatArray, import_price: FloatArray
 ) -> FloatArray:
@@ -117,6 +165,14 @@ def consumer_prices(
 # --- demand and output ---
 
 
+@traced(
+    "demand.consumption.industry.{industry}",
+    label="How much households buy from {industry}",
+    unit=Unit.DOLLARS_PER_QUARTER,
+    formula_words="Spending on each category divided by its price, shared among industries",
+    formula_tex=r"c_i = \sum_k b_{ki} S_k / p_k",
+    inputs=("spending.category.*", "prices.category.*", "data.bridge.pce_to_industry"),
+)
 def household_demand(
     spending: FloatArray, p_k: FloatArray, pce_to_industry: FloatArray
 ) -> FloatArray:
@@ -127,6 +183,19 @@ def household_demand(
     return (spending / p_k) @ pce_to_industry
 
 
+@traced(
+    "demand.home.industry.{industry}",
+    label="Final demand for {industry} products made at home",
+    unit=Unit.DOLLARS_PER_QUARTER,
+    formula_words="What households, government and investors buy, less imports, plus exports",
+    formula_tex=r"f_i = (1 - m_i)(c_i + g_i + v_i) + e_i",
+    inputs=(
+        "demand.consumption.industry.{industry}",
+        "data.economy.final_demand",
+        "imports.share.industry.{industry}",
+        "assumption.stand_in.companies",
+    ),
+)
 def domestic_final_demand(demand: RealDemand, import_share: FloatArray) -> FloatArray:
     """f_dom = (1 - m) x (consumption + government + investment) + exports, [I].
 
@@ -136,6 +205,14 @@ def domestic_final_demand(demand: RealDemand, import_share: FloatArray) -> Float
     return (1 - import_share) * at_home + demand.exports
 
 
+@traced(
+    "output.industry.{industry}",
+    label="Output of {industry}",
+    unit=Unit.DOLLARS_PER_QUARTER,
+    formula_words="Enough to meet final demand and everything other industries need to make theirs",
+    formula_tex=r"X = (I - A_{dom})^{-1} f",
+    inputs=("demand.home.industry.*", "data.economy.a_dom"),
+)
 def solve_output(L: FloatArray, f_dom: FloatArray) -> FloatArray:
     """X = L f_dom, output in base-year dollars, [I].
 
