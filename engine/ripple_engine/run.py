@@ -193,6 +193,7 @@ def quarter_values(
             "adoption.industry": setup.ai.by_industry(quarter),
             "freed_hours.industry": hours.sum(axis=1),
             "freed_hours.occupation": hours.sum(axis=0),
+            "freed_jobs.total": float((hours.sum(axis=0) / setup.snapshot.labour.hours).sum()),
             "ai_spending.per_output.industry": plan.ai_per_output,
             "ai_spending.industry": market.ai_spend,
             "prices.ai": outputs.ai_price,
@@ -206,6 +207,7 @@ def quarter_values(
             "raises.industry": plan.raises,
             "investment.ai.industry": plan.investment,
             "profits.industry": economy.profits,
+            "profits.total": float(economy.profits.sum()),
             "dividends.total": paid("dividends"),
             "wage_subsidy.total": paid("wage_subsidy"),
             # government and trade
@@ -223,6 +225,8 @@ def quarter_values(
                     if posting.payee is Sector.REST_OF_WORLD and posting.kind in _IMPORTS
                 )
             ),
+            "government.deficit.total": stocks.government_debt
+            - population.before.accounts.stocks.government_debt,
             "balances.firms": stocks.firms_net_financial,
             "balances.government_debt": stocks.government_debt,
             "balances.rest_of_world": stocks.rest_of_world_net,

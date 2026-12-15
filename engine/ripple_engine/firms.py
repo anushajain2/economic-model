@@ -61,6 +61,7 @@ def company_policy(table: FloatArray, companies: Companies) -> CompanyPolicy:
 
     lean: halfway from each industry's own policy to all layoffs and all profit.
     grow: halfway to keeping everyone and passing every saving on in lower prices.
+    freeze_hiring: its own policy, but people who leave aren't replaced instead of layoffs.
     """
     own = table[:, :, Level.CENTRAL]
     freed, saved = own[:, _FREED], own[:, _SAVED]
@@ -76,6 +77,9 @@ def company_policy(table: FloatArray, companies: Companies) -> CompanyPolicy:
     elif companies.behaviour == "grow":
         freed = _halfway(freed, np.array([0.0, 0.0, 1.0]))
         saved = _halfway(saved, np.array([1.0, 0.0, 0.0]))
+    elif companies.behaviour == "freeze_hiring":
+        layoffs, freezes, redeployed = freed.T
+        freed = np.column_stack([np.zeros_like(layoffs), layoffs + freezes, redeployed])
     return CompanyPolicy(freed, saved, own[:, CompanyChoice.TAX_RESPONSE])
 
 

@@ -1,0 +1,17 @@
+scenario: customer_service_first
+label: Customer service goes AI-first
+start: 2027Q1
+horizon_quarters: 20
+ai:
+  evidence: tested_and_reasoned
+  spread: 1.0 # share of the most that companies could adopt
+  years_to_peak: 5.0
+  ai_cost_scale: 1.0
+  overrides:
+    - { occupation: "43-4051", spread: 1.0, years_to_peak: 2.0 } # customer service representatives
+    - { occupation: "15-1232", spread: 1.0, years_to_peak: 2.0 } # computer user support specialists
+companies:
+  behaviour: reasoned_default
+new_work_per_job_automated: 0.0
+policy: {}
+uncertainty: { runs: 2000, seed: 42 }

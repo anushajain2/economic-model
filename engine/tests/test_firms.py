@@ -26,6 +26,15 @@ def test_presets_move_every_industry_halfway() -> None:
     np.testing.assert_allclose(grow.tax_response, [0.2, 0.0])
 
 
+def test_freezing_hiring_changes_only_layoffs() -> None:
+    own = f.company_policy(TABLE, Companies(behaviour="reasoned_default"))
+    freeze = f.company_policy(TABLE, Companies(behaviour="freeze_hiring"))
+    np.testing.assert_allclose(freeze.freed[:, 0], 0)
+    np.testing.assert_allclose(freeze.freed[:, 1], own.freed[:, 0] + own.freed[:, 1])
+    np.testing.assert_allclose(freeze.freed[:, 2], own.freed[:, 2])
+    np.testing.assert_allclose(freeze.saved, own.saved)
+
+
 def test_custom_shares_replace_every_industry() -> None:
     shares = CompanyShares(
         layoffs=0.2, freezes=0.3, redeployment=0.5, prices=0.4, raises=0.1, investment=0.2

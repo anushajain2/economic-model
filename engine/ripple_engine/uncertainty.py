@@ -1,6 +1,6 @@
 """Honest ranges: run the model many times with every uncertain input drawn from its range."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from statistics import NormalDist
 from typing import Any, Literal
@@ -331,15 +331,19 @@ def ensemble(
     plan: Plan,
     runs: Sequence[int] | None = None,
     keep: Sequence[str] = HEADLINES,
+    also: Callable[[RunResult], Mapping[str, FloatArray]] | None = None,
 ) -> Ensemble:
     """Carry out some or all of the planned runs. Baseline and scenario share a run's inputs and
-    random numbers. Parts done elsewhere join up with `join`."""
+    random numbers. Parts done elsewhere join up with `join`.
+
+    also: other numbers to keep from each run, stored with the effects.
+    """
     draws, effects, changes = [], [], []
     for number in range(len(plan.seeds)) if runs is None else runs:
         drawn, params, drivers = draw_inputs(snapshot, registry, scenario, plan, number)
         result = run(drawn, scenario, params, plan.seeds[number])
         draws.append(drivers)
-        effects.append(effects_of(result, keep))
+        effects.append(effects_of(result, keep) | (dict(also(result)) if also else {}))
         changes.append(share_of_baseline(result, keep))
     return Ensemble(plan.drivers, np.array(draws), _stack(effects), _stack(changes))
 

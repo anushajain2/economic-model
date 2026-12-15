@@ -93,7 +93,7 @@ class CompanyShares(Record):
 
 
 class Companies(Record):
-    behaviour: Literal["lean", "reasoned_default", "grow", "custom"]
+    behaviour: Literal["lean", "reasoned_default", "grow", "freeze_hiring", "custom"]
     custom: CompanyShares | None = None
 
     @model_validator(mode="after")

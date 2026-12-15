@@ -52,6 +52,9 @@ TOP_ASSUMPTIONS = 2
 
 MIDPOINT = 0.5  # halfway along
 
+FEWEST_SIMILAR = 30  # records, before "households like this one" drops a detail
+MIDDLE_FIFTH = 2  # of the five income groups, counting from 0
+
 # --- uncertainty ---
 
 LIKELY_RANGE = (10.0, 90.0)  # percentiles

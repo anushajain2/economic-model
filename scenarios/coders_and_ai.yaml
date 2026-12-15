@@ -1,0 +1,19 @@
+scenario: coders_and_ai
+label: Coders and AI
+start: 2027Q1
+horizon_quarters: 20
+ai:
+  evidence: tested_and_reasoned
+  spread: 1.0 # share of the most that companies could adopt
+  years_to_peak: 5.0
+  ai_cost_scale: 1.0
+  overrides:
+    - { occupation: "15-1251", spread: 1.0, years_to_peak: 3.0 } # computer programmers
+    - { occupation: "15-1252", spread: 1.0, years_to_peak: 3.0 } # software developers
+    - { occupation: "15-1253", spread: 1.0, years_to_peak: 3.0 } # software quality analysts and testers
+    - { occupation: "15-1254", spread: 1.0, years_to_peak: 3.0 } # web developers
+companies:
+  behaviour: reasoned_default
+new_work_per_job_automated: 0.0
+policy: {}
+uncertainty: { runs: 2000, seed: 42 }

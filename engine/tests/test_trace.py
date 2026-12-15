@@ -549,9 +549,15 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
         + u.now("payments.debt.total")
         - u.now("investment.total")
     ),
+    "profits.total": lambda u: u.now("profits.industry").sum(axis=1),
+    "freed_jobs.total": lambda u: (u.now("freed_hours.occupation") / u.data("labour.hours")).sum(
+        axis=1
+    ),
     "balances.government_debt": lambda u: (
-        u.before("balances.government_debt")
-        + u.now("government.purchases.total")
+        u.before("balances.government_debt") + u.now("government.deficit.total")
+    ),
+    "government.deficit.total": lambda u: (
+        u.now("government.purchases.total")
         + u.now("benefits.total")
         + u.now("payments.total")
         + u.now("wage_subsidy.total")

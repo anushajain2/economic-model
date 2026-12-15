@@ -9,6 +9,10 @@ data/interim/
 data/trials/
 data/behaviour/
 
+# Made from the code and the data
+data/example/
+data/presets/
+
 # Python
 __pycache__/
 *.py[cod]

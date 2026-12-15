@@ -84,13 +84,14 @@ def _flow(name: str) -> Callable[[Population], float]:
     return lambda p: weighted_total(p.weights, getattr(p.flows, name))
 
 
-def _displaced(population: Population) -> FloatArray:
-    """People laid off since the start, by where they are now, [paths]."""
+def displaced_path(population: Population) -> IntArray:
+    """Where each adult is now, as a `DisplacedPath`: it only means something for people who
+    were laid off, [P]."""
     persons, snapshot = population.now.persons, population.snapshot
     home = snapshot.households.hh_state[snapshot.households.p_household]
     working = persons.status == Status.EMPLOYED
     similar = persons.wage >= population.similar_pay * persons.pay_before
-    path = np.select(
+    path: IntArray = np.select(
         [
             persons.status == Status.RETRAINING,
             persons.status == Status.GIG_PART_TIME,
@@ -111,7 +112,12 @@ def _displaced(population: Population) -> FloatArray:
         ],
         DisplacedPath.LOWER_PAY,
     )
-    out = persons.laid_off
+    return path
+
+
+def _displaced(population: Population) -> FloatArray:
+    """People laid off since the start, by where they are now, [paths]."""
+    out, path = population.now.persons.laid_off, displaced_path(population)
     return np.bincount(
         path[out], weights=population.person_weight[out], minlength=len(DisplacedPath)
     )

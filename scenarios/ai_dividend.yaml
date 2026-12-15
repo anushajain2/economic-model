@@ -1,0 +1,16 @@
+scenario: ai_dividend
+label: The AI dividend
+start: 2027Q1
+horizon_quarters: 20
+ai:
+  evidence: tested_and_reasoned
+  spread: 1.0 # share of the most that companies could adopt
+  years_to_peak: 5.0
+  ai_cost_scale: 1.0
+companies:
+  behaviour: reasoned_default
+new_work_per_job_automated: 0.0
+policy:
+  corporate_tax: { mode: relative, change: 0.2 } # a fifth higher
+  revenue_use: { equal_payment_per_adult: 1.0, deficit_reduction: 0.0 }
+uncertainty: { runs: 2000, seed: 42 }

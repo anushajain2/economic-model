@@ -113,6 +113,17 @@ _GAP = (
     "spending.total",
 )
 
+_DEFICIT = (
+    "government.purchases.total",
+    "benefits.total",
+    "payments.total",
+    "wage_subsidy.total",
+    "taxes.total",
+    "taxes.corporate.total",
+    "taxes.ai.total",
+    "taxes.production.total",
+)
+
 FUNCTIONS = (
     occupation_saving,
     io.price_change,
@@ -173,6 +184,15 @@ TOTALS = (
             "exposure.occupation.{occupation}",
             *_WHERE_USED,
         ),
+    ),
+    NodeTemplate(
+        "freed_jobs.total",
+        "Work AI does, in full-time jobs",
+        Unit.COUNT,
+        "Hours of work AI does in each occupation divided by the usual hours of one job there, "
+        "added up",
+        r"\sum_o F_o / \bar{h}_o",
+        inputs=("freed_hours.occupation.*", "data.labour.hours"),
     ),
     NodeTemplate(
         "ai_spending.per_output.industry.{industry}",
@@ -317,6 +337,14 @@ TOTALS = (
             "data.households.p_wage",
             "data.households.hh_weight",
         ),
+    ),
+    NodeTemplate(
+        "profits.total",
+        "Total profits",
+        _MONEY,
+        "Profits in every industry, added up; before corporate tax",
+        r"\Pi = \sum_i \Pi_i",
+        inputs=("profits.industry.*",),
     ),
     NodeTemplate(
         "dividends.total",
@@ -876,22 +904,18 @@ TOTALS = (
         start=(_OPENING,),
     ),
     NodeTemplate(
+        "government.deficit.total",
+        "Government deficit",
+        _MONEY,
+        "Purchases, benefits, policy payments and wage subsidies, minus all taxes",
+        inputs=_DEFICIT,
+    ),
+    NodeTemplate(
         "balances.government_debt",
         "Government debt since the start",
         Unit.DOLLARS,
-        "Debt last quarter plus purchases, benefits, policy payments and wage subsidies, minus "
-        "all taxes",
-        inputs=(
-            "balances.government_debt@previous",
-            "government.purchases.total",
-            "benefits.total",
-            "payments.total",
-            "wage_subsidy.total",
-            "taxes.total",
-            "taxes.corporate.total",
-            "taxes.ai.total",
-            "taxes.production.total",
-        ),
+        "Debt last quarter plus this quarter's deficit",
+        inputs=("balances.government_debt@previous", "government.deficit.total"),
         start=(_OPENING,),
     ),
     NodeTemplate(

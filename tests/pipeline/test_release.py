@@ -112,6 +112,9 @@ def test_made_up_measurements_are_marked(base: BaseYearData) -> None:
     marked = {name.split(".")[0] for name, entry in whole.meta.arrays.items() if entry.placeholder}
     assert marked == {"exposure", "policies"}
     assert [item.label for item in whole.meta.states] == ["California", "Ohio"]
+    for name in ("limit_discount", "kappa"):
+        ends = [whole.meta.arrays[f"exposure.{name}{end}"].source_ids for end in ("_low", "_high")]
+        assert ends == [whole.meta.arrays[f"exposure.{name}"].source_ids] * 2
     with pytest.raises(ValueError, match="unknown sources"):
         assemble(base, exposure(base), policies(), VERSIONS, sources()[1:], placeholder=True)
 

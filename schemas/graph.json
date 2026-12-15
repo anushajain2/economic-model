@@ -183,18 +183,11 @@
    "label": "Government debt since the start",
    "unit": "dollars",
    "kind": "computed",
-   "formula_words": "Debt last quarter plus purchases, benefits, policy payments and wage subsidies, minus all taxes",
+   "formula_words": "Debt last quarter plus this quarter's deficit",
    "formula_tex": null,
    "inputs": [
     "balances.government_debt@previous",
-    "government.purchases.total",
-    "benefits.total",
-    "payments.total",
-    "wage_subsidy.total",
-    "taxes.total",
-    "taxes.corporate.total",
-    "taxes.ai.total",
-    "taxes.production.total"
+    "government.deficit.total"
    ],
    "start": [
     "assumption.opening_balances"
@@ -1761,6 +1754,20 @@
    "leaf": null
   },
   {
+   "id": "freed_jobs.total",
+   "label": "Work AI does, in full-time jobs",
+   "unit": "count",
+   "kind": "computed",
+   "formula_words": "Hours of work AI does in each occupation divided by the usual hours of one job there, added up",
+   "formula_tex": "\\sum_o F_o / \\bar{h}_o",
+   "inputs": [
+    "freed_hours.occupation.*",
+    "data.labour.hours"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
    "id": "freeze.industry.{industry}",
    "label": "Jobs {industry} leaves empty because of AI",
    "unit": "count",
@@ -1787,6 +1794,26 @@
     "scenario.companies",
     "data.labour.quit_rate",
     "employment.industry.{industry}@previous"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "government.deficit.total",
+   "label": "Government deficit",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Purchases, benefits, policy payments and wage subsidies, minus all taxes",
+   "formula_tex": null,
+   "inputs": [
+    "government.purchases.total",
+    "benefits.total",
+    "payments.total",
+    "wage_subsidy.total",
+    "taxes.total",
+    "taxes.corporate.total",
+    "taxes.ai.total",
+    "taxes.production.total"
    ],
    "start": [],
    "leaf": null
@@ -2578,6 +2605,19 @@
     "data.households.p_wage",
     "data.households.hh_weight"
    ],
+   "leaf": null
+  },
+  {
+   "id": "profits.total",
+   "label": "Total profits",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Profits in every industry, added up; before corporate tax",
+   "formula_tex": "\\Pi = \\sum_i \\Pi_i",
+   "inputs": [
+    "profits.industry.*"
+   ],
+   "start": [],
    "leaf": null
   },
   {

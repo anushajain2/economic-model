@@ -1,0 +1,25 @@
+# The presets, in the order the website shows them. The first one plays on the front page.
+- name: what_ai_can_do
+  question: If companies used today's AI everywhere it works, what would happen?
+  look_at: [ai_work, jobs, income]
+- name: ai_dividend
+  question: What if companies paid a fifth more tax and everyone got an equal share of it?
+  look_at: [income, deficit, profits]
+- name: customer_service_first
+  question: What would happen to call centres?
+  look_at: [jobs, unemployment]
+- name: junior_squeeze
+  question: What if companies stopped replacing people who leave, instead of laying people off?
+  look_at: [unemployment, jobs]
+- name: lean_and_profitable
+  question: What if companies kept the savings?
+  look_at: [profits, jobs]
+- name: cheaper_everything
+  question: Would AI make life cheaper?
+  look_at: [income, jobs]
+- name: ai_tax_for_retraining
+  question: Would taxing AI use to pay for retraining help?
+  look_at: [unemployment, jobs, ai_work]
+- name: coders_and_ai
+  question: What would happen to software jobs?
+  look_at: [jobs, profits]
