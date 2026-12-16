@@ -568,6 +568,38 @@ def test_ai_use_in_the_base_year() -> None:
     assert found.to_numpy().tolist() == [["31", 0.05]]
 
 
+def test_ai_use_as_published(tmp_path: Path) -> None:
+    """A sector needs answers from half the rounds. Everyone's answer has a sheet of its own."""
+    question = "In the last two weeks, did this business use Artificial Intelligence (AI) in ...?"
+    rounds = ["202401", "202321", "202320", "202319"]
+
+    def rows(answers: dict[str, list[str]]) -> pd.DataFrame:
+        return pd.DataFrame(
+            [
+                {"Sector": sector, "Question": question, "Answer": "Yes"}
+                | dict(zip(rounds, shares, strict=True))
+                for sector, shares in answers.items()
+            ]
+        )
+
+    with pd.ExcelWriter(tmp_path / "AI%20Core%20Questions.xlsx") as book:
+        sectors = {
+            "31": ["9%", "2%", "S", "4%"],
+            "55": ["9%", "S", "S", "10%"],
+            "XX": ["9%", "5%", "5%", "5%"],
+        }
+        rows(sectors).to_excel(book, sheet_name="Sector Estimates", index=False)
+        everyone = rows({"": ["9%", "3%", "4%", "5%"]}).drop(columns="Sector")
+        everyone.loc[1, "Question"] = None  # notes follow the table
+        everyone.to_excel(book, sheet_name="National Estimates", index=False)
+        starts = ["01/01/2024", "09/25/2023", "09/11/2023", "08/28/2023"]
+        pd.DataFrame({"Smpdt": rounds, "Ref Start": starts}).to_excel(
+            book, sheet_name="Collection and Reference Dates", index=False
+        )
+    found = parse.parse_source("census_btos", tmp_path)["ai_use"].set_index("sector")["share"]
+    assert found.to_dict() == pytest.approx({"31": 0.03, census_btos.EVERYONE: 0.04})
+
+
 def test_a_survey_that_did_not_ask_about_ai_in_the_base_year() -> None:
     question = "In the last two weeks, did this business use Artificial Intelligence (AI)?"
     answers = pd.DataFrame(

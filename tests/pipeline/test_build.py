@@ -269,3 +269,10 @@ def test_one_problem_source_does_not_stop_the_others(
     assert "tidied   onet_db" in said
     monkeypatch.setattr(steps, "parse_source", lambda source, folder: read("onet_db", folder))
     assert steps.main(["parse"]) == 0
+
+
+def test_ai_use_of_sectors_with_one_code_for_several() -> None:
+    """The survey calls all factories 31, shops 44 and transport 48. Others get everyone's share."""
+    table = pd.DataFrame({"sector": ["31", "44", "48", "all"], "share": [0.1, 0.2, 0.3, 0.04]})
+    codes = ["311FT", "331", "445", "4A0", "484", "493", "22", "GFGD"]
+    assert bd.ai_use(table, codes).tolist() == [0.1, 0.1, 0.2, 0.2, 0.3, 0.3, 0.04, 0.04]

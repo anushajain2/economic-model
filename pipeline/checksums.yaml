@@ -13,8 +13,8 @@ bea_rpp/2026-12:
 census_acs_pums/2023:
   csv_hus.zip: 32c4331bd0fa969c11a056a854a87bcc167a1f95e7bcd51ab2dce596d81d1bb0
   csv_pus.zip: 98b6ecb14b4830d1f2b54c265a5bd997828415c2dab14e17369c40e98b78d9d4
-census_btos/2026-12:
-  Sector.xlsx: b155d43c1fa680333494689ea336e6e53d2528cb89f0a9572d6089269c3e01df
+census_btos/2025-10:
+  AI%20Core%20Questions.xlsx: e058a098af64427b0cf0c1455435023aeb9a84142a55175d322687e61a3da3ce
 census_concentration/2022:
   EC2200SIZECONCEN.zip: 36d2e51cfb82adc9187c6f0a8fdfcd29ce0d3418e6b4d00e085d0c609e24ce30
 census_cps_asec/2024-03:

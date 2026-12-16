@@ -23,6 +23,7 @@ from pipeline.crosswalks.industries import INDUSTRIES, covering, naics_to_bea
 from pipeline.crosswalks.occupations import check_sorted, draw_occupations
 from pipeline.crosswalks.spending import categories, pce_to_industry
 from pipeline.laws import FederalTax, Law, rules_arrays
+from pipeline.parse.census_btos import EVERYONE
 from pipeline.population.package import SIZE, Benefits, Jobs, build_population, check_arrays
 from pipeline.reconcile_report import CrossCheck, report, require
 from pipeline.sources import BASE_YEAR
@@ -267,14 +268,18 @@ def matched_sizes(sizes: pd.DataFrame) -> pd.DataFrame:
     return wide[wide.sum(axis=1) > 0].div(wide.sum(axis=1), axis=0)
 
 
+# The survey names sectors that have several codes by the first one.
+_WHOLE_SECTORS = {"31": "31-33", "44": "44-45", "48": "48-49"}
+
+
 def ai_use(table: pd.DataFrame, industries: Sequence[str]) -> FloatArray:
     """Share of companies already using AI, from the survey's sectors, [I].
 
-    Sectors the survey doesn't cover, such as farming and government, get the average of those
-    it does.
+    Sectors the survey doesn't cover, such as farming and government, get the share of all
+    companies, or if that isn't known the average of the sectors it does cover.
     """
-    by_sector = table.set_index("sector")["share"]
-    everywhere = float(by_sector.mean())
+    by_sector = table.set_index("sector")["share"].rename(index=_WHOLE_SECTORS)
+    everywhere = float(by_sector.get(EVERYONE, by_sector.mean()))
     found = [covering(one, list(by_sector.index)) for one in industries]
     return np.array([float(by_sector[code]) if code else everywhere for code in found])
 

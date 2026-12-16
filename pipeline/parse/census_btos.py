@@ -8,18 +8,26 @@ from pipeline.parse.reading import LayoutError, one_member, pick
 from pipeline.sources import BASE_YEAR
 
 PERCENT = 100
+EVERYONE = "all"  # companies of every sector
+SEVERAL = "XX"  # companies in more than one sector
+FEWEST_ROUNDS = 0.5  # share of the year's rounds with a publishable answer
 QUESTION = r"in the last two weeks.*use.*artificial intelligence"
 
 
 def parse(folder: Path) -> dict[str, pd.DataFrame]:
-    book = pd.ExcelFile(one_member(folder, "Sector.xlsx"))
-    answers = pd.read_excel(book, "Response Estimates", dtype=object)
+    book = pd.ExcelFile(one_member(folder, "AI*Core*Questions.xlsx"))
     dates = pd.read_excel(book, "Collection and Reference Dates", dtype=object)
-    return {"ai_use": share_using_ai(answers, dates)}
+    sectors = share_using_ai(pd.read_excel(book, "Sector Estimates", dtype=object), dates)
+    national = pd.read_excel(book, "National Estimates", dtype=object)
+    everyone = share_using_ai(national.assign(Sector=EVERYONE), dates)
+    return {"ai_use": pd.concat([sectors[sectors["sector"] != SEVERAL], everyone])}
 
 
 def share_using_ai(answers: pd.DataFrame, dates: pd.DataFrame) -> pd.DataFrame:
-    """Average "yes" share over the survey rounds that fall in the base year."""
+    """Average "yes" share over the survey rounds that fall in the base year.
+
+    Sectors whose answers could be published in fewer than half of those rounds are left out.
+    """
     rounds = pick(
         dates, {"round": "Smpdt", "start": ("Ref Start", "Reference Period Start")}, "survey dates"
     )
@@ -37,10 +45,11 @@ def share_using_ai(answers: pd.DataFrame, dates: pd.DataFrame) -> pd.DataFrame:
     shares = answers.loc[yes, columns].apply(
         lambda column: pd.to_numeric(column.astype(str).str.rstrip("%"), errors="coerce")
     )
+    enough = shares.notna().mean(axis=1) >= FEWEST_ROUNDS
     found = pd.DataFrame(
         {
             "sector": names.loc[yes, "sector"].astype(str).str.strip(),
-            "share": shares.mean(axis=1) / PERCENT,
+            "share": shares.mean(axis=1).where(enough) / PERCENT,
         }
     )
     found = found.dropna()
