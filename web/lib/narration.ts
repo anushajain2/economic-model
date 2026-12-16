@@ -7,8 +7,8 @@ import type { GraphNode, View } from "./types";
 import { type RunValues, type Step } from "./trace";
 
 export const MOST_WORDS = 120;
-const TOP_CAUSES = 3;
-const TOP_ASSUMPTIONS = 2;
+export const TOP_CAUSES = 3;
+export const TOP_ASSUMPTIONS = 2;
 // The smallest change that isn't rounding: of the size of the number, and in dollars.
 const ROUNDING = 1e-6;
 const ROUNDING_DOLLARS = 1;
@@ -37,6 +37,13 @@ export interface NarrationRequest {
   inputs: RequestNode[];
   assumptions: string[];
   inputs_are_measured_causes: boolean;
+}
+
+/** The same without words, which is all that leaves the browser. */
+export interface Outline {
+  result: { id: string; direction: "rose" | "fell" };
+  inputs: { id: string; direction: "rose" | "fell" }[];
+  assumptions: string[];
 }
 
 export interface RequestNode {
@@ -125,6 +132,34 @@ export function requestOf(found: Subgraph): NarrationRequest {
     result: describe(found.result),
     inputs: found.inputs.map(describe),
     assumptions: found.assumptions.map((node) => node.label),
+    inputs_are_measured_causes: false,
+  };
+}
+
+export function outlineOf({ result, inputs, assumptions }: Subgraph): Outline {
+  const moved = ({ id, value }: NarrationNode) => ({ id, direction: direction(value) });
+  return { result: moved(result), inputs: inputs.map(moved), assumptions: assumptions.map(({ id }) => id) };
+}
+
+/** The request that an outline stands for: the same as `requestOf` gives for its numbers. */
+export function outlineRequest(
+  { result, inputs, assumptions }: Outline,
+  names: Pick<RunValues, "label" | "graph">,
+): NarrationRequest {
+  const describe = ({ id, direction: way }: Outline["result"], place: number): RequestNode => {
+    const { node } = names.graph.find(id);
+    return {
+      placeholder: `{{n${place + 1}}}`,
+      label: names.label(id),
+      unit: node.unit,
+      formula: node.formula_words,
+      direction: way,
+    };
+  };
+  return {
+    result: describe(result, 0),
+    inputs: inputs.map((one, place) => describe(one, place + 1)),
+    assumptions: assumptions.map((id) => names.label(id)),
     inputs_are_measured_causes: false,
   };
 }

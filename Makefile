@@ -1,5 +1,6 @@
 .PHONY: setup test lint economics format schemas data-download data-parse data-build laws \
-	web-setup web-data web-lint web-test web-e2e web
+	web-setup web-data web-lint web-test web-e2e web \
+	workers-setup workers-lint workers-test workers-evals
 
 setup:
 	uv sync --locked
@@ -65,3 +66,19 @@ web-e2e:
 	cd web && npm run build && npm run e2e
 
 web: web-data web-lint web-test web-e2e
+
+# --- the online services, in `workers/`. Run `make web-data` first ---
+
+workers-setup:
+	cd workers && npm ci
+
+workers-lint:
+	cd workers && npm run data && npm run lint
+
+workers-test:
+	cd workers && npm run data && npm test
+
+# Asks real AI models, which costs money: at most a few dollars. Needs ANTHROPIC_API_KEY.
+workers-evals:
+	@test -n "$$ANTHROPIC_API_KEY" || { echo "Set ANTHROPIC_API_KEY first."; exit 1; }
+	cd workers && npm run data && npm run evals

@@ -1,6 +1,6 @@
 /** The three live features that use a language model. Each has a fallback that needs nothing. */
 
-import { fromTemplate, problemWith, requestOf, type Subgraph } from "./narration";
+import { fromTemplate, outlineOf, problemWith, requestOf, type Subgraph } from "./narration";
 import type { Scenario } from "./types";
 
 const ADDRESS = process.env.NEXT_PUBLIC_API_URL;
@@ -40,7 +40,6 @@ export const matchTitle = async (title: string) =>
 export async function narrate(found: Subgraph): Promise<string> {
   const ready = fromTemplate(found);
   if (found.kind !== "computed" || found.result.value === 0) return ready;
-  const request = requestOf(found);
-  const text = (await ask<{ text: string }>("narrate", { subgraph: request }))?.text;
-  return text !== undefined && problemWith(text, request) === null ? text : ready;
+  const text = (await ask<{ text: string }>("narrate", { subgraph: outlineOf(found) }))?.text;
+  return text !== undefined && problemWith(text, requestOf(found)) === null ? text : ready;
 }

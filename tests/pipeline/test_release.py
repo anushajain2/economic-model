@@ -124,6 +124,7 @@ def test_the_base_year_can_be_kept_between_steps(base: BaseYearData, tmp_path: P
     again = load_base(tmp_path)
     assert again.tasks.tasks == base.tasks.tasks
     assert again.foreign_share == base.foreign_share
+    assert again.job_titles == base.job_titles
     np.testing.assert_array_equal(again.labour.emp, base.labour.emp)
     np.testing.assert_array_equal(again.kappa, base.kappa)
     pd.testing.assert_frame_equal(again.savings_gaps, base.savings_gaps, check_dtype=False)

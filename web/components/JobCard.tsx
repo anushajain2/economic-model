@@ -47,8 +47,11 @@ function Search({ jobs, choose }: { jobs: Job[]; choose: (job: Job) => void }) {
   const [title, setTitle] = useState("");
   const [picked, setPicked] = useState<Job | null>(null);
   const [more, setMore] = useState<Job[]>([]);
-  const fuse = useMemo(() => new Fuse(jobs, { keys: ["label"], threshold: ROUGH, ignoreLocation: true }), [jobs]);
-  const found = [...new Set([...more, ...fuse.search(title.trim(), { limit: MOST_MATCHES }).map(({ item }) => item)])];
+  const fuse = useMemo(() => new Fuse(jobs, { keys: ["label", "titles"], threshold: ROUGH, ignoreLocation: true, includeMatches: true }), [jobs]);
+  const close = fuse.search(title.trim(), { limit: MOST_MATCHES });
+  const found = [...new Set([...more, ...close.map(({ item }) => item)])];
+  // The everyday title that matched, where the official name alone wouldn't explain it.
+  const also = new Map(close.map(({ item, matches }) => [item, matches?.some(({ key }) => key === "label") ? undefined : matches?.[0]?.value]));
   return (
     <section className="card space-y-3">
       <label className="block font-semibold" htmlFor="title">Your job title</label>
@@ -60,7 +63,7 @@ function Search({ jobs, choose }: { jobs: Job[]; choose: (job: Job) => void }) {
             {found.map((job) => (
               <label key={job.code} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 has-checked:bg-accent-soft">
                 <input type="radio" name="occupation" className="accent-[var(--accent)]" checked={picked === job} onChange={() => setPicked(job)} />
-                {job.label}
+                <span>{job.label}{also.get(job) && <span className="block text-sm text-ink-2">Also called {also.get(job)}</span>}</span>
               </label>
             ))}
           </div>

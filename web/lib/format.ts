@@ -1,5 +1,7 @@
 /** The only place where numbers become text. The rules match the engine's. */
 
+import type { Tile } from "./types";
+
 export const CENTRAL_FIGURES = 3;
 export const RANGE_FIGURES = 2;
 
@@ -80,4 +82,18 @@ export function quarterLabel(start: string, quarter: number): string {
   if (!match) return "";
   const total = Number(match[2]) - 1 + quarter;
   return `Q${(total % 4) + 1} ${Number(match[1]) + Math.floor(total / 4)}`;
+}
+
+/** What is counted, for headlines that aren't money or shares. */
+export const COUNTED: Record<string, string> = { ai_work: "jobs' worth", jobs: "jobs" };
+
+/** "+$1.2 million a quarter" and its likely range, as the tiles show them. */
+export function tileRow(tile: Tile): { label: string; value: string; range?: string } {
+  const style = { change: tile.view === "diff" };
+  const end = (value: number) => format(value, tile.unit, { ...style, figures: RANGE_FIGURES });
+  return {
+    label: tile.label,
+    value: `${format(tile.central, tile.unit, style)} ${COUNTED[tile.name] ?? period(tile.unit)}`.trim(),
+    ...(tile.low !== null && tile.high !== null ? { range: `Likely ${end(tile.low)} to ${end(tile.high)}` } : {}),
+  };
 }

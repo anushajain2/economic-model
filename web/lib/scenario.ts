@@ -83,7 +83,7 @@ export function settings(scenario: Scenario): string {
   });
 }
 
-export function presetOf(scenario: Scenario, presets: Preset[]): Preset | null {
+export function presetOf<One extends Pick<Preset, "scenario">>(scenario: Scenario, presets: One[]): One | null {
   const wanted = settings(scenario);
   return presets.find((one) => settings(one.scenario) === wanted) ?? null;
 }

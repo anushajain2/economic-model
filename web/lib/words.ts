@@ -1,5 +1,6 @@
 /** Plain names for settings and codes. */
 
+import type { Parsed } from "./api";
 import type { Behaviour, RegistryEntry, RevenueUse, Scenario, TaskStatus } from "./types";
 import { formatNumber } from "./format";
 
@@ -62,5 +63,42 @@ export function describe(scenario: Scenario, names: (kind: string, code: string)
   }
   if (benefit !== 1) lines.push(`Unemployment benefits: ${percent(benefit)} of today's amounts`);
   if (weeks !== 1) lines.push(`Unemployment benefits last ${percent(weeks)} as long as today`);
+  return lines;
+}
+
+type Names = (kind: string, code: string) => string;
+
+/** Every setting that a patch would change, in plain words. */
+export function changesIn({ ai, companies, policy, new_work_per_job_automated: newWork }: Parsed["patch"], names: Names): string[] {
+  const lines: string[] = [];
+  const add = (line: string, given = true) => {
+    if (given) lines.push(line);
+  };
+  if (ai?.spread !== undefined) add(`AI spreads to ${percent(ai.spread)} of where companies could use it`);
+  if (ai?.years_to_peak !== undefined) add(`AI takes ${formatNumber(ai.years_to_peak)} years to spread`);
+  for (const one of ai?.overrides ?? []) {
+    const name = one.occupation ? names("occupation", one.occupation) : names("industry", one.industry ?? "");
+    add(`${name}: ${percent(one.spread)}, over ${formatNumber(one.years_to_peak)} years`);
+  }
+  if (ai?.evidence) add(ai.evidence === "tested_only" ? "Only abilities that were tested count" : "Abilities that weren't tested count too");
+  if (ai?.ai_cost_scale !== undefined) add(`AI costs ${percent(ai.ai_cost_scale)} of what it does today`);
+  const behaviour = BEHAVIOURS.find(({ value }) => value === companies?.behaviour);
+  if (behaviour) add(`Companies: ${behaviour.label.toLowerCase()}. ${behaviour.about}`);
+  if (newWork !== undefined) add(`New jobs for each job AI ends: ${formatNumber(newWork)}`);
+  if (policy?.corporate_tax) {
+    const { mode, change } = policy.corporate_tax;
+    add(`Corporate tax: ${percent(change)} ${mode === "relative" ? "higher than today" : "added to the rate"}`);
+  }
+  if (policy?.ai_usage_tax !== undefined) add(`Tax on AI use: ${percent(policy.ai_usage_tax)}`);
+  if (policy?.revenue_use) {
+    const uses = policy.revenue_use;
+    const parts = USES.filter(({ value }) => uses[value] > 0).map(({ value, label }) => `${label.toLowerCase()} (${percent(uses[value])})`);
+    add(`The money goes to ${parts.join(", ")}`);
+  }
+  if (policy?.unemployment_benefits) {
+    const { formula_scale: amount, max_weeks_scale: weeks } = policy.unemployment_benefits;
+    add(`Unemployment benefits: ${percent(amount)} of today's amounts`, amount !== 1 || weeks === 1);
+    add(`Unemployment benefits last ${percent(weeks)} as long as today`, weeks !== 1);
+  }
   return lines;
 }

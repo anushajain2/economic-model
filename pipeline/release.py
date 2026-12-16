@@ -205,6 +205,7 @@ def save_base(base: BaseYearData, folder: Path) -> None:
     )
     names: dict[str, Any] = {name: getattr(base, name) for name in _NAMES}
     names |= {"foreign_share": base.foreign_share, "without_tasks": work.without_tasks}
+    names["job_titles"] = base.job_titles
     (folder / "names.json").write_text(json.dumps(names, indent=1) + "\n")
 
 
@@ -235,6 +236,7 @@ def load_base(folder: Path) -> BaseYearData:
         return BaseYearData(
             **labels,
             **parts,
+            job_titles=names["job_titles"],
             tasks=table,
             kappa=rest["kappa"],
             adoption_today=rest["adoption_today"],

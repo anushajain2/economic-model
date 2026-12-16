@@ -1,0 +1,27 @@
+{
+  "name": "ripple-workers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/data.mjs",
+    "build": "WRANGLER_HIDE_BANNER=true wrangler deploy --dry-run --config llm-proxy/wrangler.jsonc --outdir ../build/llm-proxy && WRANGLER_HIDE_BANNER=true wrangler deploy --dry-run --config og-image/wrangler.jsonc --outdir ../build/og-image",
+    "lint": "tsc --noEmit",
+    "test": "npm run build && vitest run tests",
+    "evals": "vitest run evals"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.21.0",
+    "@expo-google-fonts/inter": "0.4.3",
+    "@resvg/resvg-wasm": "2.6.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261208.1",
+    "@types/node": "24.19.5",
+    "miniflare": "5.20261208.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1",
+    "yaml": "2.9.1"
+  }
+}

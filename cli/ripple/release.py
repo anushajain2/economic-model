@@ -20,6 +20,7 @@ from trials.package import ReleaseError, check_anchors, read_anchors
 REGISTRY = ROOT / "params" / "registry.yaml"
 SNAPSHOT = ROOT / "data" / "snapshot"
 REGISTRY_COPY = "registry.json"
+TITLES = "titles.json"  # everyday job titles, for the search on the website
 
 
 @dataclass(frozen=True)
@@ -105,14 +106,16 @@ def build(parts: Parts, versions: SnapshotVersions, out: Path) -> None:
     if found := problems(parts):
         raise ReleaseError("not ready for release:\n" + "\n".join(f"- {one}" for one in found))
     manifest = Manifest.model_validate_json(parts.manifest.read_text())
+    base = load_base(parts.base)
     snapshot = assemble(
-        load_base(parts.base),
+        base,
         unpack(ExposureArrays, parts.exposure.read_bytes()),
         unpack(PolicyArrays, parts.policies.read_bytes()),
         versions,
         source_records(manifest, versions.trials, versions.behaviour),
     )
     save_snapshot(snapshot, out)
+    (out / TITLES).write_text(json.dumps(base.job_titles) + "\n")
     (out / REGISTRY_COPY).write_text(load_registry(parts.registry).model_dump_json(indent=1) + "\n")
 
 

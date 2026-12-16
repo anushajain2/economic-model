@@ -1,11 +1,8 @@
 "use client";
 
 import { Num } from "./Num";
-import { quarterLabel } from "@/lib/format";
+import { COUNTED, quarterLabel } from "@/lib/format";
 import type { Result } from "@/lib/types";
-
-/** What is counted, for results that aren't money or shares. */
-const COUNTED: Record<string, string> = { ai_work: "jobs' worth", jobs: "jobs" };
 
 /** Six results. The range is part of the headline, never a footnote. */
 export function HeadlineTiles({ result, busy = false }: { result: Result; busy?: boolean }) {

@@ -55,6 +55,7 @@ def parse(folder: Path) -> dict[str, pd.DataFrame]:
         "Related Occupations.txt",
         {"before": _JOB, "after": "Related O*NET-SOC Code", "tier": "Relatedness Tier"},
     )
+    titles = table("Alternate Titles.txt", {"onet_occupation": _JOB, "title": "Alternate Title"})
     related = related[related["tier"].str.startswith("Primary")]
     context = context[(context["scale"] == "CX") & context["element"].isin(CONTEXT)]
     return {
@@ -62,6 +63,7 @@ def parse(folder: Path) -> dict[str, pd.DataFrame]:
         "task_ratings": summarise_ratings(ratings),
         "task_activities": activities.drop_duplicates(["task", "activity"]),
         "work_context": context[["onet_occupation", "element", "value"]],
+        "job_titles": titles[["onet_occupation", "title"]].drop_duplicates(),
         "related_occupations": related[["before", "after"]].drop_duplicates(),
     }
 

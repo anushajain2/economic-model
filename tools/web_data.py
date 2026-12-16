@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from ripple.release import TITLES
 from ripple.scenarios import PRESETS, read_presets, read_scenario
 from ripple_engine.conventions import (
     AI_COST_SCALE_LIMITS,
@@ -25,6 +26,7 @@ from ripple_engine.conventions import (
     FEWEST_SIMILAR,
     FIXED_KEYS,
     HIGHEST_CORPORATE_TAX_RATE,
+    MAX_HORIZON_QUARTERS,
     YEARS_TO_PEAK_LIMITS,
     ActivityStatus,
     Level,
@@ -106,6 +108,7 @@ def site(snapshot: Snapshot, registry: Registry, placeholder: bool, out: Path) -
             "aiCostScale": AI_COST_SCALE_LIMITS,
             "benefitScale": BENEFIT_SCALE_LIMITS,
             "highestCorporateTax": HIGHEST_CORPORATE_TAX_RATE,
+            "horizonQuarters": MAX_HORIZON_QUARTERS,
         },
         "runs": BROWSER_RUNS,
         "households": BROWSER_HOUSEHOLDS,
@@ -113,7 +116,7 @@ def site(snapshot: Snapshot, registry: Registry, placeholder: bool, out: Path) -
     }
 
 
-def jobs(snapshot: Snapshot) -> list[dict[str, Any]]:
+def jobs(snapshot: Snapshot, titles: dict[str, list[str]]) -> list[dict[str, Any]]:
     """For each occupation: what AI could save, on which tasks, and where people move to."""
     meta, work, labour = snapshot.meta, snapshot.exposure, snapshot.labour
     weight, discount = work.task_weight, work.limit_discount
@@ -160,6 +163,7 @@ def jobs(snapshot: Snapshot) -> list[dict[str, Any]]:
                 "pay": float(pay[place]),
                 "helped": helped,
                 "untouched": untouched,
+                "titles": titles.get(one.code, []),
                 "moves": [
                     {
                         "to": meta.occupations[int(moves.cols[move])].code,
@@ -248,7 +252,9 @@ def write(data: Path, presets: Path, out: Path = OUT) -> None:
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(presets, out / "presets", ignore=shutil.ignore_patterns("index.json"))
     (out / "snapshot").mkdir()
-    for path in sorted(data.iterdir()):
+    # Only the job search needs the everyday titles.
+    titles = data / TITLES
+    for path in sorted(one for one in data.iterdir() if one != titles):
         shutil.copy(path, out / "snapshot" / path.name)
     (out / "engine").mkdir()
     # Made-up parameters count too: nothing that rests on them is real.
@@ -259,7 +265,7 @@ def write(data: Path, presets: Path, out: Path = OUT) -> None:
             "wheel": wheel(out / "engine"),
             "snapshot": sorted(one.name for one in (out / "snapshot").iterdir()),
         },
-        "jobs": jobs(snapshot),
+        "jobs": jobs(snapshot, json.loads(titles.read_text()) if titles.is_file() else {}),
         "trials": trials(snapshot, Archive(ROOT / "data" / "trials")),
         "checks": checks(),
         "reasoning": reasoning(),

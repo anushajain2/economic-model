@@ -40,5 +40,8 @@ jobs:
       - run: make web-data
       - run: make web-lint
       - run: make web-test
+      - run: make workers-setup
+      - run: make workers-lint
+      - run: make workers-test
       - run: cd web && npx playwright install --with-deps chromium
       - run: make web-e2e

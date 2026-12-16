@@ -40,6 +40,7 @@ class BaseYearData:
     industries: tuple[str, ...]
     occupations: tuple[str, ...]
     occupation_titles: tuple[str, ...]
+    job_titles: dict[str, list[str]]  # everyday titles by occupation, for people to search
     occupation_groups: tuple[str, ...]
     states: tuple[str, ...]
     economy: EconomyArrays
@@ -166,6 +167,7 @@ def build_base(
         industries=tuple(industries),
         occupations=occupations,
         occupation_titles=tuple(str(titles.get(code, code)) for code in occupations),
+        job_titles=tk.job_titles(tables["job_titles"], occupations),
         occupation_groups=groups,
         states=tuple(states),
         economy=eco.economy_arrays(economy, corporate, payout),

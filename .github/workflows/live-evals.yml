@@ -1,0 +1,36 @@
+# Checks the prompts of the website's live features on the real models. Each run costs money, so
+# it needs the secret ANTHROPIC_API_KEY, and the variable LIVE_EVALS set to "on" to run by itself.
+name: Live evaluations
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["prompts/live_*.md", "config/llm.yaml", "workers/llm-proxy/**", "workers/evals/**"]
+
+permissions:
+  contents: read
+
+concurrency: live-evals
+
+jobs:
+  evals:
+    if: github.event_name == 'workflow_dispatch' || vars.LIVE_EVALS == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: make setup
+      - run: make workers-setup
+      - run: uv run --locked ripple example --copies 20
+      - run: uv run --locked ripple presets build --runs 24 --data data/example
+      - run: make web-data
+      - run: make workers-evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

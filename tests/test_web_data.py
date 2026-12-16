@@ -22,12 +22,14 @@ from tools.example import save_example
 from tools.web_parity import differences
 
 NAME = "what_ai_can_do"
+CLERK = "Clerks"
 
 
 @pytest.fixture(scope="module")
 def data(tmp_path_factory: pytest.TempPathFactory) -> Path:
     folder = tmp_path_factory.mktemp("example")
     save_example(folder, copies=2)
+    (folder / "titles.json").write_text(json.dumps({CLERK: ["Filing clerk"]}))
     return folder
 
 
@@ -106,6 +108,8 @@ def test_every_argument_a_parameter_rests_on_is_there(site: Path) -> None:
 def test_jobs_add_up(site: Path, snapshot: Snapshot) -> None:
     jobs = read(site, "jobs")
     assert [one["code"] for one in jobs] == [one.code for one in snapshot.meta.occupations]
+    assert [one["titles"] for one in jobs if one["code"] == CLERK] == [["Filing clerk"]]
+    assert "titles.json" not in read(site, "site")["snapshot"]
     assert sum(one["jobs"] for one in jobs) == pytest.approx(snapshot.labour.emp.sum())
     for place, one in enumerate(jobs):
         low, middle, high = one["saving"]

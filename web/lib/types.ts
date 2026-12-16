@@ -143,6 +143,7 @@ export interface Site {
     aiCostScale: [number, number];
     benefitScale: [number, number];
     highestCorporateTax: number;
+    horizonQuarters: number;
   };
   runs: number;
   households: number;
@@ -182,6 +183,8 @@ export interface JobTask {
 export interface Job {
   code: string;
   label: string;
+  /** Everyday titles of people in this occupation. */
+  titles: string[];
   saving: [number, number, number];
   jobs: number;
   pay: number;

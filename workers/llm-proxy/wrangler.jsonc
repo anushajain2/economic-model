@@ -1,0 +1,16 @@
+{
+  // The live language features. Put the two secrets in place before the first visitor:
+  //   npx wrangler secret put ANTHROPIC_API_KEY --config llm-proxy/wrangler.jsonc
+  //   npx wrangler secret put VISITOR_SALT --config llm-proxy/wrangler.jsonc   (any long random text)
+  // and deploy with the website's address: wrangler deploy --var SITE:https://...
+  "name": "ripple-llm-proxy",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "vars": { "SITE": "http://localhost:4173" },
+  "kv_namespaces": [{ "binding": "CACHE" }],
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+  // Only the service's own lines are kept, which hold no addresses and nothing that was typed.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

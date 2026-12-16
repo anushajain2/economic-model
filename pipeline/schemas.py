@@ -128,6 +128,9 @@ SCHEMAS: dict[str, pa.DataFrameSchema] = {
             "value": (NUMBER, pa.Check.in_range(1, 5)),
         },
     ),
+    "job_titles": _table(
+        ["onet_occupation", "title"], {"onet_occupation": (TEXT, ANY), "title": (TEXT, ANY)}
+    ),
     "related_occupations": _table(
         ["before", "after"], {"before": (TEXT, ANY), "after": (TEXT, ANY)}
     ),

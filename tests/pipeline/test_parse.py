@@ -351,11 +351,14 @@ def test_task_database(tmp_path: Path) -> None:
         ],
         tab,
     )
+    title = {job: "11-1011.00", "Alternate Title": "CEO", "Short Title": "n/a", "Source(s)": "01"}
+    write(tmp_path, "Alternate Titles.txt", [title, title | {"Source(s)": "08"}], tab)
     found = parse.parse_source("onet_db", tmp_path)
     assert found["tasks"].iloc[0].tolist() == ["7", "11-1011.00", "Plan"]
     assert found["task_ratings"]["times_a_year"].tolist() == [250.0]
     assert found["work_context"]["value"].tolist() == [3.5]
     assert found["related_occupations"].to_numpy().tolist() == [["11-1011.00", "11-1021.00"]]
+    assert found["job_titles"].to_numpy().tolist() == [["11-1011.00", "CEO"]]
 
 
 def test_moves_between_jobs() -> None:

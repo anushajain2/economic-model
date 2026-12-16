@@ -4,3 +4,13 @@ reason: claude-opus-5-5 # reasoned estimates and behaviour
 graders: # the first from another provider than the one being graded is used
   - claude-opus-5-5
   - gpt-6-3-astra
+
+# The website's three live features (`workers/llm-proxy`). Everything has a fallback without them.
+live:
+  daily_dollars: 2.0 # past this, the features switch off until the next day (UTC)
+  requests_an_hour: 20 # for each visitor and feature
+  cache_days: 30
+  tasks:
+    parse: { model: claude-sonnet-5-5, effort: low, most_tokens: 4000, prompt: live_parse.md }
+    match: { model: claude-haiku-5-5, effort: low, most_tokens: 2000, prompt: live_match.md }
+    narrate: { model: claude-haiku-5-5, effort: low, most_tokens: 3000, prompt: live_narrate.md }

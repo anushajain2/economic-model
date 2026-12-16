@@ -88,6 +88,16 @@ def build_tasks(
     )
 
 
+def job_titles(table: pd.DataFrame, occupations: Sequence[str]) -> dict[str, list[str]]:
+    """Everyday titles of each occupation, in order. Occupations without any are left out."""
+    codes = table["onet_occupation"].str.slice(0, 7)
+    known = table[codes.isin(list(occupations))]
+    return {
+        str(code): sorted(set(titles.astype(str)))
+        for code, titles in known["title"].groupby(codes[known.index])
+    }
+
+
 def _closest(code: str, described: dict[str, IntArray]) -> list[str]:
     for length in (6, 5, 4, 2):
         if found := [other for other in sorted(described) if other[:length] == code[:length]]:

@@ -2,23 +2,12 @@
 
 import { useState } from "react";
 import { record } from "@/lib/analytics";
-import { format, period, RANGE_FIGURES } from "@/lib/format";
+import { tileRow } from "@/lib/format";
 import { draw, share } from "@/lib/image";
 import { toToken } from "@/lib/scenario";
 import type { Run } from "@/lib/store";
-import type { Site, Tile } from "@/lib/types";
+import type { Site } from "@/lib/types";
 import { describe } from "@/lib/words";
-
-/** "+$1.2 million a quarter" and its likely range, as the tiles show them. */
-function row(tile: Tile) {
-  const style = { change: tile.view === "diff" };
-  const end = (value: number) => format(value, tile.unit, { ...style, figures: RANGE_FIGURES });
-  return {
-    label: tile.label,
-    value: `${format(tile.central, tile.unit, style)} ${period(tile.unit)}`.trim(),
-    ...(tile.low !== null && tile.high !== null ? { range: `Likely ${end(tile.low)} to ${end(tile.high)}` } : {}),
-  };
-}
 
 export function ShareMenu({ run, site }: { run: Run; site: Site }) {
   const [said, setSaid] = useState("");
@@ -43,7 +32,7 @@ export function ShareMenu({ run, site }: { run: Run; site: Site }) {
           onClick={() => {
             record("share_image");
             const note = `${run.result.placeholder ? "Made-up example economy. " : ""}A simulation of assumptions, not a forecast.`;
-            void draw({ title: run.scenario.label, rows: run.result.tiles.map(row), settings: describe(run.scenario, names), note })
+            void draw({ title: run.scenario.label, rows: run.result.tiles.map(tileRow), settings: describe(run.scenario, names), note })
               .then((picture) => share(picture, "ripple"))
               .then(() => setSaid("Image made."), () => setSaid("The image can't be made in this browser."));
           }}

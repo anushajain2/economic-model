@@ -37,6 +37,7 @@ web/out/
 web/public/data/
 web/public/pyodide/
 web/public/workers/
+workers/data/
 web/test-results/
 web/playwright-report/
 .wrangler/

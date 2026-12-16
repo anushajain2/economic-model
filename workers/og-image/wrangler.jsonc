@@ -1,0 +1,11 @@
+{
+  // Pictures for shared links. When the website has its address, route `/og/*` and `/s/*` there
+  // to this service, and set SITE to where the website's files are served from.
+  "name": "ripple-og-image",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "vars": { "SITE": "http://localhost:4173" },
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

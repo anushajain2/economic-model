@@ -78,6 +78,9 @@ def test_a_complete_release_is_written(pieces: release.Parts, tmp_path: Path) ->
     snapshot = load_snapshot(tmp_path / "out")
     assert not snapshot.meta.placeholder
     assert snapshot.meta.versions == VERSIONS
+    titles = json.loads((tmp_path / "out" / "titles.json").read_text())
+    assert next(iter(titles.values())) == ["Boss", "Head"]
+    assert set(titles) <= {one.code for one in snapshot.meta.occupations}
     registry = Registry.model_validate_json((tmp_path / "out" / "registry.json").read_text())
     assert not any(entry.placeholder for entry in registry.root)
 

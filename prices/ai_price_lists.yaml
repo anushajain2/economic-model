@@ -9,6 +9,23 @@ prices:
     output: 20.0
     read_on: 2026-12-15
     page: https://platform.claude.com/docs/en/about-claude/pricing
+  - provider: Anthropic
+    version: claude-sonnet-5-5
+    input: 2.0
+    cached_input: 0.1
+    cache_write: 2.5 # kept for 5 minutes
+    output: 10.0
+    read_on: 2026-12-16
+    page: https://platform.claude.com/docs/en/about-claude/pricing
+  - provider: Anthropic
+    version: claude-haiku-5-5
+    input: 0.1
+    cached_input: 0.01
+    cache_write: 0.125 # kept for 5 minutes
+    output: 0.5
+    long: { above: 100000, input: 0.5, cached_input: 0.05, cache_write: 0.625, output: 2.5 }
+    read_on: 2026-12-16
+    page: https://platform.claude.com/docs/en/about-claude/pricing
   - provider: OpenAI
     version: gpt-6.3-astra
     input: 8.0

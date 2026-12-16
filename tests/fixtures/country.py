@@ -218,6 +218,10 @@ def _work() -> dict[str, pd.DataFrame]:
             {"task": ["1", "2", "3"], "activity": ["4.A.1", "4.A.2", "4.A.2"],
              "title": ["Plan", "Explain", "Explain"]}
         ),
+        "job_titles": pd.DataFrame(
+            {"onet_occupation": [onet[0], onet[0], "99-9999.00"],
+             "title": ["Head", "Boss", "Ghost"]}
+        ),
         "related_occupations": pd.DataFrame({"before": onet[:1], "after": onet[1:2]}),
         "occupation_moves": pd.DataFrame(
             {"before": ["0010", "0010"], "after": ["0010", "2300"], "people": [9.0, 1.0]}

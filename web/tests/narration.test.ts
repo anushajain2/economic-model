@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromTemplate, pieces, problemWith, requestOf, subgraph } from "@/lib/narration";
+import { fromTemplate, outlineOf, outlineRequest, pieces, problemWith, requestOf, subgraph } from "@/lib/narration";
 import { FIRST, nodes, result, site, values } from "./data";
 
 const run = values(FIRST.name);
@@ -34,6 +34,9 @@ describe("ready-made sentences", () => {
 it("never tells a model any value", () => {
   expect(JSON.stringify(request)).not.toContain("value");
   expect(site.placeholder).toBe(true);
+  // Only names and directions leave the browser, and they stand for the same request.
+  expect(JSON.stringify(outlineOf(jobs))).not.toMatch(/value|label/);
+  expect(outlineRequest(outlineOf(jobs), run)).toEqual(request);
 });
 
 describe("a model's text is refused", () => {
