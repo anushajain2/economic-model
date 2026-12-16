@@ -75,7 +75,7 @@ def build_base(
     """
     national = {name: eco.national(tables, name, BASE_YEAR) for name in eco.NATIONAL}
     raw = eco.build_economy(tables, industries, eco.PUBLISHED_ROUNDING)
-    economy = eco.settle_rounding(eco.shrink_exports_passed_through(raw))
+    economy = eco.settle_trade(eco.settle_rounding(raw))
     corporate, payout = eco.ownership(
         economy,
         national["corporate_profits"],

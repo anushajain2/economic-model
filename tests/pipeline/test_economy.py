@@ -235,3 +235,85 @@ def test_totals_may_miss_by_the_published_rounding_and_no_more() -> None:
     with pytest.raises(e.EconomyError, match="miss output"):
         e.build_economy(given, NAMES, rounding=1.9)
     e.build_economy(given, NAMES, rounding=2.1)
+
+
+def test_resold_goods_count_as_equipment_and_not_as_scrap_makers_products() -> None:
+    """Farm makes 2 of scrap, which Factory buys. Investors also sell 10 of old equipment: 7 to
+    households and 3 to Factory. Only the scrap is Farm's."""
+    plain, given = e.build_economy(tables(), NAMES), tables()
+    given["io_make"] = pd.concat(
+        [
+            given["io_make"],
+            pd.DataFrame({"industry": ["Farm"], "commodity": [e.RESOLD], "value": [2.0]}),
+        ]
+    )
+    resold = {"Factory": 5.0, "F010": 7.0, "F02E": -10.0}
+    given["io_use"] = pd.concat(
+        [
+            given["io_use"],
+            pd.DataFrame({"commodity": e.RESOLD, "buyer": list(resold), "value": resold.values()}),
+        ]
+    )
+    added = given["io_value_added"]
+    for industry, more in (("Farm", 2.0), ("Factory", -5.0)):
+        cell = (added["industry"] == industry) & (added["kind"] == "compensation")
+        added.loc[cell, "value"] += more
+    found = e.build_economy(given, NAMES)
+    farm, factory = NAMES.index("Farm"), NAMES.index("Factory")
+    equipment = np.array(toy.INVESTMENT) / np.sum(toy.INVESTMENT)
+    scrap = np.zeros((3, 3))
+    scrap[farm, factory] = 2.0
+    np.testing.assert_allclose(found.output - plain.output, [2.0, 0, 0], atol=1e-9)
+    np.testing.assert_allclose(
+        found.flows - plain.flows, scrap + np.outer(equipment, np.eye(3)[factory] * 3), atol=1e-9
+    )
+    change = found.final_demand - plain.final_demand
+    np.testing.assert_allclose(change[:, FinalDemand.CONSUMPTION], 7 * equipment, atol=1e-9)
+    np.testing.assert_allclose(change[:, FinalDemand.INVESTMENT], -10 * equipment, atol=1e-9)
+    np.testing.assert_allclose(found.commodity_shares[e.RESOLD], equipment)
+
+
+def test_a_little_home_made_does_not_make_foreign_goods_home_made() -> None:
+    """Government makes 1 of the row for goods bought abroad, an accounting entry."""
+    plain, given = e.build_economy(tables(extra_imports=2.0), NAMES), tables(extra_imports=2.0)
+    given["io_make"] = pd.concat(
+        [
+            given["io_make"],
+            pd.DataFrame({"industry": ["Services"], "commodity": [e.ABROAD], "value": [1.0]}),
+        ]
+    )
+    given["io_use"] = pd.concat(
+        [
+            given["io_use"][
+                ~((given["io_use"]["commodity"] == e.ABROAD) & (given["io_use"]["buyer"] == "F040"))
+            ],
+            pd.DataFrame({"commodity": [e.ABROAD], "buyer": ["F040"], "value": [1.0]}),
+        ]
+    )
+    added = given["io_value_added"]
+    cell = (added["industry"] == "Services") & (added["kind"] == "compensation")
+    added.loc[cell, "value"] += 1.0
+    found = e.build_economy(given, NAMES)
+    np.testing.assert_allclose(found.flows, plain.flows, atol=1e-9)
+    np.testing.assert_allclose(found.imported, plain.imported, atol=1e-9)
+    services = NAMES.index("Services")
+    assert found.final_demand[services, FinalDemand.EXPORTS] == pytest.approx(
+        plain.final_demand[services, FinalDemand.EXPORTS] + 1
+    )
+
+
+def test_home_services_on_imports_are_sold_like_exports() -> None:
+    """Carriers and customs duties add to the value of imports, so their imports are positive."""
+    economy = e.settle_rounding(e.build_economy(tables(), NAMES))
+    final = economy.final_demand.copy()
+    final[0, FinalDemand.IMPORTS] += 30.0
+    final[0, FinalDemand.CONSUMPTION] -= 30.0
+    bent = e.Economy(**{**vars(economy), "final_demand": final})
+    assert e.import_share_of_demand(bent)[0] < 0
+    fixed = e.settle_trade(bent)
+    assert e.import_share_of_demand(fixed)[0] == pytest.approx(0, abs=1e-12)
+    np.testing.assert_allclose(fixed.final_demand.sum(axis=1), final.sum(axis=1))
+    kept = [FinalDemand.CONSUMPTION, FinalDemand.INVESTMENT, FinalDemand.GOVERNMENT]
+    np.testing.assert_allclose(fixed.final_demand[:, kept], final[:, kept])
+    both = [FinalDemand.EXPORTS, FinalDemand.IMPORTS]
+    np.testing.assert_allclose(fixed.final_demand[:, both].sum(), final[:, both].sum())

@@ -6,7 +6,7 @@ and leaves every total as it was.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -35,6 +35,11 @@ BALANCE_TOLERANCE = 1e-4  # share of an industry's output
 # Dollars a quarter. Each published cell is rounded to a million a year, so a total of about
 # 80 of them can miss by several million.
 PUBLISHED_ROUNDING = 10e6 / QUARTERS_PER_YEAR
+
+# Two rows of the tables aren't products of an industry: scrap and used goods, and goods and
+# services bought abroad that nobody here makes.
+RESOLD, ABROAD = "Used", "Other"
+EQUIPMENT, EXPORTS = "F02E", "F040"
 
 # National accounts series, and a word each published label must contain. The word guards
 # against a code that has come to mean something else.
@@ -111,7 +116,16 @@ def build_economy(
 
     made = make.sum(axis=0)
     shares = make.divide(made.where(made > 0, 1.0), axis=1)
-    home_made = made > 0
+    # What little of the two special rows is made here goes to the industries that make it. The
+    # rest is resold or bought abroad, and adds up to nothing.
+    own = pd.DataFrame(0.0, index=[RESOLD, ABROAD], columns=use.columns)
+    for commodity, sold_to in ((RESOLD, names), (ABROAD, [EXPORTS])):
+        if made.get(commodity, 0.0) > 0:
+            row = use.loc[commodity, sold_to]
+            own.loc[commodity, sold_to] = row * made[commodity] / row.sum()
+            use.loc[commodity] -= own.loc[commodity]
+    makers = shares.reindex(columns=own.index, fill_value=0.0).to_numpy()
+    home_made = (made > 0) & (made.index != ABROAD)
     # Goods nobody here makes are bought abroad. They join the products of the industries whose
     # other products are imported most. Their imports already offset them in final demand.
     bought = imports.loc[home_made, names].sum(axis=1)
@@ -122,8 +136,12 @@ def build_economy(
         for commodity in made.index[~home_made]:
             shares[commodity] = mix / mix.sum()
 
+    if RESOLD in shares:  # old equipment, mostly, so it is shared out like new equipment
+        new = shares.drop(columns=RESOLD) @ use[EQUIPMENT].drop(RESOLD)
+        shares[RESOLD] = new / new.sum()
+
     by_commodity = shares.to_numpy()
-    flows = by_commodity @ use[names].to_numpy()
+    flows = by_commodity @ use[names].to_numpy() + makers @ own[names].to_numpy()
     foreign = imports[names].where(home_made, use[names])
     imported = by_commodity @ foreign.to_numpy()
     final = np.zeros((len(names), len(FinalDemand)))
@@ -131,7 +149,7 @@ def build_economy(
         match = next((kind for start, kind in FINAL_USES.items() if column.startswith(start)), None)
         if match is None:
             raise EconomyError(f"{column} isn't a known kind of final demand")
-        final[:, match] += by_commodity @ use[column].to_numpy()
+        final[:, match] += by_commodity @ use[column].to_numpy() + makers @ own[column].to_numpy()
 
     added = _wide(tables["io_value_added"], "industry", "kind").reindex(names)
     va = np.zeros((len(names), len(ValueAdded)))
@@ -197,6 +215,20 @@ def import_share_of_demand(economy: Economy) -> FloatArray:
     sells = np.abs(at_home) > 0
     share[sells] = 1 - supplied[sells] / at_home[sells]
     return share
+
+
+def settle_trade(economy: Economy) -> Economy:
+    """Trade as the model needs it, with every industry's total sales unchanged.
+
+    Customs duties and home carriers are part of the published value of imports, so where they
+    outweigh the imports of a service its imports are positive. They are sales by home
+    industries that home demand doesn't decide, so they join exports.
+    """
+    final = economy.final_demand.copy()
+    extra = np.maximum(final[:, FinalDemand.IMPORTS] + economy.imported.sum(axis=1), 0.0)
+    final[:, FinalDemand.IMPORTS] -= extra
+    final[:, FinalDemand.EXPORTS] += extra
+    return shrink_exports_passed_through(replace(economy, final_demand=final))
 
 
 def shrink_exports_passed_through(economy: Economy) -> Economy:
