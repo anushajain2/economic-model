@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from pipeline.parse.reading import one_member, read_csv
+from pipeline.parse.reading import has_member, one_member, read_csv
 
 # Times a year for each answer to "how often", from yearly or less to hourly or more. Working
 # time is 250 days of 8 hours: one hour in each day for "several times daily" is two a day.
@@ -19,6 +19,14 @@ CONTEXT = (
     "Health and Safety of Other Workers",
     "Work Outcomes and Results of Other Workers",
 )
+
+# The same conditions under the names that later releases use.
+SHORT_NAMES = {
+    "Face-to-Face Discussions": CONTEXT[0],
+    "Deal With External Customers": CONTEXT[1],
+    "Responsible for Others' Health and Safety": CONTEXT[3],
+    "Responsibility for Outcomes and Results": CONTEXT[4],
+}
 
 
 def parse(folder: Path) -> dict[str, pd.DataFrame]:
@@ -39,9 +47,14 @@ def parse(folder: Path) -> dict[str, pd.DataFrame]:
             "value": "Data Value",
         },
     )
-    activities = table(
-        "Tasks to DWAs.txt", {"task": "Task ID", "activity": "DWA ID", "title": "DWA Title"}
-    )
+    linked: dict[str, str | tuple[str, ...]] = {"task": "Task ID", "activity": "DWA ID"}
+    named: dict[str, str | tuple[str, ...]] = {"activity": "DWA ID", "title": "DWA Title"}
+    if has_member(folder, "DWA Reference.txt"):  # titles may be in a file of their own
+        activities = table("Tasks to DWAs.txt", linked).merge(
+            table("DWA Reference.txt", named), on="activity", validate="many_to_one"
+        )
+    else:
+        activities = table("Tasks to DWAs.txt", linked | named)
     context = table(
         "Work Context.txt",
         {
@@ -57,6 +70,7 @@ def parse(folder: Path) -> dict[str, pd.DataFrame]:
     )
     titles = table("Alternate Titles.txt", {"onet_occupation": _JOB, "title": "Alternate Title"})
     related = related[related["tier"].str.startswith("Primary")]
+    context = context.assign(element=context["element"].replace(SHORT_NAMES))
     context = context[(context["scale"] == "CX") & context["element"].isin(CONTEXT)]
     return {
         "tasks": tasks[["task", "onet_occupation", "statement"]],

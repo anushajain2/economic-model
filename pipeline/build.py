@@ -74,7 +74,7 @@ def build_base(
     low, high: parameters at the ends of their ranges, for the ranges of what rests on them.
     """
     national = {name: eco.national(tables, name, BASE_YEAR) for name in eco.NATIONAL}
-    raw = eco.build_economy(tables, industries)
+    raw = eco.build_economy(tables, industries, eco.PUBLISHED_ROUNDING)
     economy = eco.settle_rounding(eco.shrink_exports_passed_through(raw))
     corporate, payout = eco.ownership(
         economy,

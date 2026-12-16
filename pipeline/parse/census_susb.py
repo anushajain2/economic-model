@@ -6,8 +6,14 @@ import pandas as pd
 
 from pipeline.parse.reading import LayoutError, numbers, one_member, pick
 
-# Company size in employees, from the numbered size classes of the published table.
-SIZES = {"small": r"<20 employees", "large": r"500\+ employees", "all": r"total"}
+# Company size in employees, from the numbered size classes of the published table. Some editions
+# give companies of 500 and more as one class, others as several beside a class of all smaller ones.
+SIZES = {
+    "small": r"<20 employees",
+    "large": r"\b500\+ employees",
+    "up to 499": r"<500 employees",
+    "all": r"total",
+}
 
 
 def parse(folder: Path) -> dict[str, pd.DataFrame]:
@@ -42,7 +48,10 @@ def jobs_by_size(raw: pd.DataFrame) -> pd.DataFrame:
             )
             for name, pattern in SIZES.items()
         }
-    ).dropna()
+    )
+    found = found.dropna(subset="all")
+    found["large"] = found["large"].fillna(found["all"] - found["up to 499"].fillna(0.0))
+    found["small"] = found["small"].fillna(0.0)
     found["medium"] = (found["all"] - found["small"] - found["large"]).clip(lower=0)
     long = found[["small", "medium", "large"]].rename_axis("industry").reset_index()
     return long.melt("industry", var_name="size", value_name="jobs")

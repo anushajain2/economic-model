@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from pipeline.parse.reading import open_members, read_csv
+from pipeline.parse.reading import Columns, open_members, read_csv
 
-_COLUMNS = {
+_COLUMNS: Columns = {
     "home": "HRHHID",
     "home_2": "HRHHID2",
     "line": "PULINENO",
@@ -15,19 +15,21 @@ _COLUMNS = {
     "age": "PRTAGE",
     "sex": "PESEX",
     "work": "PEMLR",
-    "occupation": "PTIO1OCD",
+    "occupation": ("PTIO1OCD", "PEIO1OCD"),
     "same_employer": "PUIODP1",
     "weight": "PWSSWGT",
 }
 AT_WORK, LOOKING = (1, 2), (3, 4)
 NEW_EMPLOYER = 2
 MONTHS = 12
+WEIGHT_UNITS = 10_000  # the files write weights without their four decimals
 
 
 def parse(folder: Path) -> dict[str, pd.DataFrame]:
     parts = []
     for name, file in open_members(folder, "*pub.csv").items():
         table = read_csv(file, _COLUMNS, name, text=("home", "home_2"))
+        table["weight"] = table["weight"] / WEIGHT_UNITS
         parts.append(table[(table["occupation"] > 0) & (table["weight"] > 0)])
     return {"occupation_moves": moves_between(pd.concat(parts, ignore_index=True))}
 

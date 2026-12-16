@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from pipeline.parse.reading import numbers, one_member, read_csv
+from pipeline.parse.reading import LayoutError, numbers, one_member, read_csv
 
 PERCENT = 100
-FOUR_LARGEST = "804"
+FOUR_LARGEST = ("604", "804")  # the code changed between releases of the table
 
 
 def parse(folder: Path) -> dict[str, pd.DataFrame]:
@@ -17,13 +17,15 @@ def parse(folder: Path) -> dict[str, pd.DataFrame]:
         {
             "industry": ("NAICS2022", "NAICS2017"),
             "group": ("CONCENFI", "CONCENFI_LABEL"),
-            "share": "RCPCONCEN",
+            "share": ("VAL_PCT", "RCPCONCEN"),
         },
         "sales concentration",
         separator="|",
         text=("industry", "group", "share"),
     )
-    table = table[table["group"].str.strip() == FOUR_LARGEST]
+    table = table[table["group"].str.strip().isin(FOUR_LARGEST)]
+    if table.empty:
+        raise LayoutError("the sales concentration table has no row for the four largest")
     found = pd.DataFrame(
         {
             "industry": table["industry"].str.strip(),

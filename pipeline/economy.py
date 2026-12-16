@@ -10,7 +10,12 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from ripple_engine.conventions import FinalDemand, FloatArray, ValueAdded
+from ripple_engine.conventions import (
+    QUARTERS_PER_YEAR,
+    FinalDemand,
+    FloatArray,
+    ValueAdded,
+)
 from ripple_engine.types import EconomyArrays
 
 from pipeline.crosswalks.industries import GOVERNMENT, INDUSTRIES
@@ -26,7 +31,10 @@ FINAL_USES = {
     "F07": FinalDemand.GOVERNMENT,
     "F10": FinalDemand.GOVERNMENT,
 }
-BALANCE_TOLERANCE = 1e-4  # share of an industry's output: published tables are rounded
+BALANCE_TOLERANCE = 1e-4  # share of an industry's output
+# Dollars a quarter. Each published cell is rounded to a million a year, so a total of about
+# 80 of them can miss by several million.
+PUBLISHED_ROUNDING = 10e6 / QUARTERS_PER_YEAR
 
 # National accounts series, and a word each published label must contain. The word guards
 # against a code that has come to mean something else.
@@ -60,26 +68,36 @@ class Economy:
     output: FloatArray  # [I]
     commodity_shares: pd.DataFrame  # industry x commodity
 
-    def check(self) -> None:
-        """Every industry sells what it makes, spends what it earns, and GDP agrees both ways."""
+    def check(self, rounding: float = 0.0) -> None:
+        """Every industry sells what it makes, spends what it earns, and GDP agrees both ways.
+
+        rounding: dollars a quarter by which a total may miss in any case.
+        """
+        allowed = np.maximum(BALANCE_TOLERANCE * self.output, rounding)
         sold = self.flows.sum(axis=1) + self.final_demand.sum(axis=1)
         spent = self.flows.sum(axis=0) + self.va.sum(axis=1)
         for name, total in (("sales", sold), ("costs", spent)):
-            gap = np.abs(total - self.output) / self.output
-            if gap.max() > BALANCE_TOLERANCE:
-                worst = self.industries[int(gap.argmax())]
-                raise EconomyError(f"{worst}: {name} miss output by {gap.max():.2%}")
+            gap = np.abs(total - self.output)
+            if (gap > allowed).any():
+                worst = int((gap / allowed).argmax())
+                missed = gap[worst] / self.output[worst]
+                raise EconomyError(f"{self.industries[worst]}: {name} miss output by {missed:.2%}")
         both = self.va.sum(), self.final_demand.sum()
-        if abs(both[0] - both[1]) > BALANCE_TOLERANCE * both[0]:
+        if abs(both[0] - both[1]) > max(BALANCE_TOLERANCE * both[0], rounding):
             raise EconomyError(f"value added is {both[0]:,.0f} but final demand is {both[1]:,.0f}")
         if (self.imported > self.flows + 1).any() or (self.imported < -1).any():
             raise EconomyError("an industry imports more of an input than it uses")
 
 
 def build_economy(
-    tables: dict[str, pd.DataFrame], industries: Sequence[str] = tuple(INDUSTRIES)
+    tables: dict[str, pd.DataFrame],
+    industries: Sequence[str] = tuple(INDUSTRIES),
+    rounding: float = 0.0,
 ) -> Economy:
-    """Industry-by-industry tables in a fixed order of industries."""
+    """Industry-by-industry tables in a fixed order of industries.
+
+    rounding: how far the tables' totals may miss, in dollars a quarter.
+    """
     names = list(industries)
     make = _wide(tables["io_make"], "industry", "commodity")
     if unknown := sorted(set(make.index) ^ set(names)):
@@ -123,16 +141,22 @@ def build_economy(
         ValueAdded.PRODUCTION_TAXES,
     ):
         va[:, kind] = added[kind.name.lower()].to_numpy()
+    # A negative input is a net sale, of scrap for example. It comes out of stock, and the
+    # income from it leaves value added, so every total stays as it was.
+    sales = np.minimum(flows, 0.0)
+    flows = flows - sales
+    final[:, FinalDemand.INVENTORIES] += sales.sum(axis=1)
+    va[:, ValueAdded.OTHER] += sales.sum(axis=0)
     economy = Economy(
         industries=tuple(names),
         flows=flows,
-        imported=np.minimum(np.maximum(imported, 0.0), np.maximum(flows, 0.0)),
+        imported=np.minimum(np.maximum(imported, 0.0), flows),
         va=va,
         final_demand=final,
         output=make.sum(axis=1).to_numpy(),
         commodity_shares=shares,
     )
-    economy.check()
+    economy.check(rounding)
     return economy
 
 

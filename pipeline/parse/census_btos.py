@@ -20,7 +20,9 @@ def parse(folder: Path) -> dict[str, pd.DataFrame]:
 
 def share_using_ai(answers: pd.DataFrame, dates: pd.DataFrame) -> pd.DataFrame:
     """Average "yes" share over the survey rounds that fall in the base year."""
-    rounds = pick(dates, {"round": "Smpdt", "start": "Ref Start"}, "survey dates")
+    rounds = pick(
+        dates, {"round": "Smpdt", "start": ("Ref Start", "Reference Period Start")}, "survey dates"
+    )
     started = pd.to_datetime(rounds["start"])
     wanted = {str(one) for one in rounds.loc[started.dt.year == BASE_YEAR, "round"]}
     names = pick(

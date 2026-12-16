@@ -54,7 +54,7 @@ def savings(people: pd.DataFrame) -> pd.DataFrame:
             "weight": heads["weight"].astype(float),
             "kind": surveys.kind_of(partner, n_children, others),
             "region": heads["region"].fillna(0).astype("int64"),
-            "income": heads["income"].fillna(0.0) * MONTHS_PER_QUARTER,
+            "income": heads["income"].fillna(0.0).astype(float) * MONTHS_PER_QUARTER,
             "savings": heads["savings"].fillna(0.0).astype(float),
         }
     ).dropna()

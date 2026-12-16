@@ -1,0 +1,21 @@
+bea_io_summary/2024-09:
+  AllTablesIO.zip: ab316fa88157f8a96270334b1a6afa664fcf39a6c94f9c8e4ad061d930e81918
+  ImportMatrices_Before_Redefinitions_SUM_1997-2023.xlsx: ee0f6920ba66989b41a9cf2f3c2eb579a799c6cfd36c7f82d45d6040163e7aaa
+bea_nipa/2026-11:
+  NipaDataA.txt: ee5f1db60c96fa17784a6efe7c728f57a993187318b2989bea2fd296fd7f5b3c
+  SeriesRegister.txt: ca115f99e36952117ab91fdecc1b1a602296d6d70ee05ab5efec0a76d093c0d0
+  TablesRegister.txt: b157006a64691e479f8dc37a9268c2bdcc8ce19db44df14354a0e9ebe38b2c8f
+bea_nipa_monthly/2026-11:
+  NipaDataM.txt: 318a83d894410ed88c063bec65f8b6ef7cda922a697996576236d92dc22d7096
+  SeriesRegister.txt: ca115f99e36952117ab91fdecc1b1a602296d6d70ee05ab5efec0a76d093c0d0
+bea_rpp/2026-12:
+  PARPP.zip: 46e0d608b3927433435f818c61d3f82d1a638838f12a0ba6894d2096df5ca3a8
+census_acs_pums/2023:
+  csv_hus.zip: 32c4331bd0fa969c11a056a854a87bcc167a1f95e7bcd51ab2dce596d81d1bb0
+  csv_pus.zip: 98b6ecb14b4830d1f2b54c265a5bd997828415c2dab14e17369c40e98b78d9d4
+census_btos/2026-12:
+  Sector.xlsx: b155d43c1fa680333494689ea336e6e53d2528cb89f0a9572d6089269c3e01df
+census_concentration/2022:
+  EC2200SIZECONCEN.zip: 36d2e51cfb82adc9187c6f0a8fdfcd29ce0d3418e6b4d00e085d0c609e24ce30
+census_cps_asec/2024-03:
+  asecpub24csv.zip: cdb39cdac34bef99dd0940ab28e306f692404c2eea44d85dfd634214872a0a09

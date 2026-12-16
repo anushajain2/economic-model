@@ -37,6 +37,13 @@ def open_members(folder: Path, pattern: str) -> dict[str, IO[bytes]]:
     return found
 
 
+def has_member(folder: Path, pattern: str) -> bool:
+    try:
+        return bool(open_members(folder, pattern))
+    except LayoutError:
+        return False
+
+
 def one_member(folder: Path, pattern: str) -> IO[bytes]:
     found = open_members(folder, pattern)
     if len(found) > 1:
@@ -107,6 +114,10 @@ def why_missing(values: pd.Series) -> pd.Series:
     return text.where(text != "", "blank").where(numbers(values).isna(), "")
 
 
+# Industry and product codes. The two products in words are scrap, and goods not made here.
+CODE = r"[A-Z0-9]{2,7}|Used|Other"
+
+
 def coded_sheet(file: IO[bytes], sheet: str, known_column: str) -> pd.DataFrame:
     """A sheet whose rows start with a code and whose columns are headed by codes.
 
@@ -117,7 +128,7 @@ def coded_sheet(file: IO[bytes], sheet: str, known_column: str) -> pd.DataFrame:
         names = ", ".join(map(str, book.sheet_names))
         raise LayoutError(f"no sheet called {sheet}: there are {names}")
     raw = pd.read_excel(book, sheet, header=None, dtype=object)
-    cells = raw.map(lambda value: "" if value is None else str(value).strip())
+    cells = raw.map(lambda value: "" if pd.isna(value) else str(value).strip())
     heads = np.flatnonzero((cells.iloc[:, 1:] == known_column).any(axis=1).to_numpy())
     if not heads.size:
         raise LayoutError(f"sheet {sheet} has no column headed {known_column}")
@@ -126,8 +137,8 @@ def coded_sheet(file: IO[bytes], sheet: str, known_column: str) -> pd.DataFrame:
     table.columns = pd.Index(cells.iloc[top].tolist())
     codes = cells.iloc[top + 1 :, 0]
     table.index = pd.Index(codes)
-    keep = [name for name in table.columns if re.fullmatch(r"[A-Z0-9]{2,7}", name)]
-    table = table.loc[codes.str.fullmatch(r"[A-Za-z0-9]{2,7}").to_numpy(), keep]
+    keep = [name for name in table.columns if re.fullmatch(CODE, name)]
+    table = table.loc[codes.str.fullmatch(CODE).to_numpy(), keep]
     if table.index.has_duplicates or table.columns.has_duplicates:
         raise LayoutError(f"sheet {sheet} repeats a code")
     return table.apply(numbers)

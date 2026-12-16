@@ -7,6 +7,9 @@ import pandas as pd
 from pipeline.crosswalks.spending import accounts_names
 from pipeline.parse.reading import LayoutError, numbers, one_member, read_csv
 
+# The monthly table of real spending by kind. Other tables reuse some of its names.
+SPENDING_TABLE = "T20806:"
+
 
 def parse(folder: Path) -> dict[str, pd.DataFrame]:
     """Spending in the prices of one year, for the kinds that Ripple's categories are made of."""
@@ -18,13 +21,19 @@ def parse(folder: Path) -> dict[str, pd.DataFrame]:
     )
     register = read_csv(
         one_member(folder, "SeriesRegister.txt"),
-        {"series": ("%SeriesCode", "SeriesCode"), "label": "SeriesLabel", "metric": "MetricName"},
+        {
+            "series": ("%SeriesCode", "SeriesCode"),
+            "label": "SeriesLabel",
+            "metric": "MetricName",
+            "tables": "TableId:LineNo",
+        },
         "national accounts register",
-        text=("series",),
+        text=("series", "tables"),
     )
     real = register[
         register["metric"].str.startswith("Chained Dollars")
         & register["series"].isin(table["series"])
+        & register["tables"].str.contains(SPENDING_TABLE, regex=False, na=False)
     ]
     short = real["label"].str.split(":").str[-1].str.strip()
     wanted = sorted({name for names in accounts_names().values() for name in names})

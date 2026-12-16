@@ -198,3 +198,40 @@ def test_national_totals() -> None:
         e.national(tables_, "spending", 2023)
     with pytest.raises(e.EconomyError, match="'Something else', not social benefits"):
         e.national(tables_, "social_benefits", 2023)
+
+
+def test_net_sales_of_scrap_come_out_of_stock() -> None:
+    """An industry that sells more of something than it uses has a negative input. It is a sale."""
+    given = tables()
+    use = given["io_use"]
+    cell = (use["commodity"] == "C0") & (use["buyer"] == "Services")
+    before = float(use.loc[cell, "value"].iloc[0])
+    moved = before + 3.0  # Services goes from using C0 to selling 3 of it
+    use.loc[cell, "value"] -= moved
+    use.loc[(use["commodity"] == "C0") & (use["buyer"] == "F010"), "value"] += moved
+    added = given["io_value_added"]
+    pay = (added["industry"] == "Services") & (added["kind"] == "compensation")
+    added.loc[pay, "value"] += moved
+    given["io_imports"].loc[
+        (given["io_imports"]["commodity"] == "C0") & (given["io_imports"]["buyer"] == "Services"),
+        "value",
+    ] = 0.0
+    economy = e.build_economy(given, NAMES)
+    farm, services = NAMES.index("Farm"), NAMES.index("Services")
+    assert economy.flows[farm, services] == 0
+    assert economy.final_demand[farm, FinalDemand.INVENTORIES] == pytest.approx(-3)
+    sold = economy.flows.sum(axis=1) + economy.final_demand.sum(axis=1)
+    spent = economy.flows.sum(axis=0) + economy.va.sum(axis=1)
+    np.testing.assert_allclose(sold, X)
+    np.testing.assert_allclose(spent, X)
+
+
+def test_totals_may_miss_by_the_published_rounding_and_no_more() -> None:
+    given = tables()
+    added = given["io_value_added"]
+    added.loc[0, "value"] += 2.0
+    with pytest.raises(e.EconomyError, match="miss output"):
+        e.build_economy(given, NAMES)
+    with pytest.raises(e.EconomyError, match="miss output"):
+        e.build_economy(given, NAMES, rounding=1.9)
+    e.build_economy(given, NAMES, rounding=2.1)

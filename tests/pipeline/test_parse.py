@@ -141,6 +141,54 @@ def test_make_use_and_import_tables(tmp_path: Path) -> None:
         bea_io_summary.parse(tmp_path)
 
 
+def test_tables_laid_out_as_published(tmp_path: Path) -> None:
+    """Names sit under the codes, totals have no code, notes follow, and scrap is a product."""
+
+    def published(name: str, columns: list[Any], rows: list[list[Any]]) -> None:
+        names = [None if code is None else f"name of {code}" for code in columns]
+        body = [
+            ["A title"],
+            ["(Millions of dollars)"],
+            [None, "Industries/Commodities", *columns],
+            ["IOCode", "Name", *names],
+            *rows,
+            [None, None],
+            ["Note. Detail may not add to total due to rounding."],
+        ]
+        with pd.ExcelWriter(tmp_path / name) as book:
+            even(body).to_excel(book, sheet_name="2023", header=False, index=False)
+
+    published(
+        "IOMake_Before_Redefinitions_PRO_1997-2023_Summary.xlsx",
+        ["111CA", "22", "Used", "Other", None],
+        [["111CA", "Farms", 4, "...", 1, "...", 5], ["22", "Utilities", 1, 8, 2, "...", 11],
+         [None, "Total Commodity Output", 5, 8, 3, "...", 16]],
+    )  # fmt: skip
+    published(
+        "IOUse_Before_Redefinitions_PRO_1997-2023_Summary.xlsx",
+        ["111CA", "22", None, "F010", None],
+        [["111CA", "Farms", 1, 1, 2, 3, 5], ["Used", "Scrap", -1, 2, 1, 2, 3],
+         [None, "Total Intermediate", 0, 3, 3, "...", "..."],
+         ["V001", "Pay", 1, 3, 4, None, None], ["V002", "Taxes", 1, 1, 2, None, None],
+         ["V003", "Surplus", 3, 4, 7, None, None], [None, "Total Value Added", 5, 8, 13]],
+    )  # fmt: skip
+    published(
+        "ImportMatrices_Before_Redefinitions_SUM_1997-2023.xlsx",
+        ["111CA", "22", "T001", "F010"],
+        [["111CA", "Farms", "...", 1, 1, 1], ["Other", "Not made here", 2, "...", 2, "..."]],
+    )
+    found = parse.parse_source("bea_io_summary", tmp_path)
+    million = 1e6 / 4
+    make = found["io_make"].set_index(["industry", "commodity"])["value"] / million
+    assert make["22"].to_dict() == {"111CA": 1, "22": 8, "Used": 2, "Other": 0}
+    assert make.sum() == 16
+    use = found["io_use"].set_index(["commodity", "buyer"])["value"] / million
+    assert use["Used"].to_dict() == {"111CA": -1, "22": 2, "F010": 2}
+    assert len(use) == 6
+    assert found["io_value_added"]["value"].sum() == 13 * million
+    assert found["io_imports"]["value"].sum() == 4 * million
+
+
 def test_national_accounts(tmp_path: Path) -> None:
     (tmp_path / "NipaDataA.txt").write_text(
         '%SeriesCode,Period,Value\nA191RC,2023,"27,000"\nA191RC,2024,"29,000"\nA191RX,2023,"9"\n'
@@ -290,6 +338,10 @@ def test_turnover(tmp_path: Path) -> None:
 # --- tasks ---
 
 
+def test_working_conditions_go_by_either_name() -> None:
+    assert set(onet_db.SHORT_NAMES.values()) | {"Consequence of Error"} == set(onet_db.CONTEXT)
+
+
 def test_task_ratings() -> None:
     def row(scale: str, category: object, value: float) -> dict[str, object]:
         return {
@@ -313,7 +365,8 @@ def test_task_ratings() -> None:
     assert found.iloc[0].tolist() == ["7", "11-1011.00", 4.2, 0.75 * 250 + 0.25 * 120, 0.8]
 
 
-def test_task_database(tmp_path: Path) -> None:
+@pytest.mark.parametrize("titles_apart", [False, True])
+def test_task_database(tmp_path: Path, titles_apart: bool) -> None:
     job = "O*NET-SOC Code"
     tab = "\t"
     write(tmp_path, "Task Statements.txt", [{job: "11-1011.00", "Task ID": 7, "Task": "Plan"}], tab)
@@ -333,7 +386,21 @@ def test_task_database(tmp_path: Path) -> None:
         [{job: "11-1011.00", "Task ID": 7, "DWA ID": "4.A.1", "DWA Title": "Plan work"}],
         tab,
     )
-    context = {job: "11-1011.00", "Element Name": onet_db.CONTEXT[2], "Data Value": 3.5}
+    if titles_apart:
+        write(
+            tmp_path,
+            "Tasks to DWAs.txt",
+            [{job: "11-1011.00", "Task ID": 7, "DWA ID": "4.A.1"}],
+            tab,
+        )
+        names = [
+            {"DWA ID": "4.A.1", "DWA Title": "Plan work"},
+            {"DWA ID": "4.A.2", "DWA Title": "Dig"},
+        ]
+        write(tmp_path, "DWA Reference.txt", names, tab)
+    context = {job: "11-1011.00", "Element Name": onet_db.CONTEXT[1], "Data Value": 3.5}
+    if titles_apart:
+        context["Element Name"] = "Deal With External Customers"
     write(
         tmp_path,
         "Work Context.txt",
@@ -360,6 +427,8 @@ def test_task_database(tmp_path: Path) -> None:
     assert found["tasks"].iloc[0].tolist() == ["7", "11-1011.00", "Plan"]
     assert found["task_ratings"]["times_a_year"].tolist() == [250.0]
     assert found["work_context"]["value"].tolist() == [3.5]
+    assert found["work_context"]["element"].tolist() == [onet_db.CONTEXT[1]]
+    assert found["task_activities"].to_numpy().tolist() == [["7", "4.A.1", "Plan work"]]
     assert found["related_occupations"].to_numpy().tolist() == [["11-1011.00", "11-1021.00"]]
     assert found["job_titles"].to_numpy().tolist() == [["11-1011.00", "CEO"]]
 
@@ -398,6 +467,17 @@ def test_moves_between_jobs() -> None:
     assert found.to_numpy().tolist() == [["0010", "0020", 4.0]]
 
 
+def test_moves_are_read_from_monthly_files(tmp_path: Path) -> None:
+    """The column of the occupation has two names, and weights are in ten-thousandths."""
+    for month, column, job in (("jan21", "peio1ocd", 10), ("feb21", "ptio1ocd", 20)):
+        row = {"hrhhid2": "1", "pulineno": 1, "hryear4": 2021, "prtage": 40, "pesex": 1,
+               "hrmonth": 1 if month == "jan21" else 2, "pemlr": 1, column: job, "puiodp1": 2,
+               "pwsswgt": 20_000, "hrhhid": "01"}  # fmt: skip
+        write(tmp_path, f"{month}pub.csv", [row, row | {"pulineno": 2, "pwsswgt": -1}])
+    found = parse.parse_source("census_cps_basic", tmp_path)["occupation_moves"]
+    assert found.to_numpy().tolist() == [["0010", "0020", 2.0]]
+
+
 # --- companies ---
 
 
@@ -418,6 +498,41 @@ def test_jobs_by_company_size(tmp_path: Path) -> None:
     )
     found = parse.parse_source("census_susb", tmp_path)["company_sizes"]
     assert found.set_index("size")["jobs"].to_dict() == {"small": 20, "medium": 30, "large": 50}
+
+
+def test_jobs_by_company_size_when_big_companies_are_in_several_classes(tmp_path: Path) -> None:
+    heads = ["State", "State Name", "NAICS", "Title", "Enterprise Size", "Firms", "Employment"]
+    classes = {"01: Total": 100, "02: <5 employees": 5, "06: <20 employees": 20,
+               "07: 20-24 employees": 10, "19: <500 employees": 55, "20: 500-749 employees": 15,
+               "26: 5,000+ employees": 30}  # fmt: skip
+    rows = [["00", "x", "311", "Food", name, 1, jobs] for name, jobs in classes.items()]
+    rows += [["00", "x", "312", "Drinks", "01: Total", 1, 8]]  # no smaller companies are listed
+    rows += [["00", "x", "312", "Drinks", "26: 5,000+ employees", 1, 8]]
+    even([["Title"], heads, *rows]).to_excel(
+        tmp_path / "us_state_naics_detailedsizes_2022.xlsx", header=False, index=False
+    )
+    found = parse.parse_source("census_susb", tmp_path)["company_sizes"]
+    by_size = found.pivot(index="industry", columns="size", values="jobs")
+    assert by_size.loc["311"].to_dict() == {"small": 20, "medium": 35, "large": 45}
+    assert by_size.loc["312"].to_dict() == {"small": 0, "medium": 0, "large": 8}
+
+
+def test_concentration_as_published(tmp_path: Path) -> None:
+    rows = [
+        {"NAICS2022": "311", "CONCENFI": "001", "CONCENFI_LABEL": "All firms", "VAL_PCT": "100"},
+        {"NAICS2022": "311", "CONCENFI": "604", "CONCENFI_LABEL": "4 largest firms",
+         "VAL_PCT": "25.5"},
+        {"NAICS2022": "311", "CONCENFI": "608", "CONCENFI_LABEL": "8 largest firms",
+         "VAL_PCT": "40"},
+        {"NAICS2022": "312", "CONCENFI": "604", "CONCENFI_LABEL": "4 largest firms",
+         "VAL_PCT": "D"},
+    ]  # fmt: skip
+    write(tmp_path, "EC2200SIZECONCEN.dat", rows, "|")
+    found = parse.parse_source("census_concentration", tmp_path)["concentration"]
+    assert found.to_numpy().tolist() == [["311", 0.255]]
+    write(tmp_path, "EC2200SIZECONCEN.dat", rows[:1], "|")
+    with pytest.raises(LayoutError, match="four largest"):
+        parse.parse_source("census_concentration", tmp_path)
 
 
 def test_concentration(tmp_path: Path) -> None:
@@ -460,6 +575,21 @@ def test_share_ownership(tmp_path: Path) -> None:
     found = parse.parse_source("fed_financial_accounts", tmp_path)["share_ownership"]
     now = found[found["year"] == 2023].set_index("series")["value"]
     assert now.to_dict() == {"FL893064105": 100e6, "FL263064105": 20e6}
+
+
+def test_share_ownership_as_published(tmp_path: Path) -> None:
+    """The table was renumbered and its series renamed. Americans' foreign shares aren't counted."""
+    (tmp_path / "l223.csv").write_text("date,LM263092305.Q\n2023:Q4,5\n")
+    (tmp_path / "l224.csv").write_text(
+        "date,LM893064105.Q,LM263164100.Q,LM893064105.Q,LM263064105.Q\n"
+        "2023:Q3,1,1,1,1\n2023:Q4,100,20,100,16\n1945:Q4,10,ND,10,1\n"
+    )
+    found = parse.parse_source("fed_financial_accounts", tmp_path)["share_ownership"]
+    now = found[found["year"] == 2023].set_index("series")["value"]
+    assert now.to_dict() == {"FL893064105": 80e6, "FL263064105": 16e6}
+    (tmp_path / "l224.csv").unlink()
+    with pytest.raises(ValueError, match="share ownership"):
+        parse.parse_source("fed_financial_accounts", tmp_path)
 
 
 # --- households ---
@@ -642,6 +772,8 @@ def test_savings_and_pay_after_time_out(monkeypatch: pytest.MonkeyPatch) -> None
     )
     found = schemas.check_table("savings_check", census_sipp.savings(people))
     assert found.to_numpy().tolist() == [[3.0, HouseholdKind.SINGLE_PARENT, 2, 15_000.0, 700.0]]
+    whole = census_sipp.savings(people.assign(income=5_000))
+    assert schemas.check_table("savings_check", whole)["income"].tolist() == [15_000.0]
     assert census_sipp.pay_after_spells(people).empty  # one person is too few
     monkeypatch.setattr(census_sipp, "FEWEST_PEOPLE", 1)
     spells = schemas.check_table("pay_after_spells", census_sipp.pay_after_spells(people))
@@ -726,6 +858,21 @@ def test_bank_branches(tmp_path: Path) -> None:
         parse.parse_source("fdic_branches", tmp_path)
 
 
+def test_bank_branches_with_totals_in_the_list(tmp_path: Path) -> None:
+    """Totals sit beside the states, and some rows are blank. Nothing is counted twice."""
+    rows = [
+        {"YEAR": "1999", "STNAME": name, "CB_SI": kind, "BRANCHES": count}
+        for name, kind, count in (
+            ("Ohio", "CB", 10), ("Guam", "CB", 1), ("U.S. States and DC", "CB", 10),
+            ("U.S. Territories", "CB", 1), ("All States and Territories", "CB", 11),
+            ("All States and Territories", "SI", 4),
+        )
+    ]  # fmt: skip
+    branches(tmp_path, [*rows, {"YEAR": "1999", "STNAME": "Ohio", "CB_SI": "SI"}], 7)
+    found = parse.parse_source("fdic_branches", tmp_path)["bank_branches"]
+    assert found.to_numpy().tolist() == [[1999, 15]]
+
+
 def test_bank_tellers(tmp_path: Path) -> None:
     for year, head, jobs in (("oes99nat", "occ_titl", "500,000"), ("oesm08nat", "OCC_TITLE", 600)):
         sheet = io.BytesIO()
@@ -742,14 +889,17 @@ def test_spending_by_month(tmp_path: Path) -> None:
     names = sorted({name for names in accounts_names().values() for name in names})
     register = [
         {"%SeriesCode": f"R{i}", "SeriesLabel": f"Real spending: {name}",
-         "MetricName": "Chained Dollars"} for i, name in enumerate(names)
+         "MetricName": "Chained Dollars", "TableId:LineNo": f"T10506:9|T20806:{i}"}
+        for i, name in enumerate(names)
     ]  # fmt: skip
+    # Fixed assets share some names with consumer spending, and are in other tables.
+    assets = register[0] | {"%SeriesCode": "K0", "TableId:LineNo": "FAAt208:3"}
     yearly = register[0] | {"%SeriesCode": "Y0"}  # not in the monthly file
     prices = register[0] | {"%SeriesCode": "P0", "MetricName": "Fisher Price Index"}
-    write(tmp_path, "SeriesRegister.txt", [*register, yearly, prices])
+    write(tmp_path, "SeriesRegister.txt", [*register, assets, yearly, prices])
     write(tmp_path, "NipaDataM.txt",
           [{"%SeriesCode": code, "Period": "2020M02", "Value": "1,234"}
-           for code in ("P0", *(row["%SeriesCode"] for row in register))])  # fmt: skip
+           for code in ("P0", "K0", *(row["%SeriesCode"] for row in register))])  # fmt: skip
     found = parse.parse_source("bea_nipa_monthly", tmp_path)["monthly_spending"]
     assert found["account"].tolist() == names
     assert found.iloc[0].tolist() == [names[0], 2020, 2, 1234]
