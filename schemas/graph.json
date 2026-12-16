@@ -62,6 +62,19 @@
    "leaf": null
   },
   {
+   "id": "ai_spending.total",
+   "label": "What companies spend on AI",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What each industry spends on AI, added up",
+   "formula_tex": "\\sum_i AI_i",
+   "inputs": [
+    "ai_spending.industry.*"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
    "id": "arrears.households_share",
    "label": "Share of households behind on fixed costs",
    "unit": "fraction",
@@ -2691,6 +2704,48 @@
    "leaf": null
   },
   {
+   "id": "savings.investment.total",
+   "label": "AI savings used for investment",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "The extra investment each industry makes, added up",
+   "formula_tex": "\\sum_i \\pi_I S_i",
+   "inputs": [
+    "investment.ai.industry.*"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "savings.kept.industry.{industry}",
+   "label": "AI savings {industry} keeps as profit",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Savings, minus what goes into lower prices, raises and investment",
+   "formula_tex": "(1 - \\pi_P - \\pi_W - \\pi_I) S_i",
+   "inputs": [
+    "savings.industry.{industry}",
+    "savings.prices.industry.{industry}",
+    "raises.industry.{industry}",
+    "investment.ai.industry.{industry}"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "savings.kept.total",
+   "label": "AI savings kept as profit",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What each industry keeps, added up",
+   "formula_tex": "\\sum_i (1 - \\pi_P - \\pi_W - \\pi_I) S_i",
+   "inputs": [
+    "savings.kept.industry.*"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
    "id": "savings.median.kind.{kind}",
    "label": "Typical savings of {kind}",
    "unit": "dollars",
@@ -2707,6 +2762,59 @@
    "start": [
     "data.households.hh_liquid_savings"
    ],
+   "leaf": null
+  },
+  {
+   "id": "savings.prices.industry.{industry}",
+   "label": "AI savings {industry} passes on in lower prices",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "Cost cut passed on per dollar of output, times last quarter's output",
+   "formula_tex": "\\pi_P S_i",
+   "inputs": [
+    "price_cut_share.industry.{industry}",
+    "output.industry.{industry}@previous"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "savings.prices.total",
+   "label": "AI savings passed on in lower prices",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What each industry passes on, added up",
+   "formula_tex": "\\sum_i \\pi_P S_i",
+   "inputs": [
+    "savings.prices.industry.*"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "savings.raises.total",
+   "label": "AI savings paid out in raises",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "The raises each industry pays, added up",
+   "formula_tex": "\\sum_i \\pi_W S_i",
+   "inputs": [
+    "raises.industry.*"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "savings.total",
+   "label": "What AI saves companies",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What AI saves each industry, added up",
+   "formula_tex": "\\sum_i S_i",
+   "inputs": [
+    "savings.industry.*"
+   ],
+   "start": [],
    "leaf": null
   },
   {

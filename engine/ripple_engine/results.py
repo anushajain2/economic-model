@@ -13,6 +13,7 @@ import numpy as np
 
 from ripple_engine.conventions import MIDDLE_FIFTH, NOISE_SEEDS, FloatArray
 from ripple_engine.decompose import CHANNEL_LABELS, channel_effects
+from ripple_engine.nodes import COMPUTED
 from ripple_engine.params import build_params
 from ripple_engine.run import run
 from ripple_engine.scenario import Scenario, to_url_token
@@ -32,6 +33,7 @@ from ripple_engine.uncertainty import (
 
 RESULT, VALUES = "result.json", "values.npz"
 _TILES = "tiles"
+_UNITS = {template.family: template.unit for template in COMPUTED}
 
 
 @dataclass(frozen=True)
@@ -197,6 +199,7 @@ def describe(
                 "name": tile.name,
                 "label": tile.label,
                 "id": tile.node_id,
+                "unit": _UNITS[tile.family],
                 "view": tile.view,
                 "quarter": quarter,
                 "central": float(middle[place]),

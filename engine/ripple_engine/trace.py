@@ -13,6 +13,7 @@ import re
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+from functools import cache
 from graphlib import CycleError, TopologicalSorter
 from types import MappingProxyType
 from typing import Literal
@@ -80,6 +81,7 @@ class NodeTemplate:
         return _split(self.id_pattern)[1]
 
 
+@cache  # asked for every number in every quarter
 def _split(pattern: str) -> tuple[str, str | None]:
     """`a.b.{industry}` -> (`a.b`, `industry`); `a.b` -> (`a.b`, None)."""
     match = re.fullmatch(r"(?P<family>[^{}*]+?)(?:\.\{(?P<key>[a-z_]+)\})?", pattern)

@@ -69,6 +69,13 @@ def test_files_hold_ranges_and_name_made_up_data() -> None:
         assert (tile["low"], tile["high"]) == (low, high)
         assert tile["outside"] == (not low <= tile["central"] <= high)
         quarter = r.TILES[place].quarter(CENTRAL)
+        assert tile["unit"] == (
+            "fraction"
+            if tile["name"] == "unemployment"
+            else "count"
+            if tile["name"] in ("jobs", "ai_work")
+            else "dollars per quarter"
+        )
         assert tile["baseline"] == r.TILES[place].series(CENTRAL, "baseline")[quarter]
         ranking = rank_drivers(runs.drivers, runs.draws, runs.effects["tiles"][:, place])
         shown = made["drivers"][tile["name"]]["top"]

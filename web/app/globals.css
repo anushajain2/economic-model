@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #5c5c5c;
+  --line: #e7e7e7;
+  --axis: #c2c2c2;
+  --accent: #2370cd;
+  --accent-soft: #e8f1fc;
+  --notice: #fff4d6;
+  --notice-line: #e5c15c;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  --up: #257de0;
+  --down: #ec4647;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #a6a6a6;
+    --line: #303030;
+    --axis: #474747;
+    --accent: #6aabf1;
+    --accent-soft: #16273a;
+    --notice: #33290f;
+    --notice-line: #7a6320;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+    --up: #338ced;
+    --down: #eb6263;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-notice: var(--notice);
+  --color-notice-line: var(--notice-line);
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@layer components {
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1rem;
+  }
+
+  .button {
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--axis);
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    font-weight: 550;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+  }
+
+  .button:hover {
+    border-color: var(--accent);
+  }
+
+  .button[aria-pressed="true"],
+  .button[aria-selected="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  .button-main {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--page);
+  }
+
+  .button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  .field {
+    background: var(--surface);
+    border: 1px solid var(--axis);
+    border-radius: 8px;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    width: 100%;
+  }
+
+  .link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* Every number is a door, so it looks like one: a dotted line under plain ink. */
+  .num {
+    cursor: pointer;
+    text-align: inherit;
+    text-decoration: underline dotted var(--axis);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.2em;
+  }
+
+  .num:hover {
+    text-decoration-color: var(--accent);
+    text-decoration-style: solid;
+  }
+
+  .data-table {
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    width: 100%;
+  }
+
+  .data-table th {
+    color: var(--ink-2);
+    font-weight: 550;
+  }
+
+  .data-table th,
+  .data-table td {
+    border-bottom: 1px solid var(--line);
+    padding: 0.5rem 0.75rem 0.5rem 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .data-table .right {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+
+.plot figure,
+.plot svg {
+  margin: 0;
+  max-width: 100%;
+  overflow: visible;
+}
+
+dialog.panel {
+  background: var(--surface);
+  border: 0;
+  border-left: 1px solid var(--line);
+  color: var(--ink);
+  height: 100dvh;
+  margin: 0 0 0 auto;
+  max-height: none;
+  max-width: none;
+  overflow-y: auto;
+  padding: 1.25rem;
+  width: min(100vw, 30rem);
+}
+
+dialog.panel::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow {
+    transition: stroke-width 600ms linear;
+  }
+
+  dialog.panel[open] {
+    animation: slide 180ms ease-out;
+  }
+
+  @keyframes slide {
+    from {
+      transform: translateX(2rem);
+      opacity: 0;
+    }
+  }
+}

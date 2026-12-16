@@ -31,10 +31,18 @@ htmlcov/
 # Web
 node_modules/
 .next/
+next-env.d.ts
+*.tsbuildinfo
 web/out/
+web/public/data/
+web/public/pyodide/
+web/public/workers/
+web/test-results/
+web/playwright-report/
 .wrangler/
 
 # Editors and operating systems
 .DS_Store
 .idea/
 .vscode/
+.claude/

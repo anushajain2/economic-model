@@ -178,6 +178,8 @@ def quarter_values(
     people = {name: measure(population) for name, measure in measures.items()}
     looking, working = float(people["unemployment.total"]), float(people["employment.total"])
     hours = plan.hours_per_output * economy.output[:, None]
+    passed_on = -plan.unit_cost_change * population.before.economy.output
+    kept = plan.saved - passed_on - plan.raises - plan.investment
     values: dict[str, FloatArray | float] = {
         template_of(function).family: value for function, value in by_function.items()
     }
@@ -206,6 +208,14 @@ def quarter_values(
             "price_cut_share.industry": -plan.unit_cost_change,
             "raises.industry": plan.raises,
             "investment.ai.industry": plan.investment,
+            "savings.prices.industry": passed_on,
+            "savings.kept.industry": kept,
+            "savings.total": float(plan.saved.sum()),
+            "savings.prices.total": float(passed_on.sum()),
+            "savings.raises.total": float(plan.raises.sum()),
+            "savings.investment.total": float(plan.investment.sum()),
+            "savings.kept.total": float(kept.sum()),
+            "ai_spending.total": float(market.ai_spend.sum()),
             "profits.industry": economy.profits,
             "profits.total": float(economy.profits.sum()),
             "dividends.total": paid("dividends"),

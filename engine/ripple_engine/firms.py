@@ -132,7 +132,8 @@ def choose_people(
     target never takes fewer people.
     """
     chosen = np.zeros(cell.size, dtype=np.bool_)
-    people = np.flatnonzero(cell >= 0)
+    # Nobody is taken from a cell that needs nobody, and sorting is slow, so leave those out.
+    people = np.flatnonzero((cell >= 0) & (target[cell] > 0))
     if people.size == 0:
         return chosen
     people = people[np.lexsort((order[people], cell[people]))]

@@ -491,6 +491,21 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
     "investment.ai.industry": lambda u: (
         u.now("savings.industry") * u.company_share(CompanyChoice.INVESTMENT)
     ),
+    "savings.prices.industry": lambda u: (
+        u.now("price_cut_share.industry") * u.before("output.industry")
+    ),
+    "savings.kept.industry": lambda u: (
+        u.now("savings.industry")
+        - u.now("savings.prices.industry")
+        - u.now("raises.industry")
+        - u.now("investment.ai.industry")
+    ),
+    "savings.total": lambda u: u.now("savings.industry").sum(axis=1),
+    "savings.prices.total": lambda u: u.now("savings.prices.industry").sum(axis=1),
+    "savings.raises.total": lambda u: u.now("raises.industry").sum(axis=1),
+    "savings.investment.total": lambda u: u.now("investment.ai.industry").sum(axis=1),
+    "savings.kept.total": lambda u: u.now("savings.kept.industry").sum(axis=1),
+    "ai_spending.total": lambda u: u.now("ai_spending.industry").sum(axis=1),
     "dividends.total": dividends,
     "dividends.households.total": lambda u: (
         u.now("dividends.total") * (1 - u.parameter("dividends.foreign_share"))

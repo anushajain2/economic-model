@@ -20,3 +20,25 @@ jobs:
       - run: make lint
       - run: make test
       - run: make economics
+
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: make setup
+      - run: make web-setup
+      # A small made-up economy: these checks are about the pages, not the numbers.
+      - run: uv run --locked ripple example --copies 20
+      - run: uv run --locked ripple presets build --runs 24 --data data/example
+      - run: make web-data
+      - run: make web-lint
+      - run: make web-test
+      - run: cd web && npx playwright install --with-deps chromium
+      - run: make web-e2e

@@ -1,4 +1,5 @@
-.PHONY: setup test lint economics format schemas data-download data-parse data-build laws
+.PHONY: setup test lint economics format schemas data-download data-parse data-build laws \
+	web-setup web-data web-lint web-test web-e2e web
 
 setup:
 	uv sync --locked
@@ -40,3 +41,27 @@ data-build:
 # Lists the tax, benefit and pay laws that still have to be typed in.
 laws:
 	uv run --locked python -m pipeline laws
+
+# --- the website, in `web/` ---
+
+web-setup:
+	cd web && npm ci && node scripts/pyodide.mjs
+
+# Run `ripple example` and `ripple presets build --data data/example` first, or use real data.
+DATA ?= data/example
+web-data:
+	uv run --locked python -m tools.web_data --data $(DATA)
+
+web-lint:
+	cd web && npm run lint
+
+# The same numbers in visitors' browsers as here, and the code the pages share.
+web-test:
+	cd web && npm test
+	uv run --locked python -m tools.web_parity
+
+# Visits every page. `npx playwright install chromium` gets the browser it uses.
+web-e2e:
+	cd web && npm run build && npm run e2e
+
+web: web-data web-lint web-test web-e2e

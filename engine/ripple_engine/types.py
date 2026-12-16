@@ -188,6 +188,9 @@ class ArrayBundle:
                 if not isinstance(value, SparseMatrix):
                     raise ContractError(f"{name} must be a SparseMatrix")
                 continue
+            # Positions are shorter whole numbers in a browser, where Python is 32-bit.
+            if spec.kind is Kind.INT and value.dtype == np.intp:
+                value = value.astype(np.int64, copy=False)
             if value.dtype != spec.dtype:
                 raise ContractError(f"{name} is {value.dtype}, expected {spec.dtype.__name__}")
             if value.ndim != len(spec.dims):
