@@ -15,7 +15,6 @@ def test_registry_file_is_valid_and_every_reasoning_file_exists() -> None:
 def test_unmeasured_parameters_are_marked_as_placeholders() -> None:
     registry = load_registry(ROOT / "params" / "registry.yaml")
     assert [e.id for e in registry.root if e.placeholder] == [
-        "dividends.foreign_share",
         "prices.adjustment_speed",
         "work.gig_pay_ratio",
     ]

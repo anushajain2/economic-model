@@ -568,6 +568,16 @@ def test_ai_use_in_the_base_year() -> None:
     assert found.to_numpy().tolist() == [["31", 0.05]]
 
 
+def test_a_survey_that_did_not_ask_about_ai_in_the_base_year() -> None:
+    question = "In the last two weeks, did this business use Artificial Intelligence (AI)?"
+    answers = pd.DataFrame(
+        {"Sector": ["31"], "Question": [question], "Answer": ["Yes"], "202319": ["."]}
+    )
+    dates = pd.DataFrame({"Smpdt": [202319], "Reference Period Start": ["2023-09-11"]})
+    with pytest.raises(LayoutError, match="no answers about AI from 2023"):
+        census_btos.share_using_ai(answers, dates)
+
+
 def test_share_ownership(tmp_path: Path) -> None:
     (tmp_path / "l223.csv").write_text(
         "date,FL893064105.A,FL263064105.A,FL153064105.A\n2022,90,18,1\n2023,100,20,1\n"

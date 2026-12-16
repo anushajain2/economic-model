@@ -4,6 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from pandera.errors import SchemaError
 from ripple_engine.conventions import Level, SourceType
 
 from pipeline.build import build_base
@@ -71,17 +72,23 @@ def list_laws() -> int:
 
 
 def parse_all() -> int:
-    """Tidy every downloaded source. Returns how many aren't downloaded yet."""
-    missing = 0
+    """Tidy every downloaded source. Returns how many are missing or can't be read."""
+    left = 0
     for source in parsers():
         folder = saved_files(source, RAW)
         if not folder.is_dir():
             say(f"missing  {source} isn't downloaded")
-            missing += 1
+            left += 1
             continue
-        save(parse_source(source, folder), TIDY)
+        try:
+            tables = parse_source(source, folder)
+        except (ValueError, SchemaError) as error:
+            say(f"problem  {source}: {error}")
+            left += 1
+            continue
+        save(tables, TIDY)
         say(f"tidied   {source}")
-    return missing
+    return left
 
 
 def build() -> int:

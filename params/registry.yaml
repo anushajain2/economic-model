@@ -64,13 +64,12 @@
 - id: dividends.foreign_share
   label: Share of dividends paid to owners abroad
   value: 0.2
-  range: [0.0, 0.5]
-  distribution: uniform
+  range: [0.17, 0.21]
+  distribution: triangular
   basis: data
-  reference: "Not computed yet: shares of US companies owned abroad, from the Federal Reserve's Financial Accounts"
+  reference: "Shares of US companies owned abroad at the end of 2023, from the Federal Reserve's Financial Accounts, table L.224. The range covers each year from 2013 to 2024"
   slider: null
   used_by: [engine.setup.prepare]
-  placeholder: true
 
 - id: imports.price_response
   label: How imports respond to US prices

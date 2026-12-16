@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from pipeline.parse.reading import one_member, pick
+from pipeline.parse.reading import LayoutError, one_member, pick
 from pipeline.sources import BASE_YEAR
 
 PERCENT = 100
@@ -43,4 +43,7 @@ def share_using_ai(answers: pd.DataFrame, dates: pd.DataFrame) -> pd.DataFrame:
             "share": shares.mean(axis=1) / PERCENT,
         }
     )
-    return found.dropna()
+    found = found.dropna()
+    if found.empty:
+        raise LayoutError(f"the business survey has no answers about AI from {BASE_YEAR}")
+    return found

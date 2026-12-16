@@ -250,3 +250,22 @@ def test_rural_prices_are_their_own() -> None:
 def test_states_need_a_price_level() -> None:
     with pytest.raises(ValueError, match="no price level for 11"):
         bd.price_levels(TABLES["price_parities"], ["06", "11"])
+
+
+def test_one_problem_source_does_not_stop_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def read(source: str, folder: Path) -> dict[str, pd.DataFrame]:
+        if source == "census_btos":
+            raise ValueError("no answers")
+        return {"table": pd.DataFrame({"a": [1]})}
+
+    monkeypatch.setattr(steps, "saved_files", lambda source, cache: tmp_path)
+    monkeypatch.setattr(steps, "TIDY", tmp_path / "tidy")
+    monkeypatch.setattr(steps, "parse_source", read)
+    assert steps.main(["parse"]) == 1
+    said = capsys.readouterr().out
+    assert "problem  census_btos: no answers" in said
+    assert "tidied   onet_db" in said
+    monkeypatch.setattr(steps, "parse_source", lambda source, folder: read("onet_db", folder))
+    assert steps.main(["parse"]) == 0
