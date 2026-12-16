@@ -39,6 +39,7 @@ def test_a_failure_stays_in_the_report(
 ) -> None:  # fmt: skip
     (tmp_path / "why.yaml").write_text("petrol: Refiners had a fire.\n")
     monkeypatch.setattr(steps, "_snapshot", lambda: snapshot)
+    monkeypatch.setattr(steps, "missing_pieces", list)
     monkeypatch.setattr(steps, "load", lambda _: tables)
     monkeypatch.setattr(steps, "RAW", tmp_path)
     monkeypatch.setattr(steps, "REPORT", tmp_path / "reports" / "report.json")
@@ -59,6 +60,20 @@ def test_a_failure_stays_in_the_report(
     assert "close 0.40 of the gap" in capsys.readouterr().out
     monkeypatch.setattr(steps, "load", lambda _: {})
     assert steps.main(["speed"]) == 1
+
+
+def test_without_data_it_says_what_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("BASE", "EXPOSURE", "POLICIES"):
+        monkeypatch.setattr(steps, name, tmp_path / name.lower())
+    (tmp_path / "base").mkdir()
+    for step in ("run", "speed"):
+        assert steps.main([step]) == 1
+        said = capsys.readouterr().out
+        assert "missing" in said
+        assert "exposure" in said
+        assert "base" not in said
 
 
 def test_the_written_explanations_belong_to_events() -> None:

@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const PORT = 4174;
+const PHONE = { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
 export default defineConfig({
   testDir: "e2e",
@@ -17,12 +18,10 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROMIUM || undefined },
   },
   projects: [
-    { name: "computer", use: { viewport: { width: 1280, height: 800 } } },
-    {
-      name: "phone",
-      use: { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-      testMatch: /pages|budgets/,
-    },
+    // Run on its own, before the rest: a busy processor would make every page look slow.
+    { name: "speed", use: PHONE, testMatch: /budgets/ },
+    { name: "computer", use: { viewport: { width: 1280, height: 800 } }, testIgnore: /budgets/ },
+    { name: "phone", use: PHONE, testMatch: /pages/ },
   ],
   webServer: { command: "node scripts/serve.mjs", env: { PORT: String(PORT) }, port: PORT, reuseExistingServer: false },
 });

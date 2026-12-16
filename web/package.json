@@ -9,7 +9,7 @@
     "serve": "node scripts/serve.mjs",
     "lint": "eslint . && tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test --project=speed --workers=1 && playwright test --project=computer --project=phone"
   },
   "dependencies": {
     "@observablehq/plot": "^0.6.19",

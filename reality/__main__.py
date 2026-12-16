@@ -38,6 +38,11 @@ def say(text: str) -> None:
     sys.stdout.write(text + "\n")
 
 
+def missing_pieces() -> list[Path]:
+    """What has to be built before anything can be compared."""
+    return [path for path in (BASE, EXPOSURE, POLICIES) if not path.exists()]
+
+
 def _snapshot() -> Snapshot:
     versions = SnapshotVersions(data="2000.1", trials="0.0", behaviour="0.0")  # never published
     return assemble(
@@ -113,7 +118,12 @@ def main(arguments: list[str] | None = None) -> int:
     steps = parser.add_subparsers(dest="step", required=True)
     steps.add_parser("run", help="compare the model with five past events")
     steps.add_parser("speed", help="measure how fast prices adjust")
-    return int({"run": run, "speed": speed}[parser.parse_args(arguments).step]() > 0)
+    step = {"run": run, "speed": speed}[parser.parse_args(arguments).step]
+    if pieces := missing_pieces():
+        for path in pieces:
+            say(f"missing  {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}")
+        return 1
+    return int(step() > 0)
 
 
 if __name__ == "__main__":

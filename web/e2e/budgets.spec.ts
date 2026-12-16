@@ -9,8 +9,7 @@ const FIRST_PAINT_MS = 1500;
 const INTERACTIVE_MS = 2500;
 const MOST_SCRIPT_BYTES = 300 * 1024;
 
-test("the front page is quick and small", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "budgets are for phones");
+test("the front page is quick and small", async ({ page }) => {
   const phone = await page.context().newCDPSession(page);
   await phone.send("Network.enable");
   await phone.send("Network.emulateNetworkConditions", NETWORK);
@@ -21,9 +20,18 @@ test("the front page is quick and small", async ({ page, isMobile }) => {
     const content = await answer.body().catch(() => null);
     if (content) scripts.set(answer.url(), brotliCompressSync(content).length);
   });
+  // The page notes the moment the map appears. Asking from outside would only find out later.
+  await page.addInitScript(() => {
+    const watch = new MutationObserver(() => {
+      if (!document.querySelector("[data-chart=ripple-map] path")) return;
+      performance.mark("map");
+      watch.disconnect();
+    });
+    watch.observe(document, { childList: true, subtree: true });
+  });
   await page.goto("/", { waitUntil: "commit" });
-  await expect(page.locator("[data-chart=ripple-map] path").first()).toBeAttached();
-  const ready = await page.evaluate(() => performance.now());
+  await page.waitForFunction(() => performance.getEntriesByName("map").length > 0);
+  const ready = await page.evaluate(() => performance.getEntriesByName("map")[0]!.startTime);
   const paint = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]!.startTime);
   await page.waitForLoadState("networkidle");
   const size = [...scripts.values()].reduce((a, b) => a + b, 0);
