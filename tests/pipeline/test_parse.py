@@ -1,5 +1,7 @@
 """Every reader on a small invented file in the published layout."""
 
+import io
+import json
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -10,6 +12,7 @@ import pytest
 from ripple_engine.conventions import AreaType, HouseholdKind, Status, Tenure
 
 from pipeline import parse, schemas
+from pipeline.crosswalks.spending import accounts_names
 from pipeline.parse import (
     bea_io_summary,
     bls_nem,
@@ -677,3 +680,79 @@ def test_tables_are_saved_and_loaded(tmp_path: Path) -> None:
     pd.testing.assert_frame_equal(
         parse.load(tmp_path / "tidy")["transfers"], table, check_dtype=False
     )
+
+
+# --- past events ---
+
+
+def test_jobs_by_month(tmp_path: Path) -> None:
+    """Only counts of everyone employed, before adjusting for seasons, in thousands."""
+    rows = [
+        {"series_id": f"{name}  ", "year": 2020, "period": period, "value": value,
+         "footnote_codes": ""}
+        for name, period, value in (
+            ("CEU7072200001", "M02", "12.5"), ("CES7072200001", "M02", "99"),
+            ("CEU7072200003", "M02", "14"), ("CEU7000000001", "M02", "50"),
+            ("CEU7072251101", "M02", "5"),
+        )
+    ]  # fmt: skip
+    write(tmp_path, "ce.data.0.AllCESSeries", rows, sep="\t")
+    codes = {"70722000": "722", "70000000": "-", "70722511": "722511,2"}
+    write(tmp_path, "ce.industry",
+          [{"industry_code": a, "naics_code": b} for a, b in codes.items()], sep="\t")  # fmt: skip
+    found = parse.parse_source("bls_ces", tmp_path)["monthly_jobs"]
+    assert found.to_numpy().tolist() == [["722", 2020, 2, 12_500]]
+
+
+def branches(folder: Path, rows: list[dict[str, Any]], total: int) -> None:
+    content = {"meta": {"total": total}, "data": [{"data": row} for row in rows]}
+    (folder / "summary").write_text(json.dumps(content))
+
+
+def test_bank_branches(tmp_path: Path) -> None:
+    rows = [
+        {"YEAR": "1999", "STNAME": state, "CB_SI": kind, "BRANCHES": 10}
+        for state in ("Ohio", "Utah")
+        for kind in ("CB", "SI")
+    ]
+    branches(tmp_path, [*rows, {"YEAR": "2008", "BRANCHES": 60}], 5)
+    found = parse.parse_source("fdic_branches", tmp_path)["bank_branches"]
+    assert found.to_numpy().tolist() == [[1999, 40], [2008, 60]]
+    branches(tmp_path, rows, 5)
+    with pytest.raises(LayoutError, match="cut short"):
+        parse.parse_source("fdic_branches", tmp_path)
+    branches(tmp_path, [{"YEAR": "1999"}], 1)
+    with pytest.raises(LayoutError, match="no BRANCHES"):
+        parse.parse_source("fdic_branches", tmp_path)
+
+
+def test_bank_tellers(tmp_path: Path) -> None:
+    for year, head, jobs in (("oes99nat", "occ_titl", "500,000"), ("oesm08nat", "OCC_TITLE", 600)):
+        sheet = io.BytesIO()
+        even([["A note"], ["occ_code", head, "tot_emp"], ["43-3071", "Tellers", jobs],
+              ["43-3099", "Clerks", 5]]).to_excel(sheet, header=False, index=False)  # fmt: skip
+        with zipfile.ZipFile(tmp_path / f"{year}.zip", "w") as archive:
+            archive.writestr("field_descriptions.xlsx", b"never opened")
+            archive.writestr(f"national_{year}.xlsx", sheet.getvalue())
+    found = parse.parse_source("historical_tellers", tmp_path)["bank_tellers"]
+    assert found.to_numpy().tolist() == [[1999, 500_000], [2008, 600]]
+
+
+def test_spending_by_month(tmp_path: Path) -> None:
+    names = sorted({name for names in accounts_names().values() for name in names})
+    register = [
+        {"%SeriesCode": f"R{i}", "SeriesLabel": f"Real spending: {name}",
+         "MetricName": "Chained Dollars"} for i, name in enumerate(names)
+    ]  # fmt: skip
+    yearly = register[0] | {"%SeriesCode": "Y0"}  # not in the monthly file
+    prices = register[0] | {"%SeriesCode": "P0", "MetricName": "Fisher Price Index"}
+    write(tmp_path, "SeriesRegister.txt", [*register, yearly, prices])
+    write(tmp_path, "NipaDataM.txt",
+          [{"%SeriesCode": code, "Period": "2020M02", "Value": "1,234"}
+           for code in ("P0", *(row["%SeriesCode"] for row in register))])  # fmt: skip
+    found = parse.parse_source("bea_nipa_monthly", tmp_path)["monthly_spending"]
+    assert found["account"].tolist() == names
+    assert found.iloc[0].tolist() == [names[0], 2020, 2, 1234]
+    write(tmp_path, "SeriesRegister.txt", register[1:])
+    with pytest.raises(LayoutError, match=f"0 monthly series are called {names[0]}"):
+        parse.parse_source("bea_nipa_monthly", tmp_path)

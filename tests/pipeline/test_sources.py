@@ -57,7 +57,7 @@ def cache(tmp_path: Path) -> Path:
 
 def test_every_source_loads_and_points_at_files() -> None:
     sources = load_sources()
-    assert len(sources) == 30
+    assert len(sources) == 31
     for source in sources:
         kept_here = source.source_type in (SourceType.LAW, SourceType.PRICE_LIST)
         assert bool(source.urls) != kept_here, source.id

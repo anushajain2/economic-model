@@ -7,7 +7,7 @@ from pathlib import Path
 from ripple_engine.conventions import Level, SourceType
 
 from pipeline.build import build_base
-from pipeline.download import DownloadError, download, record_checksums, verify
+from pipeline.download import DownloadError, download, record_checksums, saved_files, verify
 from pipeline.laws import FAMILIES, read_laws, unfinished
 from pipeline.manifest import build_manifest, check_evidence_rule
 from pipeline.parse import load, parse_source, parsers, save
@@ -74,7 +74,7 @@ def parse_all() -> int:
     """Tidy every downloaded source. Returns how many aren't downloaded yet."""
     missing = 0
     for source in parsers():
-        folder = RAW / source
+        folder = saved_files(source, RAW)
         if not folder.is_dir():
             say(f"missing  {source} isn't downloaded")
             missing += 1

@@ -11,10 +11,13 @@ from ripple_engine.types import array_specs
 from pipeline import __main__ as steps
 from pipeline import build as bd
 from pipeline.crosswalks.spending import categories
+from pipeline.download import folder_of
 from pipeline.laws import read_laws
+from pipeline.parse import load
 from pipeline.population.package import compare_savings
 from pipeline.reconcile_report import CrossCheckError
 from pipeline.registry import load_registry, values_at
+from pipeline.sources import get_source
 from tests.fixtures import country
 from tests.pipeline.test_laws import toy_files, write
 
@@ -191,6 +194,34 @@ def test_steps_say_what_is_missing(
     monkeypatch.setattr(steps, "RULES", tmp_path)
     assert steps.main(["build"]) == 1
     assert "law files still to fill in" in capsys.readouterr().out
+
+
+def test_files_are_read_from_where_they_were_saved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The three lists of monthly numbers come from one publisher in one layout."""
+    monkeypatch.setattr(steps, "RAW", tmp_path / "raw")
+    monkeypatch.setattr(steps, "TIDY", tmp_path / "tidy")
+    for source, name, series in (
+        ("bls_ces", "ce.data.0.AllCESSeries", "CEU7072200001"),
+        ("bls_cpi", "cu.data.0.Current", "CUUR0000SA0"),
+        ("bls_ppi", "pc.data.0.Current", "PCU324110324110"),
+    ):
+        folder = folder_of(get_source(source), tmp_path / "raw")
+        folder.mkdir(parents=True)
+        (folder / name).write_text(
+            f"series_id\tyear\tperiod\tvalue\tfootnote_codes\n{series}\t2023\tM01\t7.5\t\n"
+        )
+    (folder_of(get_source("bls_ces"), tmp_path / "raw") / "ce.industry").write_text(
+        "industry_code\tnaics_code\tindustry_name\n70722000\t722\tFood services\n"
+    )
+    steps.main(["parse"])
+    tables = load(tmp_path / "tidy")
+    assert {name: table.iloc[:, 0].tolist() for name, table in tables.items()} == {
+        "monthly_jobs": ["722"],
+        "consumer_prices": ["CUUR0000SA0"],
+        "producer_prices": ["PCU324110324110"],
+    }
 
 
 def test_savings_and_debts_are_in_base_year_dollars(base: bd.BaseYearData) -> None:

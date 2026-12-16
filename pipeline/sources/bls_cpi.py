@@ -12,5 +12,4 @@ SOURCE = Source(
     urls=("https://download.bls.gov/pub/time.series/cu/cu.data.0.Current",),
     release="2026-12",
     by_hand=True,
-    checks_only=True,
 )

@@ -123,7 +123,7 @@ def build_base(
         unemployment=national["unemployment_benefits"],
     )
     population = build_population(
-        tables, jobs, benefits, rules, price_rise(tables["monthly_series"]), seed, size
+        tables, jobs, benefits, rules, price_rise(tables["consumer_prices"]), seed, size
     )
     check_arrays(population.arrays)
 

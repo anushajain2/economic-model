@@ -28,6 +28,7 @@ from behaviour.situations import (
 )
 from behaviour.types import find_types, name_of
 from pipeline.build import BaseYearData
+from pipeline.download import saved_files
 from pipeline.parse import save
 from pipeline.release import assemble, save_base
 from tests.behaviour.answers import company, household
@@ -159,9 +160,13 @@ def world(tmp_path: Path, base: BaseYearData, monkeypatch: pytest.MonkeyPatch) -
         for home in range(60)
         for month, work in ((1, 4), (4, 1 if home < 30 else 4))
     ]
-    for name, rows in (("census_cps_basic/apr23pub", jobs), ("bls_ce_pumd/fmli231", interviews())):
-        (tmp_path / "raw" / name).parent.mkdir(parents=True)
-        pd.DataFrame(rows).to_csv(tmp_path / "raw" / f"{name}.csv", index=False)
+    for source, name, rows in (
+        ("census_cps_basic", "apr23pub.csv", jobs),
+        ("bls_ce_pumd", "fmli231.csv", interviews()),
+    ):
+        folder = saved_files(source, tmp_path / "raw")
+        folder.mkdir(parents=True)
+        pd.DataFrame(rows).to_csv(folder / name, index=False)
     price = PostedPrice.model_validate(
         {"provider": "A", "version": "alpha-1", "input": 2, "cached_input": 1, "cache_write": 2,
          "output": 10, "read_on": "2026-01-01", "page": "https://a.example"}

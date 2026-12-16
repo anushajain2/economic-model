@@ -185,7 +185,7 @@ def tables() -> dict[str, pd.DataFrame]:
         "price_parities": pd.DataFrame(
             {"state": ["06", "39"], "metropolitan": True, "index": [1.12, 0.92]}
         ),
-        "monthly_series": pd.DataFrame(
+        "consumer_prices": pd.DataFrame(
             {"series": "CUUR0000SA0", "year": [2022, 2023], "month": 13, "value": [100.0, 104.0]}
         ),
         "company_sizes": pd.DataFrame(

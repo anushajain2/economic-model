@@ -1,4 +1,4 @@
-.PHONY: setup test lint economics format schemas data-download data-parse data-build laws \
+.PHONY: setup test lint economics format schemas data-download data-parse data-build laws reality \
 	web-setup web-data web-lint web-test web-e2e web \
 	workers-setup workers-lint workers-test workers-evals
 
@@ -38,6 +38,10 @@ data-parse:
 
 data-build:
 	uv run --locked python -m pipeline build
+
+# Compares the model with past events, once the data, trials and behaviour are in place.
+reality:
+	uv run --locked python -m reality run
 
 # Lists the tax, benefit and pay laws that still have to be typed in.
 laws:

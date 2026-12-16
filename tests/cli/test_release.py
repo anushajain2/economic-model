@@ -15,6 +15,7 @@ from typer.testing import CliRunner
 from pipeline.manifest import Manifest
 from pipeline.registry import load_registry
 from pipeline.release import BEHAVIOUR, SOURCES, TRIALS, save_base
+from reality import EVENTS
 from tests.pipeline.test_release import built, exposure, policies
 from trials.package import Anchor, ReleaseError
 
@@ -47,8 +48,13 @@ def pieces(tmp_path_factory: pytest.TempPathFactory) -> release.Parts:
     (folder / "reality.json").write_text(
         json.dumps(
             [
-                {"name": "one", "passed": True},
-                {"name": "two", "passed": False, "explanation": "The data stop too early."},
+                {
+                    "id": name,
+                    "name": name,
+                    "passed": name != "tellers",
+                    "explanation": "The data stop too early." if name == "tellers" else "",
+                }
+                for name in EVENTS
             ]
         )
     )
@@ -95,7 +101,16 @@ def test_todays_registry_isnt_ready() -> None:
     [
         ("behaviour_report", {"held_out_year": {"passed": False}}, "misses the held-out year"),
         ("reality", [], "no reality check"),
-        ("reality", [{"name": "two", "passed": False, "explanation": " "}], "two fails without"),
+        (
+            "reality",
+            [{"id": "two", "name": "two", "passed": False, "explanation": " "}],
+            "two fails without",
+        ),
+        (
+            "reality",
+            [{"id": "two", "name": "two", "passed": True}],
+            "tellers has not been compared",
+        ),
     ],
 )
 def test_a_failed_check_stops_it(

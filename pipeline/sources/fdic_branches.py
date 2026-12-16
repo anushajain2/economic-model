@@ -9,8 +9,10 @@ SOURCE = Source(
     title="Bank branches by year",
     publisher="Federal Deposit Insurance Corporation",
     source_type=SourceType.ADMINISTRATIVE,
-    urls=("https://banks.data.fdic.gov/api/summary",),
+    urls=(
+        "https://api.fdic.gov/banks/summary?filters=YEAR:%5B%221999%22%20TO%20%222008%22%5D"
+        "&fields=YEAR,STNAME,CB_SI,BRANCHES&limit=10000&format=json",
+    ),
     release="2026-12",
     checks_only=True,
-    notes="The address answers with the fields asked for: year and branches.",
 )

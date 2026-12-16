@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
 import { LoadSite } from "@/components/LoadSite";
-import { Num } from "@/components/Num";
 import { checksFile } from "@/lib/files";
 
 export const metadata: Metadata = { title: "Checks" };
 
 const EVENTS = [
-  { title: "Payments to households in 2020", asks: "Do simulated households spend about as much of the money as real ones did?" },
-  { title: "Lockdown in April 2020", asks: "When people stop spending, do the same industries lose jobs?" },
-  { title: "The rise in petrol prices in 2022", asks: "Do prices rise most where transport matters most?" },
-  { title: "The tariff on washing machines in 2018", asks: "Does the price of appliances move as it did?" },
-  { title: "Cash machines and bank tellers", asks: "Do jobs survive when machines take over part of the work?" },
+  { id: "payments", title: "Payments to households in 2020", asks: "Do simulated households spend about as much of the money as real ones did?" },
+  { id: "lockdown", title: "Lockdown in April 2020", asks: "When people stop spending, do the same industries lose jobs?" },
+  { id: "petrol", title: "The rise in petrol prices in 2022", asks: "Do prices rise most where transport matters most?" },
+  { id: "washing_machines", title: "The tariff on washing machines in 2018", asks: "Does the price of appliances move as it did?" },
+  { id: "tellers", title: "Cash machines and bank tellers", asks: "Do jobs survive when machines take over part of the work?" },
 ];
+
+const percent = (share: number) => `${(100 * share).toFixed(1).replace("-", "\u2212")}%`;
 
 export default function Page() {
   const { reality, heldOut } = checksFile();
+  const done = reality?.length ?? 0;
+  const waiting = EVENTS.filter((one) => !reality?.some((done) => done.id === one.id));
   return (
     <>
       <LoadSite />
@@ -25,25 +28,43 @@ export default function Page() {
       <div className="mt-6 space-y-4">
         <section className="card">
           <h2>Past events</h2>
-          {reality === null ? (
-            <>
-              <p className="mt-2">These checks have not been run yet, because they need real data. Until then, nothing here shows that the model is right. This is what they will ask:</p>
-              <ul className="mt-3 space-y-2 text-sm">
-                {EVENTS.map((one) => <li key={one.title}><strong>{one.title}.</strong> {one.asks}</li>)}
-              </ul>
-            </>
-          ) : (
+          {done > 0 && (
             <ul className="mt-3 divide-y divide-line">
-              {reality.map((one) => (
-                <li key={one.name} className="py-3">
+              {reality!.map((one) => (
+                <li key={one.id} className="py-4">
                   <h3>{one.name}: {one.passed ? "passed" : "failed"}</h3>
-                  {one.model !== undefined && one.measured !== undefined && (
-                    <p className="text-sm">Ripple: <Num id="assumption.steady_baseline" value={one.model} unit={null} view="scenario" />. Measured: <Num id="assumption.steady_baseline" value={one.measured} unit={null} view="scenario" />.</p>
-                  )}
-                  {one.explanation && <p className="text-sm text-ink-2">{one.explanation}</p>}
+                  <p className="mt-1 max-w-2xl text-sm text-ink-2">{one.rule}</p>
+                  <table className="mt-2 text-sm">
+                    <thead><tr><th className="pr-6 text-left">Change or share</th><th className="pr-6 text-right">Ripple</th><th className="text-right">Measured</th></tr></thead>
+                    <tbody>
+                      {one.rows.map((row) => (
+                        <tr key={row.what}>
+                          <th scope="row" className="pr-6 text-left font-normal">{row.what}</th>
+                          <td className="pr-6 text-right">{percent(row.model)}</td>
+                          <td className="text-right">
+                            {percent(row.measured)}
+                            {row.low !== null && row.high !== null && <span className="text-ink-2"> ({percent(row.low)} to {percent(row.high)})</span>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {one.explanation && <p className="mt-2 max-w-2xl text-sm">{one.explanation}</p>}
                 </li>
               ))}
             </ul>
+          )}
+          {waiting.length > 0 && (
+            <>
+              <p className="mt-3">
+                {done > 0
+                  ? "These have not been run yet, because they need more data:"
+                  : "These checks have not been run yet, because they need real data. Until then, nothing here shows that the model is right. This is what they will ask:"}
+              </p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {waiting.map((one) => <li key={one.id}><strong>{one.title}.</strong> {one.asks}</li>)}
+              </ul>
+            </>
           )}
         </section>
         <section className="card">

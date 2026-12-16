@@ -13,6 +13,7 @@ dependencies = [
     "pyyaml>=6.0", # reads the parameter registry and scenario files
     "ripple-cli",
     "ripple-engine",
+    "xlrd>=2", # reads the older yearly job files
 ]
 
 [dependency-groups]
@@ -82,4 +83,4 @@ extend-immutable-calls = ["ripple_engine.types.array"] # wraps dataclasses.field
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["ripple_engine", "pipeline", "trials", "behaviour", "tools", "ripple"]
+packages = ["ripple_engine", "pipeline", "trials", "behaviour", "reality", "tools", "ripple"]

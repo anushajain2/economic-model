@@ -13,6 +13,7 @@ from pipeline.__main__ import BASE, MANIFEST
 from pipeline.manifest import EvidenceRuleError, Manifest, check_evidence_rule
 from pipeline.registry import load_registry, missing_reasoning_files
 from pipeline.release import assemble, load_base, source_records
+from reality import EVENTS
 from ripple import ROOT
 from trials.__main__ import RESULTS as TRIALS
 from trials.package import ReleaseError, check_anchors, read_anchors
@@ -71,7 +72,12 @@ def reality_problems(parts: Parts) -> list[str]:
     checks: Any = json.loads(parts.reality.read_text())
     if not checks:
         return ["no reality check has been run"]
+    run = {one["id"] for one in checks}
     return [
+        f"{name} has not been compared with the model"
+        for id_, name in EVENTS.items()
+        if id_ not in run
+    ] + [
         f"{one['name']} fails without an explanation"
         for one in checks
         if not one["passed"] and not one.get("explanation", "").strip()

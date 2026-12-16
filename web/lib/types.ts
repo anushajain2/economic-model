@@ -217,7 +217,14 @@ export interface TrialActivity {
 
 export interface Checks {
   reality:
-    | { name: string; passed: boolean; explanation?: string; model?: number; measured?: number }[]
+    | {
+        id: string;
+        name: string;
+        rule: string;
+        passed: boolean;
+        explanation: string;
+        rows: { what: string; model: number; measured: number; low: number | null; high: number | null }[];
+      }[]
     | null;
   heldOut: { passed: boolean } | null;
 }

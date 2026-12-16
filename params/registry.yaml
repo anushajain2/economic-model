@@ -138,7 +138,7 @@
   range: [0.25, 1.0]
   distribution: uniform
   basis: measurement
-  reference: "Not measured yet: to be calibrated to weekly gasoline prices and consumer price series"
+  reference: "Not measured yet: to be fitted to refinery and consumer prices in the petrol rise of 2010 to 2011"
   slider: null
   used_by: [engine.io_model.adjust_prices]
   placeholder: true

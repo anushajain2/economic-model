@@ -234,7 +234,7 @@ SCHEMAS: dict[str, pa.DataFrameSchema] = {
             "record": (TEXT, ANY),
         },
     ),
-    "monthly_series": _table(
+    "consumer_prices": _table(
         ["series", "year", "month"],
         {
             "series": (TEXT, ANY),
@@ -243,6 +243,35 @@ SCHEMAS: dict[str, pa.DataFrameSchema] = {
             "value": (NUMBER, ANY),
         },
     ),
+    "producer_prices": _table(
+        ["series", "year", "month"],
+        {
+            "series": (TEXT, ANY),
+            "year": (WHOLE, ANY),
+            "month": (WHOLE, pa.Check.in_range(1, 13)),
+            "value": (NUMBER, ANY),
+        },
+    ),
+    "monthly_jobs": _table(
+        ["industry", "year", "month"],
+        {
+            "industry": (TEXT, ANY),
+            "year": (WHOLE, ANY),
+            "month": (WHOLE, pa.Check.in_range(1, 13)),
+            "jobs": (NUMBER, POSITIVE),
+        },
+    ),
+    "monthly_spending": _table(
+        ["account", "year", "month"],
+        {
+            "account": (TEXT, ANY),
+            "year": (WHOLE, ANY),
+            "month": (WHOLE, pa.Check.in_range(1, 13)),
+            "value": (NUMBER, POSITIVE),
+        },
+    ),
+    "bank_branches": _table(["year"], {"year": (WHOLE, ANY), "branches": (NUMBER, POSITIVE)}),
+    "bank_tellers": _table(["year"], {"year": (WHOLE, ANY), "tellers": (NUMBER, POSITIVE)}),
     "pay_after_spells": _table(
         ["quarters_out"],
         {

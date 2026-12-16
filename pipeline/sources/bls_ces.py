@@ -9,7 +9,10 @@ SOURCE = Source(
     title="Jobs by industry, monthly",
     publisher="Bureau of Labor Statistics",
     source_type=SourceType.STATISTICAL_TABLE,
-    urls=("https://download.bls.gov/pub/time.series/ce/ce.data.0.AllCESSeries",),
+    urls=(
+        "https://download.bls.gov/pub/time.series/ce/ce.data.0.AllCESSeries",
+        "https://download.bls.gov/pub/time.series/ce/ce.industry",
+    ),
     release="2026-12",
     by_hand=True,
     checks_only=True,

@@ -2307,7 +2307,7 @@
    "start": [],
    "leaf": {
     "kind": "assumption",
-    "ref": "Not measured yet: to be calibrated to weekly gasoline prices and consumer price series",
+    "ref": "Not measured yet: to be fitted to refinery and consumer prices in the petrol rise of 2010 to 2011",
     "url": null
    }
   },

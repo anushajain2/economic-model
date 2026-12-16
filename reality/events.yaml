@@ -1,0 +1,28 @@
+# The past events the model is compared with. Nothing here comes from a study: only laws, dates
+# and the names of published series.
+petrol:
+  start: [2021, 4]  # the last quarter before the rise
+  end: [2022, 2]
+  refinery_price: PCU324110324110  # producer price, petroleum refineries
+  # An earlier rise, used to measure how fast prices adjust. It is never used to judge the model.
+  earlier_start: [2010, 3]
+  earlier_end: [2011, 2]
+washing_machines:
+  start: [2017, 4]
+  end: [2018, 3]
+  price: CUUR0000SS30021  # consumer price, laundry equipment
+  tariff: 0.20  # within the quota, in the first year
+  tariff_above_quota: 0.50
+  law: Presidential Proclamation 9694 of January 23, 2018, 83 FR 3553
+lockdown:
+  start: [2020, 2]
+  end: [2020, 4]
+consumer_prices:  # by spending category, where a published series covers the same things
+  housing: CUUR0000SAH
+  groceries: CUUR0000SAF11
+  eating_out: CUUR0000SEFV
+  fuel: CUUR0000SETB
+  transport_services: CUUR0000SAS4
+  vehicles: CUUR0000SETA
+  clothing: CUUR0000SAA
+  medical_care: CUUR0000SAM

@@ -37,6 +37,7 @@ from behaviour.reason import RUNS, Notebook, Reasoned, middle, reason_household
 from behaviour.situations import Homes, describe_homes, situation_facts, situation_words
 from behaviour.types import Types, find_types, name_of
 from pipeline.build import BaseYearData
+from pipeline.download import saved_files
 from pipeline.parse import load
 from pipeline.registry import load_registry
 from pipeline.release import SOURCES, assemble, load_base
@@ -208,7 +209,7 @@ def results() -> int:
     if wrong := shapes(ordered):
         raise ValueError("; ".join(wrong))
 
-    jobs, spending = RAW / "census_cps_basic", RAW / "bls_ce_pumd"
+    jobs, spending = (saved_files(name, RAW) for name in ("census_cps_basic", "bls_ce_pumd"))
     measured = moments.for_calibration(jobs, spending, SEED)
     exposure = unpack(ExposureArrays, EXPOSURE.read_bytes())
     versions = SnapshotVersions(data="2000.1", trials="0.0", behaviour="0.0")  # never published

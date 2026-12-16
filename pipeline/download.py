@@ -14,7 +14,7 @@ from pathlib import Path
 import httpx
 import yaml
 
-from pipeline.sources import Source, SourceError
+from pipeline.sources import Source, SourceError, get_source
 
 ATTEMPTS = 3
 FIRST_WAIT_SECONDS = 2.0
@@ -34,6 +34,11 @@ class ChecksumError(RuntimeError):
 
 def folder_of(source: Source, cache_dir: Path) -> Path:
     return cache_dir / source.id / source.release
+
+
+def saved_files(source_id: str, cache_dir: Path) -> Path:
+    """Where the files of a declared source are kept."""
+    return folder_of(get_source(source_id), cache_dir)
 
 
 def download(
