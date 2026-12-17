@@ -24,6 +24,7 @@ MATRIX = {("236100", "47-2061"): 14e3, ("236100", "11-1011"): 2e3, ("541500", "1
           ("541500", "47-2061"): 3e3, ("611100", "25-2021"): 22e3, ("611100", "11-1011"): 3e3,
           ("999300", "11-1011"): 7e3}  # fmt: skip
 PUBLIC_TEACHERS = 0.7
+PENSION = 1_500.0
 BENEFITS = 1.3  # what employers spend for each dollar of cash pay
 
 
@@ -68,8 +69,10 @@ def people(seed: int = 0) -> tuple[pd.DataFrame, pd.DataFrame]:
                     "employer_insurance": working,
                     "medicare": retired,
                     "medicaid": bool(rng.random() < 0.15),
-                    "public_income": 5_000.0 if retired else 0.0,
-                    "private_income": 2_000.0 if retired else 0.0,
+                    "social_security": 5_000.0 if retired else 0.0,
+                    "pension": PENSION if retired else 0.0,
+                    "interest": 500.0 if retired else -20.0,
+                    "other_income": 300.0 if one % 7 == 0 else 0.0,
                 }
             )
         adults += members
@@ -89,7 +92,7 @@ def people(seed: int = 0) -> tuple[pd.DataFrame, pd.DataFrame]:
                 "children_13_17": int(children[2]),
                 "housing_cost": float(rng.uniform(2_000, 6_000)),
                 "home_value": 0.0 if tenure == Tenure.RENT else float(rng.uniform(1e5, 6e5)),
-                "income": sum(m["earnings"] + m["public_income"] for m in members),
+                "income": sum(m["earnings"] + m["social_security"] for m in members),
             }
         )
     return pd.DataFrame(homes), pd.DataFrame(adults)
@@ -126,7 +129,10 @@ def tables() -> dict[str, pd.DataFrame]:
         card_limit=rng.choice([0.0, 5_000.0], 1_500),
         debt_payment=300.0,
         retirement_savings=20_000.0,
-        equity=rng.choice([0.0, 50_000.0], 1_500),
+        dividends=rng.choice([0.0, 200.0], 1_500),
+        interest=50.0,
+        business_income=lambda table: 6_300.0 * (np.arange(len(table)) % 11 == 0),
+        own_business=lambda table: 1_000.0 * (np.arange(len(table)) % 11 == 0),
     )
     spenders = donors(2).assign(
         region=rng.integers(1, 5, 1_500), record=[str(i) for i in range(1_500)]
@@ -207,7 +213,11 @@ def tables() -> dict[str, pd.DataFrame]:
         ),
         "ai_use": pd.DataFrame({"sector": ["23", "54"], "share": [0.02, 0.06]}),
         "share_ownership": pd.DataFrame(
-            {"series": ["FL263064105", "FL893064105"], "year": 2023, "value": [18.0, 100.0]}
+            {
+                "series": ["FL263064105", "FL893064105"] * 2,
+                "year": [2022, 2022, 2023, 2023],
+                "value": [50.0, 100.0, 18.0, 100.0],
+            }
         ),
         **_work(),
     }
@@ -280,12 +290,34 @@ def _economy(homes: float) -> dict[str, pd.DataFrame]:
         "A4102C": ("Wages and salaries", pay.sum() / BENEFITS),
         "DPCERC": ("Personal consumption expenditures", spending),
         "A053RC": ("Corporate profits before tax", 0.6 * surplus_paid),
-        "B056RC": ("Net dividends", 0.2 * surplus_paid),
+        "A449RC": ("Net dividends", 0.2 * surplus_paid),
+        "B3376C": ("Dividends", 0.036 * surplus_paid),
+        "B703RC": ("Personal dividend income", 0.2 * surplus_paid),
+        "Y379RC": ("Imputed dividends received by persons", 0.02 * surplus_paid),
+        "B1447C": ("Persons", 0.18 * surplus_paid),
         "A041RC": ("Proprietors' income", 0.2 * surplus_paid),
+        "B1200C": ("Net profit of partnerships, IRS", 0.12 * surplus_paid),
+        "B1138C": ("Persons", 0.02 * spending),
+        "W155RC": ("Rental income of persons", 0.01 * spending),
+        "Y208RC": ("Actual household contributions", 0.02 * pay.sum()),
+        "Y203RC": ("Actual employer contributions", 0.03 * pay.sum()),
         "A063RC": ("Government social benefits to persons", 0.2 * spending),
+        "W823RC": ("Social security", 0.09 * spending),
         "W824RC": ("Medicare", 0.02 * spending),
         "W729RC": ("Medicaid", 0.02 * spending),
         "W825RC": ("Unemployment insurance", 0.01 * spending),
+        "W811RC": ("Refundable tax credits", 0.01 * spending),
+        "TRP600": ("Supplemental Nutrition Assistance Program (SNAP)", 0.005 * spending),
+        "TRP700": ("Supplemental security income", 0.005 * spending),
+        "B1599C": ("Supplemental security income", 0.001 * spending),
+        "B1598C": ("Family assistance", 0.001 * spending),
+        "B1600C": ("General assistance", 0.001 * spending),
+        "B1601C": ("Energy assistance", 0.001 * spending),
+        "B4930C": ("Group health insurance", 0.02 * spending),
+        "DIMPRC": ("Financial services furnished without payment", 0.005 * spending),
+        "DMPARC": ("Medical products, appliances, and equipment", 0.03 * spending),
+        "A074RC": ("Personal current taxes", 0.145 * spending),
+        "W071RC": ("Personal current taxes", 0.043 * spending),
     }
     for series, wages in WAGE_SERIES.values():
         totals |= {series: ("Compensation", BENEFITS), wages: ("Wages", 1.0)}
@@ -307,8 +339,9 @@ def _economy(homes: float) -> dict[str, pd.DataFrame]:
         ),
         "national_accounts": pd.DataFrame(
             [
-                {"series": code, "label": label, "year": 2023, "value": value}
+                {"series": code, "label": label, "year": year, "value": value}
                 for code, (label, value) in totals.items()
+                for year in (2021, 2023)
             ]
         ),
         "spending_bridge": _long(bridge, names, codes, ("category", "commodity"))

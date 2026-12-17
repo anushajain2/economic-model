@@ -21,7 +21,9 @@ class HouseholdFlows(ArrayBundle):
     dividends: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     private: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     own_rent: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
+    other_means: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)  # negative: paid
     debt_payments: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
+    plan_savings: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     federal_tax: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     state_tax: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     payroll_tax: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
@@ -31,8 +33,8 @@ class HouseholdFlows(ArrayBundle):
     def disposable(self) -> FloatArray:
         received = self.wages + self.unemployment + self.other_benefits + self.payments
         taxes = self.federal_tax + self.state_tax + self.payroll_tax
-        owned = self.dividends + self.private + self.own_rent
-        return received + owned - taxes - self.debt_payments
+        owned = self.dividends + self.private + self.own_rent + self.other_means
+        return received + owned - taxes - self.debt_payments - self.plan_savings
 
 
 @dataclass(frozen=True, eq=False)

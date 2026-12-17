@@ -10,13 +10,19 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from ripple_engine import government as g
 from ripple_engine import households as h
-from ripple_engine.conventions import CategoryGroup, Situation, Status
+from ripple_engine.conventions import (
+    CategoryGroup,
+    Filing,
+    HouseholdKind,
+    Situation,
+    Status,
+)
 from ripple_engine.firms import payouts
 from ripple_engine.rules_eval import filing_status, pension, schedule_tax
 from ripple_engine.run import run, run_baseline, simulate_quarters
 from ripple_engine.scenario import RevenueUse, baseline_of
 from ripple_engine.setup import prepare
-from ripple_engine.types import HouseholdState
+from ripple_engine.types import HouseholdState, RulesArrays
 
 from tests.fixtures import records
 from tests.fixtures.toy import law
@@ -71,6 +77,73 @@ def test_toy_tax_schedule() -> None:
     assert schedule_tax(np.array([25_000.0]), starts, rates)[0] == pytest.approx(4_000)
 
 
+def only(**incomes: np.ndarray) -> g.Incomes:
+    """These kinds of income, and none of the others."""
+    nothing = np.zeros(next(iter(incomes.values())).size)
+    return g.Incomes(**{name: incomes.get(name, nothing) for name in g.Incomes.__annotations__})
+
+
+def file_return(
+    incomes: g.Incomes,
+    state: np.ndarray,
+    rules: RulesArrays,
+    filing: np.ndarray | None = None,
+    children: np.ndarray | None = None,
+) -> g.TaxBreakdown:
+    """Taxes of single people without children, unless told otherwise."""
+    nobody = np.zeros(state.size, dtype=np.int64)
+    filing = nobody if filing is None else filing
+    return g.income_taxes(incomes, filing, nobody if children is None else children, state, rules)
+
+
+def single_home(**incomes: float) -> g.TaxBreakdown:
+    """A year's taxes for someone who lives alone in state 1, from yearly amounts."""
+    quarterly = {name: np.array([amount / 4]) for name, amount in incomes.items()}
+    taxes = file_return(only(**quarterly), np.array([1]), law.FULL)
+    return replace(taxes, federal=4 * taxes.federal, state=4 * taxes.state)
+
+
+def test_dividends_are_taxed_at_their_own_lower_rates() -> None:
+    """28,000 of rent, with or without 10,000 of dividends on top.
+
+    After the deduction the rent leaves 20,000: 1,000 + 10,000 x 20% = 3,000. Dividends then
+    fill the slice from 20,000 to 30,000, which is above 12,000, at 8% = 800. As more rent the
+    same 10,000 would owe 2,000.
+    """
+    assert single_home(property=28_000).federal[0] == pytest.approx(3_000)
+    assert single_home(property=28_000, dividends=10_000).federal[0] == pytest.approx(3_800)
+    assert single_home(property=38_000).federal[0] == pytest.approx(5_000)
+
+
+def test_people_with_little_else_owe_nothing_on_dividends() -> None:
+    """20,000 of dividends less 8,000 leaves 12,000, all inside the band taxed at 0%."""
+    assert single_home(dividends=20_000).federal[0] == 0
+
+
+def test_part_of_business_profit_is_not_taxed() -> None:
+    """28,000 of profit leaves 20,000 taxable. A quarter of the profit is 7,000, more than a
+    quarter of what's taxable, 5,000. That leaves 15,000: 1,000 + 5,000 x 20%."""
+    assert single_home(property=28_000, business=28_000).federal[0] == pytest.approx(2_000)
+
+
+@pytest.mark.parametrize(
+    ("rent", "benefits", "taxed"),
+    [
+        (0.0, 12_000.0, 0.0),  # half of 12,000 is only just 6,000
+        (2_000.0, 12_000.0, 1_000.0),  # half of the 2,000 above 6,000
+        (4_000.0, 12_000.0, 2_300.0),  # 80% of the 1,000 above 9,000, and half of 3,000
+        (50_000.0, 12_000.0, 9_600.0),  # never more than 80%
+    ],
+)
+def test_social_security_is_taxed_only_next_to_other_income(
+    rent: float, benefits: float, taxed: float
+) -> None:
+    with_benefits = single_home(property=rent, social_security=benefits)
+    same = single_home(property=rent + taxed)
+    assert with_benefits.federal[0] == pytest.approx(same.federal[0])
+    assert with_benefits.state[0] == single_home(property=rent).state[0]  # states leave it out
+
+
 money = st.floats(0, 60_000)
 
 
@@ -82,6 +155,9 @@ money = st.floats(0, 60_000)
     pay=st.tuples(money, money),
     unemployment=money,
     other=money,
+    business_part=st.floats(0, 1),
+    dividends=st.floats(0, 200_000),
+    social_security=st.floats(0, 12_000),
 )
 def test_taxes_match_a_separate_calculator(
     kind: int,
@@ -90,28 +166,23 @@ def test_taxes_match_a_separate_calculator(
     pay: tuple[float, float],
     unemployment: float,
     other: float,
+    business_part: float,
+    dividends: float,
+    social_security: float,
 ) -> None:
     """Quarterly amounts through the engine, and yearly ones bracket by bracket by hand."""
-    data = toy_snapshot().households
-    one = replace(
-        data,
-        **{
-            name: getattr(data, name)[:1]
-            for name in vars(data)
-            if name.startswith("hh_") and name not in ("hh_kind", "hh_children")
-        },
-        **{name: getattr(data, name)[:2] for name in vars(data) if name.startswith("p_")},
-        hh_kind=np.array([kind]),
-        hh_children=np.array([children]),
-    )
     home = np.array([0, 0])
     incomes = g.Incomes(
         cash_wages=np.array([sum(pay)]),
         unemployment=np.array([unemployment]),
         property=np.array([other]),
+        business=np.array([other * business_part]),
+        dividends=np.array([dividends]),
+        social_security=np.array([social_security]),
         payroll_tax=g.household_payroll_tax(np.array(pay), home, 1, law.FULL),
     )
-    taxes = g.household_taxes(incomes, one, np.array([state]), law.FULL)
+    filing = filing_status(np.array([kind]))
+    taxes = file_return(incomes, np.array([state]), law.FULL, filing, np.array([sum(children)]))
     by_hand = law.yearly_taxes(
         law.FULL,
         state,
@@ -120,6 +191,9 @@ def test_taxes_match_a_separate_calculator(
         [4 * amount for amount in pay],
         4 * unemployment,
         4 * other,
+        4 * other * business_part,
+        4 * dividends,
+        4 * social_security,
     )
     for name, expected in by_hand.items():
         assert 4 * getattr(taxes, name)[0] == pytest.approx(expected, abs=1e-4), name
@@ -139,10 +213,8 @@ def test_state_credits_and_deducting_federal_tax(pay: float, expected: float) ->
         state_federal_share=np.full((2, 3), 0.5),
         state_federal_most=np.full((2, 3), 3_000.0),
     )
-    data = toy_snapshot().households
-    home = replace(data, hh_kind=np.array([0]), hh_children=np.zeros((1, 3), dtype=np.int64))
-    incomes = g.Incomes(np.array([pay]), np.zeros(1), np.zeros(1), np.zeros(1))
-    taxes = g.household_taxes(incomes, home, np.array([0]), here)
+    incomes = only(cash_wages=np.array([pay]))
+    taxes = file_return(incomes, np.array([0]), here)
     assert 4 * taxes.state[0] == pytest.approx(expected)
 
 
@@ -155,27 +227,64 @@ def test_fifty_worked_households() -> None:
     column = {name: np.array([row[name] for row in rows]) for name in rows[0]}
     homes = np.arange(50)
     pay = np.concatenate([column["pay_1"], column["pay_2"]]) / 4
-    children = np.zeros((50, 3), dtype=np.int64)
-    children[:, 0] = column["children"]
-    kinds = {int(filing_status(np.array([kind]))[0]): kind for kind in range(5)}
-    data = replace(
-        toy_snapshot().households,
-        hh_kind=np.array([kinds[int(filing)] for filing in column["filing"]]),
-        hh_children=children,
-    )
-    incomes = g.Incomes(
+    incomes = only(
         cash_wages=(column["pay_1"] + column["pay_2"]) / 4,
         unemployment=column["unemployment"] / 4,
         property=column["other_income"] / 4,
         payroll_tax=g.household_payroll_tax(pay, np.tile(homes, 2), 50, law.FULL),
     )
-    taxes = g.household_taxes(incomes, data, column["state"].astype(np.int64), law.FULL)
+    state, filing, children = (
+        column[name].astype(np.int64) for name in ("state", "filing", "children")
+    )
+    taxes = file_return(incomes, state, law.FULL, filing, children)
     for found, name in (
         (taxes.federal, "federal"),
         (taxes.state, "state_tax"),
         (taxes.payroll, "payroll"),
     ):
         np.testing.assert_allclose(4 * found, column[name], atol=0.006, err_msg=name)
+
+
+def test_adults_who_are_not_a_couple_file_their_own_returns() -> None:
+    """A couple with a grown child and a friend, and a mother with two children and her father."""
+    data = toy_snapshot().households
+    mixed = replace(
+        data,
+        hh_kind=np.array([HouseholdKind.OTHER, HouseholdKind.OTHER, HouseholdKind.COUPLE]),
+        hh_children=np.array([[0, 1, 0], [1, 1, 0], [0, 0, 1]]),
+        p_household=np.array([0, 0, 0, 0, 1, 1, 2, 2]),
+        p_marital=np.array([0, 4, 0, 4, 2, 0, 4, 4]),  # the father's wife lives elsewhere
+    )
+    rank = np.array([1, 2, 0, 3, 0, 1, 1, 0])
+    units = g.tax_units(mixed, rank)
+    together = units.person
+    assert together[0] == together[2]  # the couple
+    assert np.unique(together).size == 6  # they, the child, the friend, mother, father, 1 couple
+    assert units.home[together].tolist() == mixed.p_household.tolist()
+    filing = [Filing(units.filing[one]).name for one in together]
+    assert filing == ["MARRIED", "SINGLE", "MARRIED", "SINGLE", "HEAD", "SINGLE"] + ["MARRIED"] * 2
+    assert units.children[together].tolist() == [1, 0, 1, 0, 2, 0, 1, 1]
+    assert units.part[together].tolist() == [0.5, 0.25, 0.5, 0.25, 0.5, 0.5, 1, 1]
+
+
+def test_sharing_a_home_does_not_raise_taxes() -> None:
+    """Two friends who each earn 12,000 a quarter owe what they would living alone."""
+    alone = single_home(cash_wages=48_000).federal[0]
+    data = toy_snapshot().households
+    n = data.hh_kind.size
+    friends = replace(
+        data,
+        hh_kind=np.full(n, int(HouseholdKind.OTHER)),
+        hh_children=np.zeros((n, 3), dtype=np.int64),
+        p_marital=np.full(data.p_household.size, 4),
+    )
+    units = g.tax_units(friends, h.earner_rank(friends))
+    pay = np.full(data.p_household.size, 12_000.0)
+    nothing = replace(friends, hh_private_taxed=np.zeros(n), hh_social_security=np.zeros(n))
+    incomes = g.split_incomes(pay, 0 * pay, np.zeros(n), units, nothing, law.FULL)
+    taxes = g.household_taxes(incomes, units, nothing, np.ones(n, dtype=np.int64), law.FULL)
+    adults = np.bincount(data.p_household)
+    np.testing.assert_allclose(4 * taxes.federal, alone * adults)
 
 
 def test_credits_can_pay_out_more_than_the_tax() -> None:
@@ -365,24 +474,31 @@ def test_a_run_with_every_tax_rule_matches_the_separate_calculator() -> None:
     benefits = 0.0
     for population, _ in simulate_quarters(setup, 2, normal):
         people, flows = population.before.persons, population.flows
+        claims, _ = g.ui_benefits(people, people.wage * 0.8, law.FULL, 1.0)
         totals = {"federal": 0.0, "state": 0.0, "payroll": 0.0}
         for home in range(data.hh_weight.size):
             adults = np.flatnonzero(data.p_household == home)
-            cash = [
-                4 * flows.pay[one] * (1.0 if people.status[one] == Status.GIG_PART_TIME else 0.8)
-                for one in adults
-            ]
-            by_hand = law.yearly_taxes(
-                law.FULL,
-                int(people.state[adults[0]]),
-                int(filing[home]),
-                int(data.hh_children[home].sum()),
-                cash,
-                4 * flows.unemployment[home],
-                4 * (flows.dividends[home] + flows.private[home]),
-            )
-            for name, tax in by_hand.items():
-                totals[name] += data.hh_weight[home] * tax / 4
+            apart = data.hh_kind[home] == HouseholdKind.OTHER
+            for number, together in enumerate([[one] for one in adults] if apart else [adults]):
+                part = len(together) / len(adults)  # of income that isn't from work
+                cash = [
+                    4
+                    * flows.pay[one]
+                    * (1.0 if people.status[one] == Status.GIG_PART_TIME else 0.8)
+                    for one in together
+                ]
+                by_hand = law.yearly_taxes(
+                    law.FULL,
+                    int(people.state[adults[0]]),
+                    int(filing[home]),
+                    int(data.hh_children[home].sum()) * (number == 0),
+                    cash,
+                    4 * sum(claims[one] for one in together),
+                    4 * part * (flows.dividends[home] + flows.private[home]),
+                    4 * part * flows.dividends[home],  # the toy's owners run their own businesses
+                )
+                for name, tax in by_hand.items():
+                    totals[name] += data.hh_weight[home] * tax / 4
         assert data.hh_weight @ flows.federal_tax == pytest.approx(totals["federal"])
         assert data.hh_weight @ flows.state_tax == pytest.approx(totals["state"])
         assert data.hh_weight @ flows.payroll_tax == pytest.approx(totals["payroll"])

@@ -183,7 +183,9 @@
     "dividends.total",
     "income.private.total",
     "income.own_rent.total",
+    "income.other_means.total",
     "payments.debt.total",
+    "payments.plans.total",
     "investment.total"
    ],
    "start": [
@@ -657,6 +659,21 @@
    }
   },
   {
+   "id": "data.households.hh_business_part",
+   "label": "Part of what owners are paid that is taxed as business profit",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Part of what owners are paid that is taxed as business profit",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_business_part",
+    "url": null
+   }
+  },
+  {
    "id": "data.households.hh_children",
    "label": "Children in each household",
    "unit": "count",
@@ -698,6 +715,21 @@
    "leaf": {
     "kind": "data",
     "ref": "households.hh_credit_available",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_dividend_part",
+   "label": "Part of what owners are paid that is taxed as dividends",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Part of what owners are paid that is taxed as dividends",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_dividend_part",
     "url": null
    }
   },
@@ -807,6 +839,21 @@
    }
   },
   {
+   "id": "data.households.hh_other_means",
+   "label": "Money from sources that surveys miss, in the base year",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Money from sources that surveys miss, in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_other_means",
+    "url": null
+   }
+  },
+  {
    "id": "data.households.hh_own_rent",
    "label": "What each owner would pay in rent beyond the cost of owning",
    "unit": "dollars per quarter",
@@ -818,6 +865,51 @@
    "leaf": {
     "kind": "data",
     "ref": "households.hh_own_rent",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_plan_employer",
+   "label": "Share of pay that employers put into retirement plans",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of pay that employers put into retirement plans",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_plan_employer",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_plan_own",
+   "label": "Share of wages each household puts into retirement plans",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of wages each household puts into retirement plans",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_plan_own",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_private_dividends",
+   "label": "Dividends from abroad that are taxed, in the base year",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Dividends from abroad that are taxed, in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_private_dividends",
     "url": null
    }
   },
@@ -837,6 +929,21 @@
    }
   },
   {
+   "id": "data.households.hh_private_taxed",
+   "label": "Part of pensions, interest and rent that is taxed like pay",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Part of pensions, interest and rent that is taxed like pay",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_private_taxed",
+    "url": null
+   }
+  },
+  {
    "id": "data.households.hh_public_income",
    "label": "Social Security and other benefits in the base year",
    "unit": "dollars per quarter",
@@ -848,6 +955,21 @@
    "leaf": {
     "kind": "data",
     "ref": "households.hh_public_income",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.hh_social_security",
+   "label": "Each household's Social Security in the base year",
+   "unit": "dollars per quarter",
+   "kind": "data",
+   "formula_words": "Each household's Social Security in the base year",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.hh_social_security",
     "url": null
    }
   },
@@ -878,6 +1000,21 @@
    "leaf": {
     "kind": "data",
     "ref": "households.p_industry",
+    "url": null
+   }
+  },
+  {
+   "id": "data.households.p_marital",
+   "label": "Who is married, and so files one tax return with someone else",
+   "unit": "code",
+   "kind": "data",
+   "formula_words": "Who is married, and so files one tax return with someone else",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "households.p_marital",
     "url": null
    }
   },
@@ -1212,6 +1349,51 @@
    }
   },
   {
+   "id": "data.rules.benefits_taxed_share",
+   "label": "Parts of Social Security that are taxed",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Parts of Social Security that are taxed",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.benefits_taxed_share",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.benefits_taxed_start",
+   "label": "Income above which part of Social Security is taxed",
+   "unit": "dollars per year",
+   "kind": "data",
+   "formula_words": "Income above which part of Social Security is taxed",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.benefits_taxed_start",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.business_deduction",
+   "label": "Part of business profit that isn't taxed",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Part of business profit that isn't taxed",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.business_deduction",
+    "url": null
+   }
+  },
+  {
    "id": "data.rules.child_credit",
    "label": "Child tax credit",
    "unit": "dollars per year",
@@ -1253,6 +1435,36 @@
    "leaf": {
     "kind": "data",
     "ref": "rules.federal_deduction",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.federal_dividend_rate",
+   "label": "Federal tax rates on dividends",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Federal tax rates on dividends",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.federal_dividend_rate",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.federal_dividend_start",
+   "label": "Income at which each federal rate on dividends starts",
+   "unit": "dollars per year",
+   "kind": "data",
+   "formula_words": "Income at which each federal rate on dividends starts",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.federal_dividend_start",
     "url": null
    }
   },
@@ -1923,7 +2135,9 @@
     "taxes.total",
     "data.households.hh_private_income",
     "data.households.hh_own_rent",
+    "income.other_means.total",
     "data.households.hh_min_debt_payment",
+    "payments.plans.total",
     "data.households.hh_income_fifth",
     "data.households.hh_equity_share",
     "data.households.hh_weight"
@@ -1936,16 +2150,38 @@
    "label": "Household income after tax",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Wages, dividends, pensions, interest, rent, benefits and policy payments, minus taxes and payments on debts",
+   "formula_words": "Wages, dividends, pensions, interest, rent, benefits and policy payments, minus taxes, savings in retirement plans and payments on debts",
    "formula_tex": null,
    "inputs": [
     "wages.total",
     "dividends.households.total",
     "income.private.total",
     "income.own_rent.total",
+    "income.other_means.total",
     "payments.debt.total",
+    "payments.plans.total",
     "benefits.total",
     "payments.total",
+    "taxes.total"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
+   "id": "income.other_means.total",
+   "label": "Money from sources that surveys miss",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What homes needed beyond their known income to pay for what they bought in the base year, minus what homes with money left over pay towards it. The two cancel out in the base year. A home that earns less pays less, and one that earns more needs less",
+   "formula_tex": null,
+   "inputs": [
+    "data.households.hh_other_means",
+    "data.households.hh_weight",
+    "wages.total",
+    "data.households.p_wage",
+    "data.households.p_status",
+    "benefits.total",
+    "payments.plans.total",
     "taxes.total"
    ],
    "start": [],
@@ -2536,6 +2772,23 @@
    "leaf": null
   },
   {
+   "id": "payments.plans.total",
+   "label": "Savings in retirement plans",
+   "unit": "dollars per quarter",
+   "kind": "computed",
+   "formula_words": "What workers and their employers put into retirement plans: shares of each household's pay that stay the same, so savings stop when a job does",
+   "formula_tex": null,
+   "inputs": [
+    "wages.total",
+    "data.labour.cash_share",
+    "data.households.hh_plan_own",
+    "data.households.hh_plan_employer",
+    "data.households.hh_weight"
+   ],
+   "start": [],
+   "leaf": null
+  },
+  {
    "id": "payments.total",
    "label": "Policy payments to households",
    "unit": "dollars per quarter",
@@ -3109,7 +3362,7 @@
    "label": "Federal income tax",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "For each household: the tax schedule applied to income above the standard deduction, minus child and earned income credits",
+   "formula_words": "For each household: the tax schedule applied to income above the standard deduction, minus child and earned income credits. Dividends have lower rates, part of business profit is deducted, and Social Security counts in part",
    "formula_tex": null,
    "inputs": [
     "wages.total",
@@ -3119,9 +3372,21 @@
     "income.private.total",
     "data.households.hh_kind",
     "data.households.hh_children",
+    "data.households.hh_business_part",
+    "data.households.hh_dividend_part",
+    "data.households.hh_private_taxed",
+    "data.households.hh_private_dividends",
+    "data.households.p_marital",
+    "data.households.hh_plan_own",
     "data.rules.federal_start",
     "data.rules.federal_rate",
     "data.rules.federal_deduction",
+    "data.rules.federal_dividend_start",
+    "data.rules.federal_dividend_rate",
+    "data.rules.business_deduction",
+    "data.rules.benefits_taxed_start",
+    "data.rules.benefits_taxed_share",
+    "data.households.hh_social_security",
     "data.rules.child_credit",
     "data.rules.eitc_rate"
    ],
@@ -3181,6 +3446,12 @@
     "income.private.total",
     "data.households.hh_kind",
     "data.households.hh_children",
+    "data.households.hh_business_part",
+    "data.households.hh_dividend_part",
+    "data.households.hh_private_taxed",
+    "data.households.hh_private_dividends",
+    "data.households.p_marital",
+    "data.households.hh_plan_own",
     "data.rules.state_start",
     "data.rules.state_rate",
     "data.rules.state_deduction",

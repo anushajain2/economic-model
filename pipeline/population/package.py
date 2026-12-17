@@ -1,10 +1,11 @@
 """Put households and adults together as the engine reads them."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
+from ripple_engine import government
 from ripple_engine.conventions import (
     NO_INDEX,
     QUARTERS_PER_YEAR,
@@ -13,15 +14,23 @@ from ripple_engine.conventions import (
     FloatArray,
     Status,
 )
+from ripple_engine.households import earner_rank
 from ripple_engine.types import BoolArray, HouseholdArrays, IntArray, RulesArrays
 
+from pipeline import incomes
 from pipeline.crosswalks.industries import POOLED, sector_of
 from pipeline.crosswalks.occupations import draw_occupations
 from pipeline.labour import bea_industry
-from pipeline.population.budgets import (
-    Budgets,
-    build_budgets,
-    donor_table,
+from pipeline.population.budgets import Budgets, HealthCare, build_budgets, donor_table
+from pipeline.population.incomes import (
+    BenefitIncome,
+    OwnerIncome,
+    benefit_income,
+    employer_care,
+    other_means,
+    owner_income,
+    plan_rates,
+    spread,
 )
 from pipeline.population.match import NEAREST, MatchKeys, match_donors
 from pipeline.population.rake import Margin, RakeResult, rake
@@ -49,28 +58,19 @@ class Jobs:
     compensation: FloatArray  # dollars a quarter, [I]
 
 
-@dataclass(frozen=True)
-class Benefits:
-    """Government payments to people, dollars a quarter."""
-
-    total: float
-    medicare: float
-    medicaid: float
-    unemployment: float
-
-
 @dataclass(frozen=True, eq=False)
 class Population:
     arrays: HouseholdArrays
     raking: RakeResult
     savings_gaps: pd.DataFrame
     wage_state: FloatArray  # local pay at the level these workers earn, [S, O]
+    taxes: government.TaxBreakdown  # in the base year, by home
 
 
 def build_population(
     tables: dict[str, pd.DataFrame],
     jobs: Jobs,
-    benefits: Benefits,
+    totals: incomes.HouseholdTotals,
     rules: RulesArrays,
     wealth_inflation: float,
     seed: int,
@@ -124,24 +124,41 @@ def build_population(
     buyer = match_donors(about, spenders, SPENDING_KEYS, NEAREST, rng)
 
     area = sample["area"].to_numpy(dtype=np.int64)
-    medical, public = share_benefits(adults, home, weights, benefits)
+    benefits = benefit_income(adults, home, weights, totals.benefits)
+    children = _children(sample).sum(axis=1)
+    insured = employer_care(adults, home, children, weights, totals.employer_care)
+    savings = owned["liquid_savings"].to_numpy(dtype=np.float64)
+    free_banking = spread(totals.free_banking, savings, weights, "bank services")
     budgets = build_budgets(
         spenders,
         buyer,
         sample,
         weights,
         rules.price_parities[state, area],
-        medical,
+        HealthCare(benefits.medical + insured, totals.medicines),
+        free_banking,
         tables["spending_bridge"],
     )
     wage, wage_state = worker_pay(adults, industry, occupation, state[home], weights[home], jobs)
     cash = wage * np.where(industry >= 0, jobs.cash_share[industry], 1.0)
+    owners = owner_income(
+        owned["dividends"].to_numpy(dtype=np.float64),
+        owned["business_income"].to_numpy(dtype=np.float64),
+        owned["own_business"].to_numpy(dtype=np.float64),
+        owned["retirement_savings"].to_numpy(dtype=np.float64),
+        weights,
+        totals.owners,
+    )
     arrays = _arrays(
         sample, adults, owned, budgets, weights, state, industry, occupation, wage,
-        cash, public + medical, rules, wealth_inflation,
+        cash, benefits, owners, free_banking, totals.savings, rules, wealth_inflation,
     )  # fmt: skip
+    payouts = owners.share * (totals.owners.dividends + totals.owners.business)
+    units = government.tax_units(arrays, earner_rank(arrays))
+    taxes = government.usual_taxes(cash, payouts, units, arrays, rules)
+    arrays = replace(arrays, hh_other_means=other_means(arrays, cash, payouts, taxes.total))
     gaps = compare_savings(arrays, sample["region"].to_numpy(), tables["savings_check"])
-    return Population(arrays, raked, gaps, wage_state)
+    return Population(arrays, raked, gaps, wage_state, taxes)
 
 
 # --- what households are matched on ---
@@ -389,38 +406,6 @@ def local_pay(
     return wage_state * np.where(records >= FEWEST_WORKERS, own, shared)
 
 
-def share_benefits(
-    adults: pd.DataFrame, home: IntArray, weights: FloatArray, benefits: Benefits
-) -> tuple[FloatArray, FloatArray]:
-    """(medical care paid by government, other benefits), dollars a quarter, [H].
-
-    Medicare and Medicaid are split equally among the people enrolled, unemployment benefits
-    equally among people looking for work, and the rest in proportion to the cash benefits
-    people reported.
-    """
-    n, weight = weights.size, weights[home]
-
-    def spread(total: float, by: FloatArray, what: str) -> FloatArray:
-        national = float(weight @ by)
-        if national <= 0:
-            raise ValueError(f"nobody in the survey gets {what}")
-        return np.bincount(home, weights=total * by / national, minlength=n).astype(np.float64)
-
-    def counted(name: str) -> FloatArray:
-        return adults[name].to_numpy(dtype=np.float64)
-
-    other = benefits.total - benefits.medicare - benefits.medicaid - benefits.unemployment
-    if other <= 0:
-        raise ValueError("benefits by kind are more than the total")
-    medical = spread(benefits.medicare, counted("medicare"), "Medicare")
-    medical = medical + spread(benefits.medicaid, counted("medicaid"), "Medicaid")
-    looking = np.where(adults["status"] == Status.UNEMPLOYED, 1.0, 0.0)
-    cash = spread(benefits.unemployment, looking, "unemployment benefits") + spread(
-        other, counted("public_income"), "cash benefits"
-    )
-    return medical, cash
-
-
 # --- the arrays themselves ---
 
 
@@ -435,7 +420,10 @@ def _arrays(
     occupation: IntArray,
     wage: FloatArray,
     cash: FloatArray,
-    public: FloatArray,
+    benefits: BenefitIncome,
+    owners: OwnerIncome,
+    free_banking: FloatArray,
+    savings: incomes.Savings,
     rules: RulesArrays,
     wealth_inflation: float,
 ) -> HouseholdArrays:
@@ -443,10 +431,27 @@ def _arrays(
     status = adults["status"].to_numpy(dtype=np.int64)
     housing, committed, flexible = budgets.parts()
     total = budgets.spending.sum(axis=1)
-    equity = owned["equity"].to_numpy(dtype=np.float64)
     weeks_out = WEEKS_PER_YEAR - adults["weeks"].to_numpy(dtype=np.float64)
     quarters_out = np.clip(np.round(weeks_out / WEEKS_PER_QUARTER), 1, SPELL_QUARTERS)
-    private = np.bincount(home, weights=adults["private_income"], minlength=n)
+
+    def by_home(values: pd.Series | FloatArray) -> FloatArray:
+        return np.bincount(home, weights=values, minlength=n).astype(np.float64)
+
+    # The survey's interest includes dividends and rent, and the accounts' total leaves out
+    # dividends, which owners get separately. So its amounts only say who gets a share.
+    interest = np.maximum(by_home(adults["interest"]), 0)
+    interest = spread(savings.interest_and_rent, interest, weights, "interest")
+    # Pensions stay as reported. The accounts' total also counts savings that people move from
+    # one retirement account to another.
+    pensions = by_home(adults["pension"])
+    working = status == Status.EMPLOYED
+    plan_own, plan_employer = plan_rates(
+        by_home(np.where(working, cash, 0.0)),
+        by_home(np.where(working, wage, 0.0)),
+        owned["retirement_savings"].to_numpy() > 0,
+        weights,
+        savings,
+    )
 
     def dollars(name: str) -> FloatArray:
         return owned[name].to_numpy(dtype=np.float64) * wealth_inflation
@@ -457,7 +462,7 @@ def _arrays(
         hh_area=sample["area"].to_numpy(dtype=np.int64),
         hh_kind=sample["kind"].to_numpy(dtype=np.int64),
         hh_tenure=sample["tenure"].to_numpy(dtype=np.int64),
-        hh_children=sample[["children_0_4", "children_5_12", "children_13_17"]].to_numpy(np.int64),
+        hh_children=_children(sample),
         hh_income_fifth=income_fifths(sample["income"], pd.Series(weights)),
         hh_housing_cost=housing,
         hh_committed_other=committed,
@@ -467,10 +472,18 @@ def _arrays(
         hh_credit_available=np.maximum(dollars("card_limit") - dollars("card_balance"), 0),
         hh_min_debt_payment=dollars("debt_payment") + budgets.home_debt,
         hh_retirement_savings=dollars("retirement_savings"),
-        hh_equity_share=equity / float(weights @ equity),
-        hh_public_income=public,
-        hh_private_income=np.maximum(private, 0).astype(np.float64),
+        hh_equity_share=owners.share,
+        hh_business_part=owners.business_part,
+        hh_dividend_part=owners.dividend_part,
+        hh_public_income=benefits.total,
+        hh_social_security=benefits.social_security,
+        hh_private_income=pensions + interest + owners.from_abroad + free_banking,
+        hh_private_taxed=pensions + savings.taxed * interest + owners.abroad_business,
+        hh_private_dividends=owners.abroad_dividends,
+        hh_plan_own=plan_own,
+        hh_plan_employer=plan_employer,
         hh_own_rent=budgets.own_rent,
+        hh_other_means=np.zeros(n),  # needs all the others
         p_household=home.astype(np.int64),
         p_age=adults["age"].to_numpy(dtype=np.int64),
         p_marital=adults["marital"].to_numpy(dtype=np.int64),
@@ -486,6 +499,11 @@ def _arrays(
         p_ui_weeks=np.zeros(len(adults), dtype=np.int64),
         p_quarters_out=np.where(status == Status.UNEMPLOYED, quarters_out, 0).astype(np.int64),
     )
+
+
+def _children(sample: pd.DataFrame) -> IntArray:
+    """Children by age band, [H, ChildAge]."""
+    return sample[["children_0_4", "children_5_12", "children_13_17"]].to_numpy(np.int64)
 
 
 # --- checks against another survey ---

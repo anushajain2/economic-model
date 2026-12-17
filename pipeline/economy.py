@@ -49,12 +49,39 @@ NATIONAL = {
     "wages": ("A4102C", "wages and salaries"),
     "spending": ("DPCERC", "personal consumption"),
     "corporate_profits": ("A053RC", "profits"),  # before tax
-    "net_dividends": ("B056RC", "dividends"),
+    # What owners are paid (tables 7.10 and 7.14).
+    "net_dividends": ("A449RC", "dividends"),  # of companies here, less what they receive
+    "dividends_abroad": ("B3376C", "dividends"),  # received by the rest of the world
+    "personal_dividends": ("B703RC", "personal dividend income"),
+    "plan_dividends": ("Y379RC", "dividends received by persons"),  # by their retirement plans
+    "direct_dividends": ("B1447C", "persons"),  # all others
     "proprietors_income": ("A041RC", "proprietors"),
+    "business_tax_returns": ("B1200C", "net profit"),  # of the same businesses
+    # What people draw from savings and put into plans (tables 7.9, 7.11 and 7.20).
+    "interest": ("B1138C", "persons"),  # paid in cash
+    "rent": ("W155RC", "rental income"),  # of homes and land that people let
+    "plans_own": ("Y208RC", "household contributions"),
+    "plans_employer": ("Y203RC", "employer contributions"),
+    # Benefits (table 3.12).
     "social_benefits": ("A063RC", "social benefits"),
+    "social_security": ("W823RC", "social security"),
     "medicare": ("W824RC", "medicare"),
     "medicaid": ("W729RC", "medicaid"),
     "unemployment_benefits": ("W825RC", "unemployment"),
+    "tax_credits": ("W811RC", "tax credits"),
+    "snap": ("TRP600", "nutrition assistance"),
+    "ssi": ("TRP700", "supplemental security income"),
+    "state_ssi": ("B1599C", "supplemental security income"),
+    "family_aid": ("B1598C", "family assistance"),
+    "general_aid": ("B1600C", "general assistance"),
+    "energy_aid": ("B1601C", "energy assistance"),
+    # Health care that isn't in the benefits (tables 6.11D and 2.4.5).
+    "free_banking": ("DIMPRC", "without payment"),
+    "employer_care": ("B4930C", "group health insurance"),
+    "medicines": ("DMPARC", "medical products"),  # and equipment
+    # Income tax (tables 3.2 and 3.3).
+    "federal_tax": ("A074RC", "personal current taxes"),
+    "state_tax": ("W071RC", "personal current taxes"),
 }
 
 

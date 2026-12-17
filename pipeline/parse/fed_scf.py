@@ -25,15 +25,24 @@ _SUMMARY: Columns = {
     "payments": "TPAY",
     "mortgage_payments": "MORTPAY",
     "retirement": "RETQLIQ",
-    "equity": "EQUITY",
-    "business": "BUS",
+}
+
+_ANSWERS: Columns = {
+    "family": "Y1",
+    "limit": "X414",
+    "cards": "X413",
+    # Yearly amounts on the tax return for the year before, in dollars of that year.
+    "own_business": "X5704",
+    "other_business": "X5714",  # partnerships, private companies, rent and trusts
+    "interest": "X5708",
+    "dividends": "X5710",
 }
 
 
 def parse(folder: Path) -> dict[str, pd.DataFrame]:
     summary = read_csv(one_member(folder, "SCFP*.csv"), _SUMMARY, "the wealth survey summary")
     full = pd.read_stata(one_member(folder, "p*i6.dta"), convert_categoricals=False)
-    answers = pick(full, {"family": "Y1", "limit": "X414", "cards": "X413"}, "the wealth survey")
+    answers = pick(full, _ANSWERS, "the wealth survey")
     return {"wealth_homes": tidy(summary, answers)}
 
 
@@ -61,6 +70,10 @@ def tidy(summary: pd.DataFrame, answers: pd.DataFrame) -> pd.DataFrame:
             / inflation
             * MONTHS_PER_QUARTER,
             "retirement_savings": joined["retirement"] / inflation,
-            "equity": (joined["equity"] + joined["business"]).clip(lower=0) / inflation,
+            "business_income": (joined["own_business"] + joined["other_business"]).clip(lower=0)
+            / QUARTERS_PER_YEAR,
+            "own_business": joined["own_business"].clip(lower=0) / QUARTERS_PER_YEAR,
+            "dividends": joined["dividends"].clip(lower=0) / QUARTERS_PER_YEAR,
+            "interest": joined["interest"].clip(lower=0) / QUARTERS_PER_YEAR,
         }
     )

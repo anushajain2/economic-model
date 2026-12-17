@@ -531,7 +531,9 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
         + u.now("dividends.households.total")
         + u.now("income.private.total")
         + u.now("income.own_rent.total")
+        + u.now("income.other_means.total")
         - u.now("payments.debt.total")
+        - u.now("payments.plans.total")
         + u.now("benefits.total")
         + u.now("payments.total")
         - u.now("taxes.total")
@@ -561,7 +563,9 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
         - u.now("dividends.total")
         - u.now("income.private.total")
         - u.now("income.own_rent.total")
+        - u.now("income.other_means.total")
         + u.now("payments.debt.total")
+        + u.now("payments.plans.total")
         - u.now("investment.total")
     ),
     "profits.total": lambda u: u.now("profits.industry").sum(axis=1),
@@ -592,6 +596,7 @@ FORMULAS: dict[str, Callable[[Used], Any]] = {
 # These depend on who is in which job and household, not only on totals. `test_measures.py`
 # recomputes them person by person, and the tests of each engine check what moves them.
 FROM_RECORDS = {
+    "income.other_means.total",
     *(set(MEASURES) | set(SUMMARIES)) - set(FORMULAS),
     "layoffs.industry",
     "openings.total",
@@ -602,6 +607,8 @@ def economy_with_imports() -> Snapshot:
     """Four records for each household, so that even rare events happen to somebody.
 
     Half the households save $400 of rent by owning, and every household pays $50 on debts.
+    That half gets $40 from sources surveys miss, and the others pay $25 towards it.
+    Workers save 0.4% of wages in retirement plans and employers add 0.3% of pay.
     """
     plain = toy_snapshot(copies=4)
     economy = dataclasses.replace(plain.economy, import_share=np.full(3, 0.1), A_dom=0.9 * toy.A)
@@ -609,7 +616,10 @@ def economy_with_imports() -> Snapshot:
     homes = dataclasses.replace(
         plain.households,
         hh_own_rent=400.0 * (np.arange(n) % 2),
+        hh_other_means=np.where(np.arange(n) % 2, 40.0, -25.0),
         hh_min_debt_payment=np.full(n, 50.0),
+        hh_plan_own=np.full(n, 0.004),
+        hh_plan_employer=np.full(n, 0.003),
     )
     return dataclasses.replace(plain, economy=economy, households=homes)
 

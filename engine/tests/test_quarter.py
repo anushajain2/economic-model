@@ -1,18 +1,21 @@
 """What happens to people inside a quarter, checked on full runs."""
 
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from ripple_engine import io_model
+from ripple_engine import households, io_model, quarter
 from ripple_engine import matching as m
 from ripple_engine.conventions import Situation, Status
 from ripple_engine.measures import Population
 from ripple_engine.run import run_baseline, simulate_quarters
 from ripple_engine.scenario import Scenario
 from ripple_engine.setup import prepare
+from ripple_engine.state import initial_persons
 from ripple_engine.types import Snapshot
 
+from tests.fixtures.toy import law
 from tests.fixtures.toy.snapshot import toy_params, toy_scenario, toy_snapshot
 
 LEAN = toy_scenario(companies={"behaviour": "lean"})
@@ -176,3 +179,90 @@ def test_payments_on_debts_come_out_of_savings() -> None:
     np.testing.assert_allclose(flows.debt_payments, owing)
     first, _ = next(simulate_quarters(prepare(plain, scenario, params), 1, None))
     np.testing.assert_allclose(flows.disposable, first.flows.disposable - 200)
+
+
+def test_people_without_a_base_year_job_go_back_to_usual_hours() -> None:
+    """Two people work 600 hours while their partner is out of work. One worked 300 in the base
+    year and goes back to that at half the pay. The other had no job then, and stays at the 600
+    that are usual for the occupation."""
+    snapshot = toy_snapshot()
+    base = snapshot.households.p_hours.copy()
+    base[:2] = 300.0, 0.0
+    homes = replace(snapshot.households, p_hours=base)
+    labour = replace(snapshot.labour, hours=np.full_like(snapshot.labour.hours, 600.0))
+    setup = prepare(
+        replace(snapshot, households=homes, labour=labour), toy_scenario(), toy_params()
+    )
+    persons = initial_persons(setup.snapshot)
+    longer = np.arange(base.size) < 2
+    persons = replace(
+        persons,
+        hours=np.where(longer, 600.0, persons.hours),
+        wage=np.where(longer, 9_000.0, persons.wage),
+        longer_hours=longer,
+    )
+    calm = np.full(homes.hh_weight.size, -1)
+    plan = SimpleNamespace(situation=calm)
+    after = quarter._normal_hours(persons, plan, setup)  # type: ignore[arg-type]
+    assert after.hours[:2].tolist() == [300, 600]
+    assert after.wage[:2].tolist() == [4_500, 9_000]
+    assert not after.longer_hours.any()
+
+
+def test_other_means_take_up_changes_in_what_a_home_earns() -> None:
+    """A home that pays 300 stops when it earns less. One that gets 300 needs less when it earns
+    more. Nothing else changes them."""
+    base = np.array([300.0, 300.0, 300.0, 300.0, -300.0, -300.0, -300.0, -300.0, 0.0])
+    change = np.array([-50.0, 0.0, 100.0, 400.0, 50.0, 0.0, -100.0, -400.0, 70.0])
+    found = households.other_means(base, change)
+    assert found.tolist() == [300, 300, 200, 0, -300, -300, -200, 0, 0]
+
+
+def test_other_means_are_income_that_is_not_taxed() -> None:
+    plain, scenario, params = toy_snapshot(rules=law.FULL), toy_scenario(), toy_params()
+    n = plain.households.hh_weight.size
+    helped = replace(plain, households=replace(plain.households, hh_other_means=np.full(n, 300.0)))
+    first, _ = next(simulate_quarters(prepare(plain, scenario, params), 1, None))
+    second, _ = next(simulate_quarters(prepare(helped, scenario, params), 1, None))
+    means = second.flows.other_means
+    assert (np.abs(means - 300) < 5).mean() > 0.5  # less for homes where someone found a job
+    np.testing.assert_allclose(second.flows.disposable, first.flows.disposable + means)
+    np.testing.assert_allclose(second.flows.federal_tax, first.flows.federal_tax)
+
+
+def test_savings_in_retirement_plans_come_out_of_pay_before_tax() -> None:
+    """Workers put 5% of wages into a plan untaxed and employers add 4% of pay."""
+    plain, scenario, params = toy_snapshot(rules=law.FULL), toy_scenario(), toy_params()
+    n = plain.households.hh_weight.size
+    saving = replace(
+        plain.households, hh_plan_own=np.full(n, 0.05), hh_plan_employer=np.full(n, 0.04)
+    )
+    first, _ = next(simulate_quarters(prepare(plain, scenario, params), 1, None))
+    second, _ = next(
+        simulate_quarters(prepare(replace(plain, households=saving), scenario, params), 1, None)
+    )
+    before, after = first.flows, second.flows
+    saved = before.wages * (0.05 * law.CASH_SHARE + 0.04)
+    np.testing.assert_allclose(after.plan_savings, saved)
+    assert (after.plan_savings[before.wages == 0] == 0).all()
+    np.testing.assert_allclose(after.payroll_tax, before.payroll_tax)
+    assert (after.federal_tax <= before.federal_tax + 1e-9).mean() > 0.5
+    taxes = after.federal_tax + after.state_tax - before.federal_tax - before.state_tax
+    np.testing.assert_allclose(after.disposable, before.disposable - saved - taxes)
+
+
+def test_each_part_of_what_owners_are_paid_is_taxed_its_own_way() -> None:
+    plain, scenario, params = toy_snapshot(rules=law.FULL), toy_scenario(), toy_params()
+    n = plain.households.hh_weight.size
+
+    def tax(business: float, dividends: float) -> float:
+        parts = replace(
+            plain.households,
+            hh_business_part=np.full(n, business),
+            hh_dividend_part=np.full(n, dividends),
+        )
+        setup = prepare(replace(plain, households=parts), scenario, params)
+        flows = next(simulate_quarters(setup, 1, None))[0].flows
+        return float(plain.households.hh_weight @ flows.federal_tax)
+
+    assert tax(0.0, 0.0) < tax(0.0, 1.0) < tax(1.0, 0.0)

@@ -9,7 +9,18 @@ from ripple_engine.types import IntArray
 
 from pipeline.crosswalks.spending import bridge_names, categories, spending_to_pce
 
-HOUSING, MEDICAL = "housing", "medical_care"
+HOUSING, MEDICAL, GROCERIES, OTHER = "housing", "medical_care", "groceries", "other_goods"
+FINANCE = "insurance"
+MEDICINES = "medicines"  # part of other goods
+_MEDICINE_LINES = ("PREDRG", "MEDSUP")
+
+
+@dataclass(frozen=True, eq=False)
+class HealthCare:
+    """Dollars a quarter. Care includes medicines and medical supplies."""
+
+    covered: FloatArray  # paid by government or an employer's insurance, [H]
+    medicines: float  # national spending on medicines and supplies
 
 
 @dataclass(frozen=True, eq=False)
@@ -33,13 +44,16 @@ class Budgets:
 
 
 def donor_table(lines: pd.DataFrame) -> pd.DataFrame:
-    """One row per surveyed household, with its spending by category. Refunds and trade-ins
-    larger than the spending they offset count as no spending."""
+    """One row per surveyed household, with its spending by category, and on medicines and
+    medical supplies, which are also in other goods. Refunds and trade-ins larger than the
+    spending they offset count as no spending."""
     about = [name for name in lines.columns if name not in ("line", "amount")]
     tidy = lines.assign(category=spending_to_pce(lines["line"]))
     wide = tidy.pivot_table(index=about, columns="category", values="amount", aggfunc="sum")
     wide = wide.reindex(columns=list(categories()), fill_value=0.0).clip(lower=0.0)
-    return wide.reset_index()
+    bought = lines["amount"].where(lines["line"].isin(_MEDICINE_LINES), 0.0)
+    medicines = lines.assign(bought=bought).groupby(about)["bought"].sum().clip(lower=0.0)
+    return wide.assign(**{MEDICINES: medicines}).reset_index()
 
 
 def national_spending(bridge: pd.DataFrame, reported: FloatArray) -> FloatArray:
@@ -68,33 +82,53 @@ def build_budgets(
     homes: pd.DataFrame,
     weights: FloatArray,
     price_level: FloatArray,
-    medical_benefits: FloatArray,
+    care: HealthCare,
+    free_banking: FloatArray,
     bridge: pd.DataFrame,
 ) -> Budgets:
     """Each household's own housing, and its donor's other spending at local prices.
 
     Surveys miss some spending and the national accounts include items nobody pays in cash, so
     every category is scaled to its national total. homes: housing cost, home value and tenure.
-    price_level: local prices, national average 1, [H]. medical_benefits: care that government
-    pays for, [H], which is part of national medical spending.
+    price_level: local prices, national average 1, [H]. free_banking: services that banks give
+    each home instead of interest, which are part of spending on insurance and finance, [H].
+
+    Two others need more than that, because the survey only sees what people pay themselves:
+    - Health care: what insurance covers, plus a share of the rest by what each household paid.
+      Everyone has the same mix of care and medicines.
+    - Other goods that aren't medicines, mainly household supplies and personal care: in
+      proportion to groceries. The survey's diaries show both rising with income alike.
     """
     names = list(categories())
     spending = donors[names].to_numpy(dtype=np.float64)[donor] * price_level[:, None]
-    medical = names.index(MEDICAL)
+    medical, other = names.index(MEDICAL), names.index(OTHER)
     reported = weights @ spending
     national = national_spending(bridge, reported)
-    paid = national.copy()
-    paid[medical] -= weights @ medical_benefits
-    if (paid <= 0).any():
-        raise ValueError(f"nothing is left of national spending on {names[int(paid.argmin())]}")
     housing = names.index(HOUSING)
     reported[housing] = 1.0  # replaced below
     if (reported <= 0).any():
         raise ValueError(f"no donor spends anything on {names[int(reported.argmin())]}")
-    spending *= paid / reported
-    spending[:, medical] += medical_benefits
+    own = spending[:, medical] + donors[MEDICINES].to_numpy(dtype=np.float64)[donor] * price_level
+    spending *= national / reported
+    health = float(national[medical]) + care.medicines
+    left = health - float(weights @ care.covered)
+    supplies = float(national[other]) - care.medicines
+    if left <= 0 or supplies <= 0 or float(weights @ own) <= 0:
+        raise ValueError(f"nothing is left of national spending on {MEDICAL} or {OTHER}")
+    each = care.covered + left * own / float(weights @ own)
+    groceries = spending[:, names.index(GROCERIES)]
+    spending[:, medical] = each * float(national[medical]) / health
+    spending[:, other] = each * care.medicines / health + supplies * groceries / float(
+        weights @ groceries
+    )
     rent, own_rent, home_debt = housing_costs(homes, weights, float(national[housing]))
     spending[:, housing] = rent
+    finance = names.index(FINANCE)
+    given = float(weights @ free_banking)
+    if given >= national[finance]:
+        raise ValueError(f"free bank services are more than all spending on {FINANCE}")
+    spending[:, finance] *= 1 - given / national[finance]
+    spending[:, finance] += free_banking
     return Budgets(spending, own_rent, home_debt)
 
 

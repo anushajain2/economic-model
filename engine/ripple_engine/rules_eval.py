@@ -5,7 +5,13 @@ Amounts are annual dollars. Dimension letters: H households, R tax rates.
 
 import numpy as np
 
-from ripple_engine.conventions import MAX_EITC_CHILDREN, Filing, FloatArray, HouseholdKind
+from ripple_engine.conventions import (
+    BENEFITS_COUNTED,
+    MAX_EITC_CHILDREN,
+    Filing,
+    FloatArray,
+    HouseholdKind,
+)
 from ripple_engine.types import IntArray, RulesArrays
 
 # Filing status by household kind. Adults in other households file on their own, so treating
@@ -37,6 +43,37 @@ def schedule_tax(income: FloatArray, starts: FloatArray, rates: FloatArray) -> F
     steps = np.diff(rates, axis=1, prepend=0.0)
     tax: FloatArray = (steps * np.maximum(income[:, None] - starts, 0)).sum(axis=1)
     return tax
+
+
+def dividend_tax(
+    taxable: FloatArray, dividends: FloatArray, filing: IntArray, rules: RulesArrays
+) -> FloatArray:
+    """D(taxable) - D(taxable - dividends), with D the schedule for dividends, [H].
+
+    Dividends are the top slice of taxable income, so other income decides where they start.
+    """
+    starts = rules.federal_dividend_start[filing]
+    rates = np.broadcast_to(rules.federal_dividend_rate, starts.shape)
+    below = np.maximum(taxable - dividends, 0)
+    return schedule_tax(taxable, starts, rates) - schedule_tax(below, starts, rates)
+
+
+def taxed_social_security(
+    benefits: FloatArray, other: FloatArray, filing: IntArray, rules: RulesArrays
+) -> FloatArray:
+    """The part of Social Security that counts as income, [H].
+
+    With c = other income + half of benefits: the first share of c above the lower start, plus
+    from the higher start on the second share of c. Never more than each share of benefits.
+    """
+    low, high = rules.benefits_taxed_start[filing].T
+    first, second = rules.benefits_taxed_share
+    counted = other + BENEFITS_COUNTED * benefits
+    lower = np.minimum(np.minimum(counted, high) - low, benefits)
+    upper = np.maximum(counted - high, 0)
+    total = first * np.maximum(lower, 0) + second * upper
+    part: FloatArray = np.minimum(total, second * benefits)
+    return part
 
 
 def payroll_tax(pay: FloatArray, rules: RulesArrays) -> FloatArray:

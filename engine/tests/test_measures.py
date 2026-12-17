@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from collections.abc import Iterator
+from dataclasses import replace
 from statistics import median
 
 import numpy as np
@@ -26,7 +27,12 @@ def quarters() -> Iterator[Population]:
             "revenue_use": {"equal_payment_per_adult": 1.0, "deficit_reduction": 0.0},
         },
     )
-    snapshot, params = toy_snapshot(rules=law.FULL), toy_params()
+    plain, params = toy_snapshot(rules=law.FULL), toy_params()
+    homes = plain.households.hh_weight.size
+    savers = replace(
+        plain.households, hh_plan_own=np.full(homes, 0.05), hh_plan_employer=np.full(homes, 0.04)
+    )
+    snapshot = replace(plain, households=savers)
     normal = run_baseline(snapshot, scenario, params, 4).quarters
     for population, _ in simulate_quarters(prepare(snapshot, scenario, params), 4, normal):
         yield population
@@ -81,6 +87,8 @@ def by_hand(p: Population) -> dict[str, FloatArray | float]:
             total["displaced.paths"][path] += weight
         earned = weight * flows.pay[one]
         total["wages.total"] += earned
+        cash = 1.0 if before.status[one] == GIG else law.CASH_SHARE
+        total["payments.plans.total"] += earned * (0.05 * cash + 0.04)
         if before.status[one] == WORKING:
             total["wages.industry"][before.industry[one]] += earned
         else:
@@ -92,6 +100,7 @@ def by_hand(p: Population) -> dict[str, FloatArray | float]:
         total["payments.total"] += weight * flows.payments[home]
         total["income.private.total"] += weight * data.hh_private_income[home]
         total["income.own_rent.total"] += weight * data.hh_own_rent[home]
+        total["income.other_means.total"] += weight * flows.other_means[home]
         total["payments.debt.total"] += weight * data.hh_min_debt_payment[home]
         total["dividends.households.total"] += weight * flows.dividends[home]
         for kind in ("federal", "state", "payroll"):

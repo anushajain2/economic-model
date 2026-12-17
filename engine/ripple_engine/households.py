@@ -94,6 +94,19 @@ def dividend_income(
     return dividends_total * (1 - foreign_share) * owned
 
 
+def other_means(base: FloatArray, change: FloatArray) -> FloatArray:
+    """Money from sources surveys miss, or if negative what a home pays towards it, [H].
+
+    Earning less first stops what a home pays, and earning more first replaces what it gets.
+    base: amounts in the base year. change: in income after tax since then, without payouts to
+    owners and policy payments.
+    """
+    gets = np.maximum(np.maximum(base, 0) - np.maximum(change, 0), 0)
+    pays = np.maximum(np.maximum(-base, 0) - np.maximum(-change, 0), 0)
+    result: FloatArray = gets - pays
+    return result
+
+
 def earner_rank(data: HouseholdArrays) -> IntArray:
     """0 for each household's best-paid adult, 1 for the second, and so on, [P]."""
     order = np.lexsort((-data.p_wage, data.p_household))

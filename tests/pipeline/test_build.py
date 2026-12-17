@@ -85,9 +85,27 @@ def test_household_dollars_add_up_to_the_national_accounts(base: bd.BaseYearData
     np.testing.assert_allclose(
         by_industry, base.economy.final_demand[:, FinalDemand.CONSUMPTION], rtol=1e-9, atol=1e-3
     )
-    accounts = TABLES["national_accounts"].set_index("series")["value"]
-    assert data.hh_weight @ data.hh_public_income == pytest.approx(accounts["A063RC"])
+    accounts = TABLES["national_accounts"].query("year == 2023").set_index("series")["value"]
+    # Tax credits paid out are left to the tax rules.
+    benefits = accounts["A063RC"] - accounts["W811RC"]
+    assert data.hh_weight @ data.hh_public_income == pytest.approx(benefits)
+    assert data.hh_weight @ data.hh_social_security == pytest.approx(accounts["W823RC"])
+    abroad = accounts["B1447C"] - (accounts["A449RC"] - accounts["B3376C"]) * 0.9
+    paid = accounts[["B1138C", "W155RC"]].sum() + abroad
+    pensions = country.PENSION * (data.p_age >= 67)
+    reported = data.hh_weight[data.p_household] @ pensions
+    banking = accounts["DIMPRC"]
+    assert data.hh_weight @ data.hh_private_income == pytest.approx(paid + reported + banking)
+    untaxed = data.hh_private_income - data.hh_private_taxed - data.hh_private_dividends
+    assert (untaxed >= -1e-9).all()
+    assert (untaxed > 1).any()
+    working = data.p_status == Status.EMPLOYED
+    pay = np.bincount(data.p_household, weights=data.p_wage * working)
+    added = data.hh_weight @ (data.hh_plan_employer * pay)
+    assert added == pytest.approx(accounts["Y203RC"])
     assert data.hh_weight @ data.hh_equity_share == pytest.approx(1.0)
+    assert data.hh_weight @ data.hh_other_means == pytest.approx(0, abs=1)
+    assert (data.hh_other_means != 0).any()
     renters = data.hh_tenure == Tenure.RENT
     assert not data.hh_own_rent[renters].any()
     assert (data.hh_own_rent[~renters] > 0).any()
@@ -128,7 +146,9 @@ def test_other_parts_of_the_base_year(base: bd.BaseYearData) -> None:
     )
     assert base.kappa[4].tolist() == [1.0] * 3
     np.testing.assert_allclose(base.adoption_today, [0.02, 0.06, 0.04, 0.04, 0.04])
-    assert base.foreign_share == pytest.approx(0.18)
+    # 18% of dividends go abroad. Retirement plans get 10% of the other 82%, and owners of
+    # businesses get as much as all dividends, none of it abroad.
+    assert base.foreign_share == pytest.approx(0.18 / (0.18 + 0.9 * 0.82 + 1))
     assert base.bridge.category_group.size == len(categories())
     assert "Value added against GDP" in base.report
     assert "(failed)" not in base.report

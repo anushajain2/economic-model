@@ -29,7 +29,7 @@ CITED = {
     "documents": {"law": DOCUMENT},
 }
 NOT_AMOUNTS = ("family", "state")
-IN_PARTS = ("child_credit", "earned_income_credit", "payroll")
+IN_PARTS = ("child_credit", "earned_income_credit", "payroll", "social_security_taxed")
 
 
 def sourced(content: dict[str, Any]) -> dict[str, Any]:
@@ -57,6 +57,14 @@ def toy_files(law: RulesArrays = toy.FULL) -> dict[str, dict[str, Any]]:
             "family": "federal_tax",
             "brackets": brackets(law.federal_start, law.federal_rate),
             "standard_deduction": by_filing(law.federal_deduction),
+            "dividend_brackets": brackets(
+                law.federal_dividend_start, np.tile(law.federal_dividend_rate, (3, 1))
+            ),
+            "business_deduction": float(law.business_deduction),
+            "social_security_taxed": {
+                "start": by_filing(law.benefits_taxed_start),
+                "share": law.benefits_taxed_share.tolist(),
+            },
             "child_credit": {
                 "amount": float(law.child_credit),
                 "refundable": float(law.child_credit_refundable),

@@ -76,24 +76,22 @@ def describe_homes(base: BaseYearData) -> Homes:
         found[home[people]] = values[people]
         return found
 
-    incomes = government.Incomes(
-        cash_wages=total(paid),
-        unemployment=total(unemployment),
-        property=data.hh_private_income,
-        payroll_tax=government.household_payroll_tax(paid, home, n, rules),
-    )
-    tax = government.household_taxes(incomes, data, data.hh_state, rules).total
+    units = government.tax_units(data, rank)
+    incomes = government.split_incomes(paid, unemployment, np.zeros(n), units, data, rules)
+    tax = government.household_taxes(incomes, units, data, data.hh_state, rules).total
     spending = _spending(base)
     fixed = households.committed_total(spending, group) - data.hh_own_rent
     quarterly = {
         "main earner's pay": of(0, paid),
         "second earner's pay": of(1, paid),
-        "public benefits": data.hh_public_income + incomes.unemployment,
+        "public benefits": data.hh_public_income + total(unemployment),
         "pensions, interest and rent": data.hh_private_income,
+        "help from others and other money": np.maximum(data.hh_other_means, 0),
         "taxes": tax,
         "housing": spending[:, group == CategoryGroup.HOUSING].sum(axis=1) - data.hh_own_rent,
         "other fixed costs": spending[:, group == CategoryGroup.OTHER_COMMITTED].sum(axis=1),
         "payments on debts": data.hh_min_debt_payment,
+        "money given to others or put aside": np.maximum(-data.hh_other_means, 0),
     }
     for one in list(CategoryGroup)[:FLEXIBLE_GROUPS]:
         quarterly[one.name.lower()] = spending[:, group == one].sum(axis=1)

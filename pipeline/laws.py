@@ -155,12 +155,31 @@ class Payroll(Record):
     medicare_rate: Share
 
 
+class SocialSecurityTaxed(Record):
+    """From each income on, the share of what is above it that is added to taxable income."""
+
+    start: ByFiling[tuple[Dollars, Dollars]]
+    share: tuple[Share, Share]
+
+
 class FederalTax(IncomeTax):
     family: Literal["federal_tax"]
+    dividend_brackets: ByFiling[tuple[Bracket, Bracket, Bracket]] | None
+    business_deduction: Share | None
+    social_security_taxed: SocialSecurityTaxed | None
     child_credit: ChildCredit | None
     earned_income_credit: EarnedIncomeCredit | None
     payroll: Payroll | None
     corporate_rate: Share | None
+
+    @model_validator(mode="after")
+    def _check_dividends(self) -> Self:
+        schedules = self.dividend_brackets.in_order() if self.dividend_brackets else []
+        for schedule in schedules:
+            _ascending(schedule)
+        if len({tuple(one.rate for one in schedule) for schedule in schedules}) > 1:
+            raise ValueError("the rates on dividends are the same for every way of filing")
+        return self
 
 
 class FederalTaxDeducted(Record):
@@ -270,6 +289,7 @@ def rules_arrays(
     deductions = np.array([tax.standard_deduction.in_order() for tax in (federal, *taxes)])
     exemptions = np.array([tax.personal_exemption.in_order() for tax in taxes])
     limits = [tax.federal_tax_deducted.at_most.in_order() for tax in taxes]
+    dividends, benefits_taxed = federal.dividend_brackets, federal.social_security_taxed
     child, earned, payroll = federal.child_credit, federal.earned_income_credit, federal.payroll
 
     def one(value: float) -> FloatArray:
@@ -286,6 +306,11 @@ def rules_arrays(
         federal_start=starts[0],
         federal_rate=rates[0],
         federal_deduction=deductions[0],
+        federal_dividend_start=np.array([[b.start for b in one] for one in dividends.in_order()]),
+        federal_dividend_rate=np.array([bracket.rate for bracket in dividends.single]),
+        business_deduction=one(federal.business_deduction),
+        benefits_taxed_start=np.array(benefits_taxed.start.in_order()),
+        benefits_taxed_share=np.array(benefits_taxed.share),
         state_start=starts[1:],
         state_rate=rates[1:],
         state_deduction=deductions[1:] + exemptions,

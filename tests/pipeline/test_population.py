@@ -211,9 +211,12 @@ def test_spending_adds_up_to_the_national_accounts() -> None:
     weights = np.array([3.0, 1.0, 1.0])
     bridge = national_bridge()
     donors = pd.DataFrame(np.arange(1.0, 2 * K + 1).reshape(2, K), columns=NAMES)
-    care = np.array([0.0, 2_000.0, 0.0])
+    donors["medicines"] = [1.0, 2.0]
+    care = b.HealthCare(covered=np.array([0.0, 2_000.0, 0.0]), medicines=25_000.0)
     level = np.array([1.0, 1.2, 1.0])
-    built = b.build_budgets(donors, np.array([0, 0, 1]), homes(), weights, level, care, bridge)
+    built = b.build_budgets(
+        donors, np.array([0, 0, 1]), homes(), weights, level, care, np.zeros(3), bridge
+    )
     total = dict(zip(NAMES, weights @ built.spending, strict=True))
     assert total["clothing"] == pytest.approx(50_000)
     assert total["other_goods"] == pytest.approx(100_000)  # two lines of the accounts
@@ -222,14 +225,44 @@ def test_spending_adds_up_to_the_national_accounts() -> None:
     assert sum(total.values()) == pytest.approx(bridge["producers"].sum())
     clothing = NAMES.index("clothing")
     assert built.spending[1, clothing] == pytest.approx(1.2 * built.spending[0, clothing])
+    # Two thirds of health care is in its own category, and a third is medicines.
     medical = built.spending[:, NAMES.index("medical_care")]
-    assert medical[1] - 2_000 == pytest.approx(1.2 * medical[0])
+    assert medical[1] - 2_000 * 50 / 75 == pytest.approx(1.2 * medical[0])
+    supplies = built.spending[:, NAMES.index("other_goods")] - medical / 2
+    assert weights @ supplies == pytest.approx(75_000)
+    groceries = built.spending[:, NAMES.index("groceries")]
+    np.testing.assert_allclose(supplies / groceries, supplies[0] / groceries[0])
     housing, committed, flexible = built.parts()
     np.testing.assert_allclose(housing + committed + flexible, built.spending.sum(axis=1))
     np.testing.assert_allclose(housing, built.spending[:, 0])
     np.testing.assert_allclose(committed, built.spending[:, 1:3].sum(axis=1))
+    too_much = replace(care, covered=99 * care.covered)
     with pytest.raises(ValueError, match=r"nothing is left .* medical_care"):
-        b.build_budgets(donors, np.array([0, 0, 1]), homes(), weights, level, care * 99, bridge)
+        b.build_budgets(
+            donors, np.array([0, 0, 1]), homes(), weights, level, too_much, np.zeros(3), bridge
+        )
+
+
+def test_free_bank_services_go_to_those_with_savings() -> None:
+    """They are part of the national total, so everyone's insurance shrinks to make room."""
+    donors = pd.DataFrame(np.arange(1.0, 2 * K + 1).reshape(2, K), columns=NAMES)
+    donors["medicines"] = [1.0, 2.0]
+    weights, level = np.full(3, 10.0), np.ones(3)
+    care = b.HealthCare(np.zeros(3), 10_000.0)
+    given = np.array([0.0, 300.0, 100.0])
+    place = np.array([0, 0, 1])
+    plain, banked = (
+        b.build_budgets(donors, place, homes(), weights, level, care, free, national_bridge())
+        for free in (np.zeros(3), given)
+    )
+    insurance = NAMES.index("insurance")
+    before, after = plain.spending[:, insurance], banked.spending[:, insurance]
+    assert weights @ after == pytest.approx(weights @ before)
+    np.testing.assert_allclose(after - given, before * (1 - 4_000 / (weights @ before)))
+    with pytest.raises(ValueError, match="free bank services"):
+        b.build_budgets(
+            donors, place, homes(), weights, level, care, 1e6 * given, national_bridge()
+        )
 
 
 def test_a_shared_line_is_split_by_reported_spending() -> None:
@@ -245,16 +278,18 @@ def test_a_shared_line_is_split_by_reported_spending() -> None:
 def test_spending_lines_become_categories() -> None:
     lines = pd.DataFrame(
         {
-            "record": ["a", "a", "a", "b"],
-            "weight": [2.0, 2.0, 2.0, 1.0],
-            "line": ["FDHOME", "ALCBEV", "CARTKU", "FDHOME"],
-            "amount": [100.0, 20.0, -500.0, 70.0],
+            "record": ["a", "a", "a", "b", "b", "b"],
+            "weight": [2.0, 2.0, 2.0, 1.0, 1.0, 1.0],
+            "line": ["FDHOME", "ALCBEV", "CARTKU", "FDHOME", "PREDRG", "TOBACC"],
+            "amount": [100.0, 20.0, -500.0, 70.0, 30.0, 5.0],
         }
     )
     table = b.donor_table(lines).set_index("record")
     assert table.loc["a", "groceries"] == 120
     assert table.loc["a", "vehicles"] == 0
     assert table.loc["b", "groceries"] == 70
+    assert table["medicines"].to_dict() == {"a": 0, "b": 30}
+    assert table.loc["b", "other_goods"] == 35
     assert set(NAMES) <= set(table.columns)
 
 

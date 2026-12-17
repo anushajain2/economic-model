@@ -176,19 +176,14 @@ def pay_incomes(
         float(paid.sum()), params["dividends.foreign_share"], data.hh_equity_share, data.hh_weight
     )
     payment = government.policy_payments(split, persons, weight)
-    incomes = government.Incomes(
-        cash_wages=by_home(cash_pay),
-        unemployment=by_home(benefit),
-        property=dividends + data.hh_private_income,
-        payroll_tax=government.household_payroll_tax(
-            cash_pay, data.p_household, data.hh_weight.size, rules
-        ),
-    )
-    home_state = persons.state[_main_earner(setup)]
-    taxes = government.household_taxes(incomes, data, home_state, rules)
-
     received = by_home(pay)
-    taxed = received + incomes.unemployment + incomes.property
+    plans = data.hh_plan_own * by_home(cash_pay) + data.hh_plan_employer * received
+    incomes = government.split_incomes(cash_pay, benefit, dividends, setup.units, data, rules)
+    home_state = persons.state[_main_earner(setup)]
+    taxes = government.household_taxes(incomes, setup.units, data, home_state, rules)
+
+    unemployment = by_home(benefit)
+    taxed = received + unemployment + dividends + data.hh_private_income
     average = np.clip(
         np.divide(taxes.total, taxed, out=np.zeros_like(taxed), where=taxed > 0), 0, 1
     )
@@ -197,23 +192,28 @@ def pay_incomes(
     moved = households.lasting_pay_change(
         persons, data, params["work.gig_pay_ratio"], params["work.similar_pay"]
     )
-    before_tax = by_home(raised + moved) + dividends - setup.base_dividends
+    in_hand = 1 - np.divide(plans, received, out=np.zeros_like(plans), where=received > 0)
+    before_tax = by_home(raised + moved) * in_hand + dividends - setup.base_dividends
     flows = HouseholdFlows(
         pay=pay,
         wages=received,
-        unemployment=incomes.unemployment,
+        unemployment=unemployment,
         other_benefits=data.hh_public_income + by_home(persons.pension),
         payments=by_home(payment),
         dividends=dividends,
         private=data.hh_private_income,
         own_rent=data.hh_own_rent,
+        other_means=np.zeros_like(received),  # depends on the rest
         debt_payments=data.hh_min_debt_payment,
+        plan_savings=plans,
         federal_tax=taxes.federal,
         state_tax=taxes.state,
         payroll_tax=taxes.payroll,
         lasting_change=by_home(payment) + before_tax * (1 - average),
     )
-    return flows, companies, weeks_left
+    earned = flows.disposable - flows.payments - flows.dividends
+    means = households.other_means(data.hh_other_means, earned - setup.usual_earned)
+    return replace(flows, other_means=means), companies, weeks_left
 
 
 def _main_earner(setup: Setup) -> IntArray:
@@ -244,7 +244,10 @@ def post_incomes(
         ("dividends", owners, people, {"received": paid_home}),
         ("dividends", owners, abroad, {"paid": np.array([foreign])}),
         ("private_income", owners, people, {"received": total(flows.private + flows.own_rent)}),
+        ("other_means", owners, people, {"received": total(np.maximum(flows.other_means, 0))}),
+        ("other_means", people, owners, {"paid": total(np.maximum(-flows.other_means, 0))}),
         ("debt_payments", people, owners, {"paid": total(flows.debt_payments)}),
+        ("plan_savings", people, owners, {"paid": total(flows.plan_savings)}),
         ("benefits", state, people, {"received": total(flows.unemployment + flows.other_benefits)}),
         ("policy_payments", state, people, {"received": total(flows.payments)}),
         ("tax_refunds", state, people, {"received": total(np.maximum(-income_tax, 0))}),
@@ -758,10 +761,13 @@ def _choose(
 def _normal_hours(
     persons: PersonState, plan: households.HouseholdPlan, setup: Setup
 ) -> PersonState:
-    """People who worked longer while someone was out of work go back to their usual hours."""
+    """People who worked longer while someone was out of work go back to their usual hours: those
+    of the base year, or for people without a job then, what is usual in their occupation."""
     data = setup.snapshot.households
+    in_job = setup.snapshot.labour.hours[np.maximum(persons.occupation, 0)]
+    usual = np.where(data.p_hours > 0, data.p_hours, in_job)
     over = persons.longer_hours & (plan.situation[data.p_household] < 0)
-    hours = np.where(over, data.p_hours, persons.hours)
+    hours = np.where(over, usual, persons.hours)
     ratio = np.where(over, hours / np.where(over, persons.hours, 1.0), 1.0)
     return replace(
         persons,

@@ -17,6 +17,7 @@ from ripple_engine.types import (
 )
 
 from pipeline import economy as eco
+from pipeline import incomes
 from pipeline import labour as lab
 from pipeline import tasks as tk
 from pipeline.crosswalks.industries import INDUSTRIES, covering, naics_to_bea
@@ -24,7 +25,7 @@ from pipeline.crosswalks.occupations import check_sorted, draw_occupations
 from pipeline.crosswalks.spending import categories, pce_to_industry
 from pipeline.laws import FederalTax, Law, rules_arrays
 from pipeline.parse.census_btos import EVERYONE
-from pipeline.population.package import SIZE, Benefits, Jobs, build_population, check_arrays
+from pipeline.population.package import SIZE, Jobs, build_population, check_arrays
 from pipeline.reconcile_report import CrossCheck, report, require
 from pipeline.sources import BASE_YEAR
 from pipeline.sources.fed_scf import SURVEY_YEAR
@@ -53,7 +54,7 @@ class BaseYearData:
     tasks: tk.TaskTable
     kappa: FloatArray  # share of jobs at companies ready to use AI, and its range, [I, 3]
     adoption_today: FloatArray
-    foreign_share: float  # of US company shares, for the registry
+    foreign_share: float  # of what companies and businesses pay owners, for the registry
     report: str
     savings_gaps: pd.DataFrame
 
@@ -77,10 +78,15 @@ def build_base(
     national = {name: eco.national(tables, name, BASE_YEAR) for name in eco.NATIONAL}
     raw = eco.build_economy(tables, industries, eco.PUBLISHED_ROUNDING)
     economy = eco.settle_trade(eco.settle_rounding(raw))
+    totals = incomes.household_totals(
+        national,
+        {name: eco.national(tables, name, incomes.REPORT_YEAR) for name in incomes.EARLIER},
+        incomes.tax_returns(tables["wealth_homes"], float(tables["survey_homes"]["weight"].sum())),
+    )
     corporate, payout = eco.ownership(
         economy,
         national["corporate_profits"],
-        national["net_dividends"] + national["proprietors_income"],
+        totals.owners.paid_out,
         corporate_rate(laws, params["tax.corporate_rate"]),
     )
     compensation = economy.va[:, 0]
@@ -120,16 +126,12 @@ def build_base(
         cash_share=people.cash_share,
         compensation=compensation,
     )
-    benefits = Benefits(
-        total=national["social_benefits"],
-        medicare=national["medicare"],
-        medicaid=national["medicaid"],
-        unemployment=national["unemployment_benefits"],
-    )
     population = build_population(
-        tables, jobs, benefits, rules, price_rise(tables["consumer_prices"]), seed, size
+        tables, jobs, totals, rules, price_rise(tables["consumer_prices"]), seed, size
     )
     check_arrays(population.arrays)
+
+    weight = population.arrays.hh_weight
 
     groups = tuple(sorted({code[:2] for code in occupations}))
     labour = LabourArrays(
@@ -170,6 +172,25 @@ def build_base(
             national["spending"],
             0.005,
         ),
+        CrossCheck(
+            "Dividends going abroad against shares owned abroad",
+            national["dividends_abroad"] / national["net_dividends"],
+            incomes.owned_abroad(tables["share_ownership"]),
+            0.1,
+        ),
+        # Ours leave out tax on capital gains, and have no deductions for mortgages or gifts.
+        CrossCheck(
+            "Federal income tax before credits paid out, against the national total",
+            float(weight @ np.maximum(population.taxes.federal, 0)),
+            national["federal_tax"],
+            0.1,
+        ),
+        CrossCheck(
+            "State income tax against the national total",
+            float(weight @ population.taxes.state),
+            national["state_tax"],
+            0.1,
+        ),
     ]
     require(checks)
     titles = tables["occupations"].set_index("occupation")["title"]
@@ -207,7 +228,7 @@ def build_base(
             ]
         ),
         adoption_today=ai_use(tables["ai_use"], industries),
-        foreign_share=owned_abroad(tables["share_ownership"]),
+        foreign_share=totals.owners.foreign_share,
         report=report(checks, paid.changes, paid.filled),
         savings_gaps=population.savings_gaps,
     )
@@ -291,9 +312,3 @@ def ai_use(table: pd.DataFrame, industries: Sequence[str]) -> FloatArray:
     everywhere = float(by_sector.get(EVERYONE, by_sector.mean()))
     found = [covering(one, list(by_sector.index)) for one in industries]
     return np.array([float(by_sector[code]) if code else everywhere for code in found])
-
-
-def owned_abroad(table: pd.DataFrame) -> float:
-    """Share of US company shares owned abroad in the base year."""
-    now = table[table["year"] == BASE_YEAR].set_index("series")["value"]
-    return float(now["FL263064105"] / now["FL893064105"])

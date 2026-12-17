@@ -71,8 +71,6 @@ _PEOPLE: Columns = {
     "medicare": "HINS3",
     "medicaid": "HINS4",
     "social_security": "SSP",
-    "supplement": "SSIP",
-    "assistance": "PAP",
     "pension": "RETP",
     "interest": "INTP",
     "other": "OIP",
@@ -167,8 +165,6 @@ def area_types(place: pd.Series, building: pd.Series, acres: pd.Series) -> pd.Se
 def _adults(adults: pd.DataFrame, numbers: pd.Series) -> pd.DataFrame:
     money = _share(adults["adjust_income"]) / QUARTERS_PER_YEAR
     amount = adults.fillna(0.0)
-    public = amount["social_security"] + amount["supplement"] + amount["assistance"]
-    private = amount["pension"] + amount["interest"] + amount["other"]
     retired = (adults["age"] >= RETIREMENT_AGE) | (
         (adults["age"] >= EARLY_RETIREMENT_AGE)
         & ((amount["social_security"] > 0) | (amount["pension"] > 0))
@@ -199,8 +195,10 @@ def _adults(adults: pd.DataFrame, numbers: pd.Series) -> pd.DataFrame:
             "employer_insurance": adults["insurance"] == YES,
             "medicare": adults["medicare"] == YES,
             "medicaid": adults["medicaid"] == YES,
-            "public_income": public * money,
-            "private_income": private * money,
+            "social_security": amount["social_security"] * money,
+            "pension": amount["pension"] * money,
+            "interest": amount["interest"] * money,  # also dividends and rent
+            "other_income": amount["other"] * money,  # such as veterans' payments
         }
     )
     order = table["home"].astype(int)

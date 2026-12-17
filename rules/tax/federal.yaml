@@ -2,11 +2,12 @@
 # and `documents` says where to find each document and which copy was read.
 family: federal_tax
 effective: "2023-01-01"
-citation: "Internal Revenue Code, sections 1, 11, 24, 32, 63, 3101 and 3111, with the amounts for 2023 in Revenue Procedure 2022-38"
+citation: "Internal Revenue Code, sections 1, 11, 24, 32, 63, 86, 199A, 3101 and 3111, with the amounts for 2023 in Revenue Procedure 2022-38"
 notes: >-
   Left out: the extra 0.9% Medicare tax on high pay, the $500 credit for other dependents, the
-  larger standard deduction for people who are 65 or older or blind, lower rates on capital gains,
-  and the limit on investment income for the earned income credit. The law cuts the child credit
+  larger standard deduction for people who are 65 or older or blind, the extra 3.8% tax on
+  investment income, the limits on the business deduction for people with high incomes, and the
+  limit on investment income for the earned income credit. The law cuts the child credit
   in steps of $50 for each $1,000 or part of it; here it falls smoothly. Families with three or
   more children can use a second formula for the refundable child credit, which is also left out.
 
@@ -36,6 +37,26 @@ brackets: # taxable income, after the standard deduction
     - { start: 231250, rate: 0.35 }
     - { start: 578100, rate: 0.37 }
 standard_deduction: { single: 13850, married: 27700, head: 20800 }
+dividend_brackets: # taxable income that dividends, as its top slice, are taxed at
+  single:
+    - { start: 0, rate: 0 }
+    - { start: 44625, rate: 0.15 }
+    - { start: 492300, rate: 0.20 }
+  married:
+    - { start: 0, rate: 0 }
+    - { start: 89250, rate: 0.15 }
+    - { start: 553850, rate: 0.20 }
+  head:
+    - { start: 0, rate: 0 }
+    - { start: 59750, rate: 0.15 }
+    - { start: 523050, rate: 0.20 }
+business_deduction: 0.20 # of business profit
+social_security_taxed: # other income plus half of Social Security
+  start:
+    single: [25000, 34000]
+    married: [32000, 44000]
+    head: [25000, 34000]
+  share: [0.50, 0.85]
 child_credit:
   amount: 2000
   refundable: 1600
@@ -62,6 +83,15 @@ sources:
     - { document: amounts_2023, at: "Section 3.01, Table 1 (married, PDF pages 5-6), Table 2 (heads of households, page 6) and Table 3 (single, pages 6-7)" }
   standard_deduction:
     - { document: amounts_2023, at: "Section 3.15(1), PDF page 13" }
+  dividend_brackets:
+    - { document: amounts_2023, at: "Section 3.03, PDF pages 8-9, highest incomes taxed at 0% and 15%" }
+    - { document: code_1, at: "Section 1(h)(1)(B) to (D), PDF page 4, for the rates, and 1(h)(11) for dividends" }
+  business_deduction:
+    - { document: code_199a, at: "Section 199A(a)(2) and (b)(2)(A), PDF pages 1-2" }
+  social_security_taxed.start:
+    - { document: code_86, at: "Section 86(c)(1) and (2), PDF page 1" }
+  social_security_taxed.share:
+    - { document: code_86, at: "Section 86(a)(1) and (2), PDF page 1" }
   child_credit.amount:
     - { document: code_24, at: "Section 24(h)(2), PDF page 2" }
   child_credit.refundable:
@@ -100,6 +130,12 @@ documents:
     url: https://www.irs.gov/pub/irs-drop/rp-22-38.pdf
     read_on: 2026-12-18
     sha256: 6c20f8a6c9a3bdf4251fcf50dbf2e2382abc8cbeb1e5e2d3eecdc38b2cbf6bbf
+  code_1:
+    title: "26 U.S.C. 1, Tax imposed (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partI-sec1.pdf
+    read_on: 2026-12-18
+    sha256: 7e13d1baf4866ba76b7c50e5990be4d62ddb1c91834babd0f2b01f3f82148d5a
   code_11:
     title: "26 U.S.C. 11, Tax imposed (2023 edition)"
     publisher: "Office of the Law Revision Counsel, US House of Representatives"
@@ -118,6 +154,18 @@ documents:
     url: https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartC-sec32.pdf
     read_on: 2026-12-18
     sha256: a61841b0cb350a595a99f2d12cf652603d4a4f9b821bf4b85dff1dbb7e13f3a5
+  code_86:
+    title: "26 U.S.C. 86, Social security and tier 1 railroad retirement benefits (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapB-partII-sec86.pdf
+    read_on: 2026-12-18
+    sha256: baf5443abd90bed2b0bb99dd20a6ab113f96721a6c69fbca5802e2749a68c660
+  code_199a:
+    title: "26 U.S.C. 199A, Qualified business income (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapB-partVI-sec199A.pdf
+    read_on: 2026-12-18
+    sha256: ff905bfa5688c9646f13f05f6a53de88227bef3520decda22ac016285bdfa9ff
   code_3101:
     title: "26 U.S.C. 3101, Rate of tax on employees (2023 edition)"
     publisher: "Office of the Law Revision Counsel, US House of Representatives"

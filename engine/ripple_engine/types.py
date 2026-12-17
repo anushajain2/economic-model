@@ -28,7 +28,9 @@ from pydantic import (
 )
 
 from ripple_engine.conventions import (
+    BENEFIT_TAX_STEPS,
     DATA_VERSION_PATTERN,
+    DIVIDEND_RATES,
     DOTTED_ID_PATTERN,
     ENGINE_VERSION_PATTERN,
     FLEXIBLE_GROUPS,
@@ -284,9 +286,13 @@ class HouseholdArrays(ArrayBundle):
     """Synthetic households (`hh_`) and their adults (`p_`), one row each.
 
     Public income is Social Security and other benefits except unemployment; private income is
-    pensions, interest and rent. Own rent is what owners would pay to rent their home beyond what
-    it costs them: national accounts count it as income and as housing, but it is neither cash nor
-    taxed. All three, and payments on debts, stay at their base-year level during a run.
+    pensions, interest, rent and income from abroad. Own rent is what owners would pay to rent
+    their home beyond what it costs them: national accounts count it as income and as housing,
+    but it is neither cash nor taxed. All three, and payments on debts, stay at their base-year
+    level during a run. Other means are what a home needs beyond the income that surveys see to
+    pay for its base-year spending, such as help from family. Homes with money left over pay for
+    it, so theirs are negative.
+    Savings in retirement plans are shares of pay, so they stop when a job does.
     """
 
     hh_weight: FloatArray = array("H", unit=Unit.COUNT)
@@ -304,10 +310,20 @@ class HouseholdArrays(ArrayBundle):
     hh_credit_available: FloatArray = array("H", unit=Unit.DOLLARS)
     hh_min_debt_payment: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     hh_retirement_savings: FloatArray = array("H", unit=Unit.DOLLARS)
-    hh_equity_share: FloatArray = array("H", unit=Unit.FRACTION)
+    hh_equity_share: FloatArray = array("H", unit=Unit.FRACTION)  # of what owners are paid
+    # Parts of that payment taxed as business profit and as dividends. The rest isn't taxed.
+    hh_business_part: FloatArray = array("H", unit=Unit.FRACTION)
+    hh_dividend_part: FloatArray = array("H", unit=Unit.FRACTION)
     hh_public_income: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
+    hh_social_security: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)  # in public income
     hh_private_income: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
+    # Parts of private income taxed like pay and as dividends. The rest isn't taxed.
+    hh_private_taxed: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
+    hh_private_dividends: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
+    hh_plan_own: FloatArray = array("H", unit=Unit.FRACTION)  # of wages, saved before tax
+    hh_plan_employer: FloatArray = array("H", unit=Unit.FRACTION)  # of pay, added by employers
     hh_own_rent: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
+    hh_other_means: FloatArray = array("H", unit=Unit.DOLLARS_PER_QUARTER)
     p_household: IntArray = array("P", unit=Unit.CODE, kind=Kind.INT)
     p_age: IntArray = array("P", unit=Unit.YEARS, kind=Kind.INT)
     p_marital: IntArray = array("P", unit=Unit.CODE, kind=Kind.INT)
@@ -333,6 +349,10 @@ class HouseholdArrays(ArrayBundle):
         check_codes(f"{group}.hh_tenure", self.hh_tenure, len(Tenure))
         check_codes(f"{group}.hh_income_fifth", self.hh_income_fifth, INCOME_FIFTHS + 1, lowest=1)
         check_shares(f"{group}.hh_budget_shares", self.hh_budget_shares)
+        for name in ("hh_business_part", "hh_dividend_part", "hh_plan_own", "hh_plan_employer"):
+            part = getattr(self, name)
+            if ((part < 0) | (part > 1)).any():
+                raise ContractError(f"{group}.{name} isn't between 0 and 1 everywhere")
         check_codes(f"{group}.p_household", self.p_household, sizes["H"])
         check_codes(f"{group}.p_status", self.p_status, len(Status))
         check_codes(f"{group}.p_occupation", self.p_occupation, sizes["O"], lowest=NO_INDEX)
@@ -360,6 +380,17 @@ class RulesArrays(ArrayBundle):
     federal_start: FloatArray = array(len(Filing), "R", unit=Unit.DOLLARS_PER_YEAR)
     federal_rate: FloatArray = array(len(Filing), "R", unit=Unit.FRACTION)
     federal_deduction: FloatArray = array(len(Filing), unit=Unit.DOLLARS_PER_YEAR)
+    # Dividends are the top slice of taxable income, with a schedule of their own.
+    federal_dividend_start: FloatArray = array(
+        len(Filing), DIVIDEND_RATES, unit=Unit.DOLLARS_PER_YEAR
+    )
+    federal_dividend_rate: FloatArray = array(DIVIDEND_RATES, unit=Unit.FRACTION)
+    business_deduction: FloatArray = array(unit=Unit.FRACTION)  # of business profit
+    # Other income plus half of Social Security, above which each share of it is taxed.
+    benefits_taxed_start: FloatArray = array(
+        len(Filing), BENEFIT_TAX_STEPS, unit=Unit.DOLLARS_PER_YEAR
+    )
+    benefits_taxed_share: FloatArray = array(BENEFIT_TAX_STEPS, unit=Unit.FRACTION)
     state_start: FloatArray = array("S", len(Filing), "R", unit=Unit.DOLLARS_PER_YEAR)
     state_rate: FloatArray = array("S", len(Filing), "R", unit=Unit.FRACTION)
     state_deduction: FloatArray = array("S", len(Filing), unit=Unit.DOLLARS_PER_YEAR)

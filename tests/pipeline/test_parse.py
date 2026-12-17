@@ -726,8 +726,6 @@ def person(serial: str, **changes: object) -> dict[str, object]:
         "HINS3": 2,
         "HINS4": 1,
         "SSP": 0,
-        "SSIP": 0,
-        "PAP": 0,
         "RETP": 0,
         "INTP": 400,
         "OIP": 0,
@@ -747,8 +745,8 @@ def test_survey_households(tmp_path: Path) -> None:
         person("2023HU9", MAR=1),
         person("2023HU9", RELSHIPP=21, MAR=1, ESR=3, WAGP=0, COW=3),
         person("2023HU9", RELSHIPP=25, AGEP=4),
-        person("2023HU1", AGEP=70, ESR=6, SSP=20_000, WAGP=0, SEMP=-500),
-        person("2023HU1", RELSHIPP=34, AGEP=30, ESR=6, WAGP=0),
+        person("2023HU1", AGEP=70, ESR=6, SSP=20_000, RETP=1_000, WAGP=0, SEMP=-500),
+        person("2023HU1", RELSHIPP=34, AGEP=30, ESR=6, WAGP=0, OIP=200),
         person("2023GQ5", RELSHIPP=37),
         person("2023HU8", AGEP=17),
     ]
@@ -771,8 +769,10 @@ def test_survey_households(tmp_path: Path) -> None:
         Status.UNEMPLOYED,
     ]
     assert adults["earnings"].tolist() == [0, 0, pytest.approx(11_000), 0]
-    assert adults["public_income"].tolist() == [pytest.approx(5_500), 0, 0, 0]
-    assert adults["private_income"].tolist() == [pytest.approx(110)] * 4
+    assert adults["social_security"].tolist() == [pytest.approx(5_500), 0, 0, 0]
+    assert adults["interest"].tolist() == [pytest.approx(110)] * 4
+    assert adults["pension"].tolist() == [pytest.approx(275), 0, 0, 0]
+    assert adults["other_income"].tolist() == [0, pytest.approx(55), 0, 0]
     assert adults["employer"].tolist() == [0, 0, 0, 1]
     assert not adults["medicare"].any()
     assert adults["medicaid"].all()
@@ -815,11 +815,19 @@ def test_wealth_is_in_dollars_of_the_survey_year() -> None:
             "payments": [990.0, 0.0],
             "mortgage_payments": [880.0, 0.0],
             "retirement": [0.0, 0.0],
-            "equity": [220.0, 0.0],
-            "business": [0.0, -50.0],
         }
     )
-    answers = pd.DataFrame({"family": [12, 11], "limit": [-1, 5_000], "cards": [0, 500]})
+    answers = pd.DataFrame(
+        {
+            "family": [12, 11],
+            "limit": [-1, 5_000],
+            "cards": [0, 500],
+            "own_business": [-50, 8_000],
+            "other_business": [0, 400],
+            "interest": [40, 0],
+            "dividends": [0, 80],
+        }
+    )
     found = schemas.check_table("wealth_homes", fed_scf.tidy(summary, answers))
     first = found.iloc[0]
     assert first["income"] == pytest.approx(10_000)
@@ -829,7 +837,10 @@ def test_wealth_is_in_dollars_of_the_survey_year() -> None:
     assert first["debt_payment"] == pytest.approx(300)
     assert first["kind"] == HouseholdKind.COUPLE_PARENTS
     assert found["card_limit"].tolist() == [5_000, 0]
-    assert found["equity"].tolist() == [pytest.approx(200), 0]
+    assert found["business_income"].tolist() == [2_100, 0]
+    assert found["own_business"].tolist() == [2_000, 0]
+    assert found["dividends"].tolist() == [20, 0]
+    assert found["interest"].tolist() == [0, 10]
     assert found["tenure"].tolist() == [Tenure.OWN_MORTGAGE, Tenure.RENT]
 
 

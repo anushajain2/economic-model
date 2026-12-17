@@ -320,6 +320,11 @@ AGE_BANDS = (30, 45, 62)  # lowest age of each band after the first
 CUSHION_BANDS = (1.0, 3.0, 6.0)  # months of fixed costs that savings cover
 PLAN_QUARTERS = 4  # quarters a spending plan covers; later ones repeat the last
 SPELL_QUARTERS = 8  # quarters out of work a job-search plan covers
+MARRIED = 0  # code for adults whose husband or wife lives with them
+COUPLE = 2
+BENEFITS_COUNTED = 0.5  # of Social Security, when the law decides how much of it is taxed
+BENEFIT_TAX_STEPS = 2
+DIVIDEND_RATES = 3  # rates of federal tax on dividends
 MAX_EITC_CHILDREN = 3
 PENSION_BENDS = 2  # pay levels at which the Social Security formula changes
 

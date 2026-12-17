@@ -16,7 +16,7 @@ from ripple_engine.conventions import (
     Situation,
     ValueAdded,
 )
-from ripple_engine.government import corporate_tax
+from ripple_engine.government import TaxUnits, corporate_tax, tax_units, usual_income, usual_taxes
 from ripple_engine.measures import employment, wage_bill
 from ripple_engine.params import Params
 from ripple_engine.scenario import Policy, Scenario, corporate_tax_rate
@@ -63,11 +63,13 @@ class Setup:
     base_employment: float  # people in work in the base year
     production_tax_rate: FloatArray  # of sales, net of subsidies, [I]
     rank: IntArray  # 0 for each household's main earner, [P]
+    units: TaxUnits
     types: households.TypeTable
     normal: households.SpendingPlan
     base_profits: FloatArray  # before tax, [I]
     base_situations: IntArray  # quarters so far, [H, situations]
     base_dividends: FloatArray  # by household in the base year, [H]
+    usual_earned: FloatArray  # base-year income after tax, without payouts to owners, [H]
     investment_mix: FloatArray  # which industries investment buys from, [I]
     new_job_mix: FloatArray  # share of each occupation's jobs by industry, [I, O]
     price_level: FloatArray  # by state
@@ -118,6 +120,10 @@ def prepare(
     lost = float((weight * companies.tax_response * less_profit).sum() / max(weight.sum(), 1))
     bought = economy.final_demand[:, FinalDemand.INVESTMENT]
     by_job = staff.sum(axis=0)
+    units = tax_units(data, rank)
+    cash = data.p_wage * np.where(data.p_industry >= 0, labour.cash_share[data.p_industry], 1.0)
+    taxes = usual_taxes(cash, base_dividends, units, data, snapshot.rules).total
+    usual = usual_income(cash, base_dividends, taxes, data)
     return Setup(
         snapshot=snapshot,
         scenario=scenario,
@@ -133,11 +139,13 @@ def prepare(
         base_employment=float(staff.sum()),
         production_tax_rate=production_tax,
         rank=rank,
+        units=units,
         types=types,
         normal=households.normal_spending(spending, group, plan.cut),
         base_profits=profit,
         base_situations=situations,
         base_dividends=base_dividends,
+        usual_earned=usual - base_dividends,
         investment_mix=bought / float(bought.sum()),
         new_job_mix=np.divide(staff, by_job, out=np.zeros_like(staff), where=by_job > 0),
         price_level=price_level(snapshot),
