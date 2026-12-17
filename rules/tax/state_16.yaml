@@ -1,0 +1,83 @@
+# Idaho income tax on income from 2023.
+family: state_tax
+state: "16" # Idaho
+effective: "2023-01-01"
+citation: "Idaho Code 63-3024 (section not read, its site did not answer); numbers from the 2023 Form 40 instructions and the Tax Commission's rate schedule"
+notes: "Most residents get a refundable grocery credit of $120 a person, which is left out here. People who must file also pay a flat $10 building fund tax, also left out."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+    - { start: 4489, rate: 0.058 }
+  married:
+    - { start: 0, rate: 0 }
+    - { start: 8978, rate: 0.058 }
+  head:
+    - { start: 0, rate: 0 }
+    - { start: 8978, rate: 0.058 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: instructions
+      at: "Line 20 worksheet, PDF page 9"
+    - document: rate_schedule
+      at: "Year 2023 tables, single and married"
+      worked_out: "Head of household uses the $8,978 amount, as the line 20 worksheet says."
+  standard_deduction:
+    - document: instructions
+      at: "Standard Deduction Worksheet line 1, PDF page 8"
+    - document: form
+      at: "Left side of Form 40, PDF page 1"
+  personal_exemption:
+    - document: form
+      at: "Form 40 lines 11 to 19, PDF page 1"
+      worked_out: "The form goes from income to taxable income with no personal exemption line."
+  personal_credit:
+    - document: form
+      at: "Form 40 lines 22 to 27 and 43, PDF page 2"
+    - document: instructions
+      at: "Line 43 grocery credit, PDF page 11; line 32, PDF page 10"
+      worked_out: "No general nonrefundable credit. The grocery credit sits among payments and is refundable, so it is not counted."
+  federal_tax_deducted:
+    - document: form
+      at: "Form 40 lines 7 to 19, PDF page 1"
+      worked_out: "No line for federal income tax."
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2, PDF page 13 and Table 3, PDF page 15"
+      worked_out: "The report describes 2020-2021, published May 2022; it is not a 2023 document."
+    - document: instructions
+      at: "Line 7, PDF page 7; Form 39R subtractions, PDF pages 30 to 36"
+      worked_out: "The return starts from federal adjusted gross income. Only railroad unemployment benefits are subtracted (PDF page 31)."
+
+documents:
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic (R47105), May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  form:
+    title: "2023 Form 40, Individual Income Tax Return and Instructions, EFO00089 (08-23-2023)"
+    publisher: "Idaho State Tax Commission"
+    url: "https://tax.idaho.gov/wp-content/uploads/forms/EFO00089/EFO00089_08-23-2023.pdf"
+    read_on: 2026-12-18
+    sha256: dbcefd16a5fb7ebc53c786a63ad6882f2ff6700f3463de4a2ed1521239ade166
+  instructions:
+    title: "2023 Individual Income Tax General Information and Instructions, EIN00046 (11-06-2023)"
+    publisher: "Idaho State Tax Commission"
+    url: "https://tax.idaho.gov/wp-content/uploads/forms/EIN00046/EIN00046_11-06-2023.pdf"
+    read_on: 2026-12-18
+    sha256: 8366c47b308718ce51ad1bb1d9ace0617af007bacece1c7a5d9ced627e6eaf0c
+  rate_schedule:
+    title: "Individual Income Tax Rate Schedule"
+    publisher: "Idaho State Tax Commission"
+    url: "https://tax.idaho.gov/taxes/income-tax/individual-income/individual-income-tax-rate-schedule/"
+    read_on: 2026-12-18
+    sha256: 63fa3de6dbede28621300f748c0347cb1418d1110c903b63458c3cb68222a89c

@@ -1,9 +1,84 @@
-# Not usable yet: fill every empty value from the law, then delete the placeholder line.
+# Ohio income tax on income from 2023.
 family: state_tax
-placeholder: true
 state: "39" # Ohio
 effective: "2023-01-01"
-citation: "To be added: section of the Ohio income tax law"
-brackets: null # single, married and head: lists of {start, rate} from lowest income up
-standard_deduction: null # single, married and head
-taxes_unemployment_benefits: null
+citation: "Ohio Revised Code 5747.02(A)(3)"
+notes: "Income of $26,050 or less is not taxed, but one dollar more brings a tax of $360.69 at once, plus 2.75% of the part above $26,050. The personal exemption shrinks as income grows: $2,400 a person up to $40,000, $2,150 up to $80,000, $1,900 above that. Married couples who both earn also get a credit of 5% to 20% of their tax, at most $650, left out here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+    - { start: 26050, rate: 1 }
+    - { start: 26420.89, rate: 0.0275 }
+    - { start: 100000, rate: 0.03688 }
+    - { start: 115300, rate: 0.0375 }
+  married:
+    - { start: 0, rate: 0 }
+    - { start: 26050, rate: 1 }
+    - { start: 26420.89, rate: 0.0275 }
+    - { start: 100000, rate: 0.03688 }
+    - { start: 115300, rate: 0.0375 }
+  head:
+    - { start: 0, rate: 0 }
+    - { start: 26050, rate: 1 }
+    - { start: 26420.89, rate: 0.0275 }
+    - { start: 100000, rate: 0.03688 }
+    - { start: 115300, rate: 0.0375 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 2150, married: 3800, head: 2150 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "\"2023 Ohio Income Tax Brackets for Ohio IT 1040\", PDF page 46"
+      worked_out: "One schedule for every way of filing. The schedule also adds a fixed $360.69 once income passes $26,050; kept in flat_amounts because a list of rates cannot show it. The tax jumps by $360.69 just above $26,050. Here that is a rate of 100% until $26,050 + $360.69 / (1 - 0.0275) = $26,420.89, and the tax is exact from there."
+    - document: booklet
+      at: "Line 8a instructions, \"See R.C. 5747.02(A)(3)\", PDF page 17"
+  standard_deduction:
+    - document: booklet
+      at: "Line 1, line 2b and line 4 instructions, PDF pages 16-17"
+      worked_out: "The return starts from federal adjusted gross income and then takes off only the adjustments and the exemption; there is no standard deduction line."
+  personal_exemption:
+    - document: booklet
+      at: "Table \"Modified Adjusted Gross Income / Personal/Dependent Exemption\" (line 4), PDF page 17"
+      worked_out: "Wages of $50,000 fall in $40,001-$80,000: $2,150. A couple with $100,000 is above $80,000: 2 x $1,900 = $3,800."
+  personal_credit:
+    - document: booklet
+      at: "Line 9 Exemption Credit, PDF page 28; Line 12 Joint Filing Credit, PDF pages 28-29"
+      worked_out: "The $20-a-person credit needs income less exemptions under $30,000, so it is 0 at these wages. The joint filing credit is only for couples where both have income, so it is left out."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Ohio Schedule of Adjustments deductions, PDF pages 20-25"
+      worked_out: "No deduction for federal income tax is listed."
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2, row Ohio, PDF page 13"
+    - document: alert
+      at: "\"Ohio taxes unemployment benefits to the extent they are included in federal adjusted gross income\", PDF page 1"
+    - document: booklet
+      at: "Line 1 (starts from federal adjusted gross income), PDF page 16; deductions list, PDF pages 20-25"
+      worked_out: "Only railroad unemployment benefits are taken off for 2023."
+
+documents:
+  alert:
+    title: "Ohio Income Tax Update: Changes in how Unemployment Benefits are taxed for Tax Year 2020"
+    publisher: "Ohio Department of Taxation"
+    url: "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/ohiotaxalert/archivedalerts/chanagestounemploymenttax-4621.pdf"
+    read_on: 2026-12-18
+    sha256: 55ddedb386195bb1d8e66b3f03c9d2bff36b45efe6ac320536d7179863ce8f1c
+  booklet:
+    title: "2023 Ohio IT 1040 / SD 100 Instruction Booklet"
+    publisher: "Ohio Department of Taxation"
+    url: "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2023/it1040-sd100-instructionbooklet.pdf"
+    read_on: 2026-12-18
+    sha256: 80b3e79ad4e5519ad6f00b6d0a30ec73ef603ee9a912b5c2450c1507098995b9
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0

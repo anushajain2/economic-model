@@ -1,0 +1,67 @@
+# Michigan income tax on income from 2023.
+family: state_tax
+state: "26" # Michigan
+effective: "2023-01-01"
+citation: "Income Tax Act of 1967, 1967 PA 281, MCL 206.51 (rate), MCL 206.30 (exemptions)"
+notes: "Michigan charges one rate. It was 4.05% for 2023 only, down from 4.25%, because of a rule that cuts the rate when state revenue grows fast. Some cities add their own income tax, which is left out here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0405 }
+  married:
+    - { start: 0, rate: 0.0405 }
+  head:
+    - { start: 0, rate: 0.0405 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 5400, married: 10800, head: 5400 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "Line 17, PDF page 10, and form MI-1040, line 17, PDF page 35"
+  standard_deduction:
+    - document: booklet
+      at: "Form MI-1040, lines 10 to 16, PDF page 35; Michigan Standard Deduction, PDF pages 16 to 18"
+      worked_out: "The only standard deduction is for older people."
+  personal_exemption:
+    - document: booklet
+      at: "Form MI-1040, line 9a, PDF page 35"
+      worked_out: "$5,400 for each person."
+  personal_credit:
+    - document: booklet
+      at: "Form MI-1040, lines 18 to 20, PDF page 35"
+      worked_out: "No credit that every filer gets."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Form MI-1040, lines 10 to 16, PDF page 35"
+      worked_out: "No line for federal income tax."
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2 (what each state typically does), Michigan row, PDF page 13"
+      worked_out: "Says the state typically taxes unemployment benefits. Written in May 2022, so it describes the general rule, not 2023 by name."
+    - document: briefing
+      at: "'The starting point for the tax base is adjusted gross income (AGI) from the taxpayer's federal tax return', PDF page 7"
+
+documents:
+  booklet:
+    title: "2023 Michigan MI-1040 Individual Income Tax Forms and Instructions"
+    publisher: "Michigan Department of Treasury"
+    url: "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/IIT/TY2023/BOOK_MI-1040.pdf"
+    read_on: 2026-12-18
+    sha256: be7b4644f2cabe7541fe7f0b46c372831408e09601bf33de565ce3251af86e3a
+  briefing:
+    title: "Budget Briefing: FY 2024-25 State Tax Revenue Overview, July 2024"
+    publisher: "Michigan House Fiscal Agency"
+    url: "https://www.house.mi.gov/HFA/PDF/Briefings/State_Tax_Revenue_BudgetBriefing_fy24-25.pdf"
+    read_on: 2026-12-18
+    sha256: 2ee80f828b214a43178829d85ee0b13ef279976a3f6875020918da6279ec5ef8
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0

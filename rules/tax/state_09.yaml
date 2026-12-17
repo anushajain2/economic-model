@@ -1,0 +1,77 @@
+# Connecticut income tax on income from 2023.
+family: state_tax
+state: "09" # Connecticut
+effective: "2023-01-01"
+citation: "Connecticut General Statutes 12-700"
+notes: "The exemption is $15,000 (single), $24,000 (married) or $19,000 (head of household) up to incomes of $30,000, $48,000 and $38,000. It then falls $1,000 for each extra $1,000 of income and is zero above $44,000, $71,000 and $56,000. The personal credit is a share of the tax, from 75% at low incomes down to zero above $64,500, $100,500 and $78,500. Higher incomes pay extra amounts that take back the lower rates, up to $3,350 (single), $6,700 (married) or $5,240 (head of household); these are not in the brackets."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.03 }
+    - { start: 10000, rate: 0.05 }
+    - { start: 50000, rate: 0.055 }
+    - { start: 100000, rate: 0.06 }
+    - { start: 200000, rate: 0.065 }
+    - { start: 250000, rate: 0.069 }
+    - { start: 500000, rate: 0.0699 }
+  married:
+    - { start: 0, rate: 0.03 }
+    - { start: 20000, rate: 0.05 }
+    - { start: 100000, rate: 0.055 }
+    - { start: 200000, rate: 0.06 }
+    - { start: 400000, rate: 0.065 }
+    - { start: 500000, rate: 0.069 }
+    - { start: 1000000, rate: 0.0699 }
+  head:
+    - { start: 0, rate: 0.03 }
+    - { start: 16000, rate: 0.05 }
+    - { start: 80000, rate: 0.055 }
+    - { start: 160000, rate: 0.06 }
+    - { start: 320000, rate: 0.065 }
+    - { start: 400000, rate: 0.069 }
+    - { start: 800000, rate: 0.0699 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 7000 }
+personal_credit: { single: 230, married: 92, head: 183 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "Table B, Initial Tax Calculation, PDF page 20"
+    - document: booklet
+      at: "Extra amounts not in the brackets: Table C, PDF page 21, and Table D, PDF page 22"
+      worked_out: "Largest extra amounts: single $200 + $3,150 = $3,350; married $400 + $6,300 = $6,700; head $320 + $4,920 = $5,240."
+  standard_deduction:
+    - document: booklet
+      at: "Tax Calculation Schedule, lines 1 to 3, PDF page 19: only the exemption is taken off income"
+  personal_exemption:
+    - document: booklet
+      at: "Table A, Personal Exemptions, PDF page 19"
+      worked_out: "Single at $50,000: above $44,000, so $0. Married at $100,000: above $71,000, so $0. Head at $50,000: row $49,000 to $50,000, so $7,000."
+  personal_credit:
+    - document: booklet
+      at: "Table E, Personal Tax Credits, PDF page 23; Tax Calculation Schedule, lines 7 to 10, PDF page 19"
+      worked_out: "Single at $50,000: tax $2,300 x .10 = $230. Married at $100,000: tax $4,600 x .02 (row $99,500 to $100,000) = $92. Head at $50,000: taxable $43,000, tax $480 + 5% x $27,000 = $1,830, x .10 = $183. Tables C and D add nothing at these incomes."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Tax Calculation Schedule, lines 1 to 3, PDF page 19: no line for federal income tax"
+  taxes_unemployment_benefits:
+    - document: dol
+      at: "Question 'Are my unemployment benefits taxable?', dated March 1, 2023 (web page)"
+
+documents:
+  booklet:
+    title: "2023 Form CT-1040 Instructions (Rev. 12/23)"
+    publisher: "Connecticut Department of Revenue Services"
+    url: "https://portal.ct.gov/-/media/drs/forms/2023/income/2023-ct-1040-instructions_1223.pdf"
+    read_on: 2026-12-18
+    sha256: fb5b65b0081464528876ac0fa9ee794e75c0d4859676b3a3405517f7f2e9c0a2
+  dol:
+    title: "Are my unemployment benefits taxable?"
+    publisher: "Connecticut Department of Labor"
+    url: "https://portal.ct.gov/dol/knowledge-base/categories/ui-claims-and-eligibility/taxes"
+    read_on: 2026-12-18
+    sha256: 56c3f3502ae7e8db55cbe2c3c8de6ac83d82bb41b222b5eab1865ffb86dacaa3

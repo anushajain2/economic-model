@@ -85,7 +85,9 @@ class Law(Record):
             value = getattr(self, name)
             if name in Law.model_fields or name in ("family", "state") or value is None:
                 continue
-            parts = isinstance(value, Record) and not isinstance(value, ByFiling)
+            parts = isinstance(value, Record) and not isinstance(
+                value, ByFiling | FederalTaxDeducted
+            )
             names += [f"{name}.{one}" for one in type(value).model_fields] if parts else [name]
         return names
 
@@ -161,9 +163,20 @@ class FederalTax(IncomeTax):
     corporate_rate: Share | None
 
 
+class FederalTaxDeducted(Record):
+    """The part of the federal tax they owe that people take off their income. Zero in most
+    states. at_most is empty where there is no limit."""
+
+    share: ByFiling[Share]
+    at_most: ByFiling[Dollars | None]
+
+
 class StateTax(IncomeTax):
     family: Literal["state_tax"]
     state: StateCode
+    personal_exemption: ByFiling[Dollars] | None  # off income, for adults
+    personal_credit: ByFiling[Dollars] | None  # off the tax, for adults, down to zero
+    federal_tax_deducted: FederalTaxDeducted | None
     taxes_unemployment_benefits: bool | None
 
 
@@ -255,6 +268,8 @@ def rules_arrays(
     starts = np.array([[_starts(b, longest) for b in by_filing] for by_filing in schedules])
     rates = np.array([[_rates(b, longest) for b in by_filing] for by_filing in schedules])
     deductions = np.array([tax.standard_deduction.in_order() for tax in (federal, *taxes)])
+    exemptions = np.array([tax.personal_exemption.in_order() for tax in taxes])
+    limits = [tax.federal_tax_deducted.at_most.in_order() for tax in taxes]
     child, earned, payroll = federal.child_credit, federal.earned_income_credit, federal.payroll
 
     def one(value: float) -> FloatArray:
@@ -273,7 +288,12 @@ def rules_arrays(
         federal_deduction=deductions[0],
         state_start=starts[1:],
         state_rate=rates[1:],
-        state_deduction=deductions[1:],
+        state_deduction=deductions[1:] + exemptions,
+        state_credit=np.array([tax.personal_credit.in_order() for tax in taxes]),
+        state_federal_share=np.array([tax.federal_tax_deducted.share.in_order() for tax in taxes]),
+        state_federal_most=np.array(
+            [[NO_LIMIT if one is None else one for one in row] for row in limits]
+        ),
         social_security_rate=one(payroll.social_security_rate),
         social_security_cap=one(payroll.social_security_cap),
         medicare_rate=one(payroll.medicare_rate),

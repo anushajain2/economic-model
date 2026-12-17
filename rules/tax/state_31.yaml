@@ -1,0 +1,75 @@
+# Nebraska income tax on income from 2023.
+family: state_tax
+state: "31" # Nebraska
+effective: "2023-01-01"
+citation: "Nebraska Revised Statutes 77-2715.03"
+notes: "Each person gets a $157 credit off the tax; it does not shrink with income. For most people the Nebraska tax cannot be more than their federal income tax, so someone who owes no federal tax usually owes no Nebraska tax."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0246 }
+    - { start: 3700, rate: 0.0351 }
+    - { start: 22170, rate: 0.0501 }
+    - { start: 35730, rate: 0.0664 }
+  married:
+    - { start: 0, rate: 0.0246 }
+    - { start: 7390, rate: 0.0351 }
+    - { start: 44350, rate: 0.0501 }
+    - { start: 71460, rate: 0.0664 }
+  head:
+    - { start: 0, rate: 0.0246 }
+    - { start: 6900, rate: 0.0351 }
+    - { start: 35480, rate: 0.0501 }
+    - { start: 52980, rate: 0.0664 }
+standard_deduction: { single: 7900, married: 15800, head: 11600 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 157, married: 314, head: 157 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: schedule
+      at: "Single, Married Filing Jointly and Head of Household schedules, PDF page 1"
+  standard_deduction:
+    - document: booklet
+      at: "Line 6, Nebraska Standard Deduction Chart, rows with 0 boxes checked, PDF page 9"
+  personal_exemption:
+    - document: booklet
+      at: "Lines 5 to 14, PDF pages 8 to 10"
+      worked_out: "The steps from income to taxable income have no personal exemption; it is given as a credit instead."
+  personal_credit:
+    - document: booklet
+      at: "Line 18, Nebraska Personal Exemption Credit, PDF page 10; who counts: line 4, PDF page 8"
+      worked_out: "$157 x 1 person, or $157 x 2 = $314 for a couple."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Lines 5 to 14, PDF pages 8 to 10"
+      worked_out: "No step subtracts federal income tax. The federal tax only acts as a ceiling on the Nebraska tax: line 29, PDF page 11."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Line 5, PDF page 8, starts from federal adjusted gross income; Schedule I line 15, PDF page 17, takes out only railroad unemployment benefits"
+    - document: crs_unemployment
+      at: "Table 2, row Nebraska, PDF page 13; Table 3, PDF page 15"
+      worked_out: "Report covers 2020 and 2021; it agrees with the 2023 booklet."
+
+documents:
+  booklet:
+    title: "2023 Nebraska Individual Income Tax Booklet (8-307-2023)"
+    publisher: "Nebraska Department of Revenue"
+    url: "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2023/incometax/f_1040n_booklet_2023_Final.pdf"
+    read_on: 2026-12-18
+    sha256: e55ca4c1db04bfb5c2461ce4ac74677e273b89221060610060218ff2f7df3813
+  crs_unemployment:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service, Library of Congress"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  schedule:
+    title: "2023 Nebraska Tax Calculation Schedule for Individual Income Tax (8-460-2023)"
+    publisher: "Nebraska Department of Revenue"
+    url: "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2023/incometax/Tax_Calculation_Schedule_2023_Final.pdf"
+    read_on: 2026-12-18
+    sha256: 042df48605bc33290745bd414fe2d7b422fdb06a3a386e40afc0bda52ac8843a

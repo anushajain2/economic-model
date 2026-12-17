@@ -1,0 +1,97 @@
+# Maryland income tax on income from 2023.
+family: state_tax
+state: "24" # Maryland
+effective: "2023-01-01"
+citation: "Md. Code, Tax-General § 10-105 (rates); figures from the Comptroller's 2023 resident booklet"
+notes: "Counties and Baltimore City charge their own income tax on top, which is left out here. The standard deduction is 15% of income, at least $1,700 and at most $2,550 for single people ($3,450 to $5,150 for married couples and heads of household). The $3,200 exemption shrinks above $100,000 of income for single people and $150,000 for the others, and is gone above $150,000 and $200,000."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.02 }
+    - { start: 1000, rate: 0.03 }
+    - { start: 2000, rate: 0.04 }
+    - { start: 3000, rate: 0.0475 }
+    - { start: 100000, rate: 0.05 }
+    - { start: 125000, rate: 0.0525 }
+    - { start: 150000, rate: 0.055 }
+    - { start: 250000, rate: 0.0575 }
+  married:
+    - { start: 0, rate: 0.02 }
+    - { start: 1000, rate: 0.03 }
+    - { start: 2000, rate: 0.04 }
+    - { start: 3000, rate: 0.0475 }
+    - { start: 150000, rate: 0.05 }
+    - { start: 175000, rate: 0.0525 }
+    - { start: 225000, rate: 0.055 }
+    - { start: 300000, rate: 0.0575 }
+  head:
+    - { start: 0, rate: 0.02 }
+    - { start: 1000, rate: 0.03 }
+    - { start: 2000, rate: 0.04 }
+    - { start: 3000, rate: 0.0475 }
+    - { start: 150000, rate: 0.05 }
+    - { start: 175000, rate: 0.0525 }
+    - { start: 225000, rate: 0.055 }
+    - { start: 300000, rate: 0.0575 }
+standard_deduction: { single: 2550, married: 5150, head: 5150 }
+personal_exemption: { single: 3200, married: 6400, head: 3200 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "Maryland Tax Computation Worksheet Schedules, Tax Rate Schedule I (single) and II (joint, head of household), PDF page 20; repeated on PDF page 37"
+  standard_deduction:
+    - document: booklet
+      at: "Standard Deduction Worksheet (16A), PDF page 19; rule in Instruction 16, PDF page 20"
+      worked_out: "15% x 50,000 = 7,500, above the top of 2,550 (single) and 5,150 (head); 15% x 100,000 = 15,000, above the top of 5,150 (married)."
+  personal_exemption:
+    - document: booklet
+      at: "Exemption Amount Chart (10A), PDF page 11"
+      worked_out: "At $50,000 (single, head) and $100,000 (married) the full $3,200 per person applies; married 2 x 3,200 = 6,400."
+  personal_credit:
+    - document: booklet
+      at: "Instructions 17-18, PDF page 20"
+      worked_out: "After the tax come only income-targeted credits such as the earned income and poverty credits; none for every filer."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Instruction 16, how taxable net income is worked out, PDF page 20"
+      worked_out: "Only the standard or itemized deduction and exemptions come off; no federal income tax."
+  taxes_unemployment_benefits:
+    - document: labor
+      at: "First sentence: benefits 'are subject to both federal and state income taxes'"
+    - document: fiscal_note
+      at: "'Current Law: UI benefits are generally taxable at the federal and State level', PDF page 2"
+      worked_out: "The state's full exemption covered tax years 2020 and 2021 only."
+    - document: crs
+      at: "Table 2 (what each state typically does), Maryland row, PDF page 13"
+      worked_out: "Says the state typically taxes unemployment benefits. Written in May 2022, so it describes the general rule, not 2023 by name."
+
+documents:
+  booklet:
+    title: "2023 Resident Tax Forms and Instructions (Maryland Form 502)"
+    publisher: "Comptroller of Maryland"
+    url: "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2023/Resident-Booklet.pdf"
+    read_on: 2026-12-18
+    sha256: 00bda147e3c2a7600d16cc3fb3f90f35d04dced1e94ab724b73f65d4ea299d20
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  fiscal_note:
+    title: "Fiscal and Policy Note, HB 708, 2023 Session"
+    publisher: "Maryland General Assembly, Department of Legislative Services"
+    url: "https://mgaleg.maryland.gov/2023RS/fnotes/bil_0008/hb0708.pdf"
+    read_on: 2026-12-18
+    sha256: 42b7cc353554647ec847c3435334b07da697fefb1b799d694cdbe1c184441916
+  labor:
+    title: "1099-G Income Tax Form: Reporting Unemployment Insurance Benefits"
+    publisher: "Maryland Department of Labor"
+    url: "https://labor.maryland.gov/unemployment-insurance/technical-support/1099G-tax-form.shtml"
+    read_on: 2026-12-18
+    sha256: 50796585dd05a2d711bbc62b4ebe97dd32b626e23477a2eaa13b5ef4f93fbfdd

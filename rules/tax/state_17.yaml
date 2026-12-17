@@ -1,0 +1,70 @@
+# Illinois income tax on income from 2023.
+family: state_tax
+state: "17" # Illinois
+effective: "2023-01-01"
+citation: "Illinois Income Tax Act, 35 ILCS 5/201 and 5/204 (law pages not read, the site did not answer); exemption set by Public Act 103-0009"
+notes: "The exemption is lost completely when federal adjusted gross income is over $250,000 ($500,000 for a joint return)."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0495 }
+  married:
+    - { start: 0, rate: 0.0495 }
+  head:
+    - { start: 0, rate: 0.0495 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 2425, married: 4850, head: 2425 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: instructions
+      at: "Income Tax Rate, PDF page 1"
+    - document: form
+      at: "Form IL-1040 line 12, PDF page 1"
+  standard_deduction:
+    - document: form
+      at: "Form IL-1040 lines 1 to 11, PDF page 1"
+      worked_out: "The form has no standard deduction line; only the exemption comes off base income."
+  personal_exemption:
+    - document: instructions
+      at: "Line 10a chart, PDF page 8; What's new, PDF page 1"
+      worked_out: "Married: $2,425 x 2 = $4,850, as the chart shows. Head of household is treated as single in the chart."
+  personal_credit:
+    - document: form
+      at: "Form IL-1040 Step 6, lines 15 to 19, PDF page 1"
+      worked_out: "No general credit for every filer."
+  federal_tax_deducted:
+    - document: form
+      at: "Form IL-1040 lines 5 to 8, PDF page 1"
+      worked_out: "No subtraction line for federal income tax."
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2, PDF page 13 and Table 3, PDF page 15"
+      worked_out: "The report describes 2020-2021, published May 2022; it is not a 2023 document."
+    - document: instructions
+      at: "Allocation Worksheet line 13, PDF page 17"
+      worked_out: "Unemployment compensation is one of the incomes in the starting figure, federal adjusted gross income."
+
+documents:
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic (R47105), May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  form:
+    title: "2023 Form IL-1040, Individual Income Tax Return"
+    publisher: "Illinois Department of Revenue"
+    url: "https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040.pdf"
+    read_on: 2026-12-18
+    sha256: 2a679ac2be080745a445d79d0073fed924d893ea1ea1cd62be2faa0f7c397cd6
+  instructions:
+    title: "2023 Form IL-1040 Instructions"
+    publisher: "Illinois Department of Revenue"
+    url: "https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040-instr.pdf"
+    read_on: 2026-12-18
+    sha256: a5e4cc80ec9f26b2ea4fc78600fa641c79d4bf7a8f2f4239412d9522ace9afc9

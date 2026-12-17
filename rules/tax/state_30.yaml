@@ -1,0 +1,93 @@
+# Montana income tax on income from 2023.
+family: state_tax
+state: "30" # Montana
+effective: "2023-01-01"
+citation: "Montana Code Annotated 15-30-2103"
+notes: "The standard deduction is 20% of income, but at least $2,460 (single) or $4,920 (married or head of household) and at most $5,540 or $11,080, so it grows with income until it hits the top amount. Federal income tax can be deducted only by people who itemize, up to $5,000 ($10,000 for a joint return), so it is left out here. A married couple may also file separately on the same form, each using the brackets on their own income. Unemployment benefits were exempt in 2023 and became taxable in 2024."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.01 }
+    - { start: 3600, rate: 0.02 }
+    - { start: 6300, rate: 0.03 }
+    - { start: 9700, rate: 0.04 }
+    - { start: 13000, rate: 0.05 }
+    - { start: 16800, rate: 0.06 }
+    - { start: 21600, rate: 0.0675 }
+  married:
+    - { start: 0, rate: 0.01 }
+    - { start: 3600, rate: 0.02 }
+    - { start: 6300, rate: 0.03 }
+    - { start: 9700, rate: 0.04 }
+    - { start: 13000, rate: 0.05 }
+    - { start: 16800, rate: 0.06 }
+    - { start: 21600, rate: 0.0675 }
+  head:
+    - { start: 0, rate: 0.01 }
+    - { start: 3600, rate: 0.02 }
+    - { start: 6300, rate: 0.03 }
+    - { start: 9700, rate: 0.04 }
+    - { start: 13000, rate: 0.05 }
+    - { start: 16800, rate: 0.06 }
+    - { start: 21600, rate: 0.0675 }
+standard_deduction: { single: 5540, married: 11080, head: 10000 }
+personal_exemption: { single: 2960, married: 5920, head: 2960 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: booklet
+      at: "2023 Montana Individual Income Tax Table under line 18, PDF page 18 (printed page 11)"
+      worked_out: "The table says: multiply taxable income by the rate and subtract an amount. The rates and cut-offs are copied as printed; one table for every filing status."
+    - document: taxtables
+      at: "2023 Ordinary Income Tax Rates table on the web page (no pages)"
+  standard_deduction:
+    - document: form2
+      at: "Standard Deduction Worksheet, lines 1 to 6, PDF page 7"
+      worked_out: "Single, $50,000: 20% = $10,000, capped at $5,540. Married, $100,000: 20% = $20,000, capped at $11,080. Head of household, $50,000: 20% = $10,000, which is between $4,920 and $11,080, so $10,000."
+    - document: taxtables
+      at: "2023 Maximum and Minimum Standard Deduction tables on the web page (no pages)"
+  personal_exemption:
+    - document: booklet
+      at: "Line 16 Exemptions, PDF page 18 (printed page 11); who counts: Exemptions section, PDF page 16"
+      worked_out: "$2,960 for each person: 1 x $2,960 for single and head of household, 2 x $2,960 = $5,920 for a couple."
+  personal_credit:
+    - document: booklet
+      at: "Nonrefundable Credits Schedule instructions, starting PDF page 46"
+      worked_out: "None of the credits listed there is given to every ordinary filer."
+    - document: form2
+      at: "Nonrefundable Credits Schedule, PDF page 9"
+      worked_out: "The list of credits has no general personal credit."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Itemized Deductions, line 4 Federal Income Tax, PDF page 36 (printed page 29)"
+      worked_out: "Allowed only as an itemized deduction, so it does not apply to someone taking the standard deduction."
+    - document: form2
+      at: "Itemized Deductions Schedule, line 4, PDF page 7"
+      worked_out: "Limit of $5,000, or $10,000 for a joint return."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Montana Subtractions, line 7 Unemployment Compensation, PDF page 28"
+
+documents:
+  booklet:
+    title: "2023 Montana Individual Income Tax Return (Form 2) Instructions"
+    publisher: "Montana Department of Revenue"
+    url: "https://revenue.mt.gov/files/forms/Montana-Individual-Income-Tax-Return-Form-2-Instructions/2023_Montana_Individual_Income_Tax_Return_Form_2_Instructions.pdf"
+    read_on: 2026-12-18
+    sha256: c8a173fae8e15909590b2ee8b8133411a24e84eeb25bf570bfceddba50d69cd1
+  form2:
+    title: "2023 Montana Individual Income Tax Return (Form 2)"
+    publisher: "Montana Department of Revenue"
+    url: "https://revenue.mt.gov/files/Forms/Montana-Individual-Income-Tax-Return-Form-2/2023_Montana_Individual_Income_Tax_Return_Form_2.pdf"
+    read_on: 2026-12-18
+    sha256: 13f2a0e05c0fa278305e316f1923cc1ac22ac9e6d59a542d6b12176e421d06da
+  taxtables:
+    title: "2023 Montana Tax Tables and Deductions"
+    publisher: "Montana Department of Revenue"
+    url: "https://revenuefiles.mt.gov/taxes/tax-tables-and-deductions/2023"
+    read_on: 2026-12-18
+    sha256: cb51b32865f326133f21d53716fbe65de97d9e14a9a8269b808ef44fa263e3d0

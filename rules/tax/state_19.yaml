@@ -1,0 +1,95 @@
+# Iowa income tax on income from 2023.
+family: state_tax
+state: "19" # Iowa
+effective: "2023-01-01"
+citation: "2023 IA 1040 Tax Calculation Worksheet, form 41-026; the pages used do not name the code section"
+notes: "Iowa starts from federal taxable income, so the federal standard deduction is already built in. A single person with Iowa taxable income of $9,000 or less pays nothing, and couples and heads of household can use a cheaper alternate tax when income is low."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.044 }
+    - { start: 6000, rate: 0.0482 }
+    - { start: 30000, rate: 0.057 }
+    - { start: 75000, rate: 0.06 }
+  married:
+    - { start: 0, rate: 0.044 }
+    - { start: 12000, rate: 0.0482 }
+    - { start: 60000, rate: 0.057 }
+    - { start: 150000, rate: 0.06 }
+  head:
+    - { start: 0, rate: 0.044 }
+    - { start: 6000, rate: 0.0482 }
+    - { start: 30000, rate: 0.057 }
+    - { start: 75000, rate: 0.06 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 40, married: 80, head: 80 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: worksheet
+      at: "Non-joint table, PDF page 1 (filing statuses 1, 3, 4, 5); joint table, PDF page 2"
+  standard_deduction:
+    - document: instructions
+      at: "New for 2023, PDF page 3; line 2 (federal 1040 line 15), PDF page 11"
+      worked_out: "Iowa uses the federal standard deduction. The 2023 federal amounts, $13,850 / $27,700 / $20,800, are printed on the federal form, not on the Iowa pages."
+    - document: f1040
+      at: "Standard Deduction box, PDF page 1"
+  personal_exemption:
+    - document: form
+      at: "Step 3 and Step 4, PDF pages 1 and 2"
+      worked_out: "The exemption is given as a credit, not taken off income."
+  personal_credit:
+    - document: instructions
+      at: "Step 3, a. Personal Credit, PDF page 8"
+      worked_out: "$40 x 1 for single, $40 x 2 for a joint return and for head of household."
+    - document: form
+      at: "Step 3 line a, PDF page 1; line 8, PDF page 2"
+  federal_tax_deducted:
+    - document: instructions
+      at: "Schedule 1 line 18, PDF page 73"
+      worked_out: "Only extra federal tax paid in 2023 for 2022 and earlier years can be deducted, not the federal tax on 2023 income."
+    - document: form
+      at: "Schedule 1 line 18, PDF page 4"
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2, PDF page 13 and Table 3, PDF page 15"
+      worked_out: "The report describes 2020-2021, published May 2022; it is not a 2023 document."
+    - document: instructions
+      at: "Schedule 1 line 8, PDF page 67; line 10 Unemployment Compensation, PDF page 23"
+      worked_out: "Starts from federal taxable income; only railroad unemployment income is subtracted."
+
+documents:
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic (R47105), May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  f1040:
+    title: "2023 Form 1040, U.S. Individual Income Tax Return"
+    publisher: "Internal Revenue Service"
+    url: "https://www.irs.gov/pub/irs-prior/f1040--2023.pdf"
+    read_on: 2026-12-18
+    sha256: a410ce39e1f9b75ab3ddd8c314b9e7dce022ed6e3aebde5418a58b88f1e0213c
+  form:
+    title: "2023 IA 1040 Iowa Individual Income Tax Return, 41-001"
+    publisher: "Iowa Department of Revenue"
+    url: "https://revenue.iowa.gov/sites/default/files/2023-12/2023IA1040(41001).pdf"
+    read_on: 2026-12-18
+    sha256: 32db1d8cbce527d469eb5617397db89555aab0a0809f3e6397e514582cde4318
+  instructions:
+    title: "2023 IA 1040 Expanded Instructions (03/29/24)"
+    publisher: "Iowa Department of Revenue"
+    url: "https://revenue.iowa.gov/sites/default/files/2024-04/2023%20Expanded%20Instructions_032924.pdf"
+    read_on: 2026-12-18
+    sha256: 0bfe839e640f84ca6def74fe9bf7c04099fbf86171637c87b5fe8a02a75097e9
+  worksheet:
+    title: "2023 Tax Calculation Worksheet, 41-026 (11/01/2023)"
+    publisher: "Iowa Department of Revenue"
+    url: "https://revenue.iowa.gov/sites/default/files/2023-12/TaxCalculationWorksheet(41026).pdf"
+    read_on: 2026-12-18
+    sha256: 6f10d202f57d5f5a14840b047748d936a9811f089b018ce3b13cacd28f768f91

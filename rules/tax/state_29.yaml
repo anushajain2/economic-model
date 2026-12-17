@@ -1,0 +1,125 @@
+# Missouri income tax on income from 2023.
+family: state_tax
+state: "29" # Missouri
+effective: "2023-01-01"
+citation: "RSMo 143.011 and 143.021 (rates), 143.031 (couples), 143.131 (standard deduction), 143.161 (head of household), 143.171 (federal tax deduction)"
+notes: "People can deduct part of their federal income tax: 35% of it at incomes up to $25,000, then 25%, 15% and 5%, and nothing above $125,000. Married couples split their taxable income by who earned it and each spouse runs through the rates alone, so a two-earner couple pays a little less than the single schedule used here. Heads of household get $1,400 off their income. The share of federal tax is the one for pay of $50,000 ($100,000 for couples). These figures come from bills, budget notes and a federal payroll bulletin, because the state's tax department pages could not be opened."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+    - { start: 1207, rate: 0.02 }
+    - { start: 2414, rate: 0.025 }
+    - { start: 3621, rate: 0.03 }
+    - { start: 4828, rate: 0.035 }
+    - { start: 6035, rate: 0.04 }
+    - { start: 7242, rate: 0.045 }
+    - { start: 8449, rate: 0.0495 }
+  married:
+    - { start: 0, rate: 0 }
+    - { start: 1207, rate: 0.02 }
+    - { start: 2414, rate: 0.025 }
+    - { start: 3621, rate: 0.03 }
+    - { start: 4828, rate: 0.035 }
+    - { start: 6035, rate: 0.04 }
+    - { start: 7242, rate: 0.045 }
+    - { start: 8449, rate: 0.0495 }
+  head:
+    - { start: 0, rate: 0 }
+    - { start: 1207, rate: 0.02 }
+    - { start: 2414, rate: 0.025 }
+    - { start: 3621, rate: 0.03 }
+    - { start: 4828, rate: 0.035 }
+    - { start: 6035, rate: 0.04 }
+    - { start: 7242, rate: 0.045 }
+    - { start: 8449, rate: 0.0495 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+personal_exemption: { single: 0, married: 0, head: 1400 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0.25, married: 0.15, head: 0.25 }
+  at_most: { single: 5000, married: 10000, head: 5000 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: usda
+      at: "Tax Withholding Table (annual taxable income)"
+    - document: law_rates
+      at: "RSMo 143.011 subsections 1, 2 and 5 and 143.021, existing law as printed in the bill, PDF pages 1-5"
+      worked_out: "Base rates by $1,000 steps, top rate 4.95% from 2023, steps raised for inflation, and no tax on the first step. 1,000 x 1.207 = 1,207 up to 7,000 x 1.207 = 8,449."
+    - document: note_871
+      at: "Table 1: 2023 top rate 4.95% above $8,449, PDF page 3"
+    - document: law_couples
+      at: "RSMo 143.031, PDF page 4"
+      worked_out: "Each spouse's share of taxable income is taxed on its own, so 'married' here repeats the one-person schedule."
+  standard_deduction:
+    - document: law_couples
+      at: "RSMo 143.131, subsection 2: 'the allowable federal standard deduction', PDF page 4"
+    - document: usda
+      at: "Standard deduction list, step 5"
+      worked_out: "13,850 single, 27,700 married with one earner, 20,800 head of household."
+  personal_exemption:
+    - document: law_exempt
+      at: "RSMo 143.151 and 143.161, PDF page 4"
+      worked_out: "The personal exemption applies only when the federal exemption is not zero, and it is zero for 2018-2025; the extra 1,400 for an unmarried head of household stays."
+    - document: note_2540
+      at: "Budget office and Revenue comments on 143.161 and 143.151, PDF pages 13 and 15"
+      worked_out: "Confirms the head of household amount did not end with the federal change, and that the federal exemption is gone for 2018 through 2025."
+  personal_credit:
+    - document: law_rates
+      at: "RSMo 143.011, 143.021 and 143.171, PDF pages 1-6"
+      worked_out: "No credit for every filer appears in the rate sections. The 2023 form itself could not be opened to confirm."
+  federal_tax_deducted:
+    - document: law_rates
+      at: "RSMo 143.171, subsection 2, table of percentages and the $5,000 / $10,000 limits, PDF page 5"
+      worked_out: "At $50,000 (single, head) the share is 25% ($25,001 to $50,000); at $100,000 (married) it is 15% ($50,001 to $100,000). One dollar more would drop it to 15% and 5%."
+    - document: note_2540
+      at: "'$5,000 for single and head of household filers and $10,000 for married filing combined', PDF page 13"
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2 (what each state typically does), Missouri row, PDF page 13"
+      worked_out: "Says the state typically taxes unemployment benefits. Written in May 2022, so it describes the general rule, not 2023 by name."
+
+documents:
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  law_couples:
+    title: "House Bill 798, 103rd General Assembly (2025), reprinting RSMo 143.031 and 143.131"
+    publisher: "Missouri House of Representatives"
+    url: "https://documents.house.mo.gov/billtracking/bills251/hlrbillspdf/1412H.01I.pdf"
+    read_on: 2026-12-18
+    sha256: 2ce3c463f4f05754e7aa71546b37c1b12ad67c9b2da9d6f74a00fb75334e07b9
+  law_exempt:
+    title: "House Bill 2540, 99th General Assembly (2018), Truly Agreed To and Finally Passed, RSMo 143.151 and 143.161"
+    publisher: "Missouri House of Representatives"
+    url: "https://documents.house.mo.gov/billtracking/bills181/hlrbillspdf/6148S.10T.pdf"
+    read_on: 2026-12-18
+    sha256: f01d07c7976378a31a03c2394a9749779f45bf451becf0060485b43e6d906589
+  law_rates:
+    title: "House Bill 100, 103rd General Assembly (2025), reprinting RSMo 143.011, 143.021 and 143.171"
+    publisher: "Missouri House of Representatives"
+    url: "https://documents.house.mo.gov/billtracking/bills251/hlrbillspdf/0158H.01I.pdf"
+    read_on: 2026-12-18
+    sha256: 5615bab41012d9275d0bc51fc2c20e1ab588a06708affb2001cd22b45ca1158d
+  note_2540:
+    title: "Fiscal Note 6148-03, Perfected HCS for HB 2540, April 9, 2018"
+    publisher: "Missouri Committee on Legislative Research, Oversight Division"
+    url: "https://documents.house.mo.gov/billtracking/bills181/fiscal/fispdf/6148-03P.ORG.pdf"
+    read_on: 2026-12-18
+    sha256: 581311bddbb52c059148cd419c148daa2d978d5438541b458a1eee1e764d2b62
+  note_871:
+    title: "Fiscal Note 1824H.01I, HB 871, February 27, 2023"
+    publisher: "Missouri Committee on Legislative Research, Oversight Division"
+    url: "https://documents.house.mo.gov/billtracking/bills231/fiscal/fispdf/1824H.01I.ORG.pdf"
+    read_on: 2026-12-18
+    sha256: c2880364e1a52d09d3c7a3de14481db4ddf29dd0434bb04ad5cde441cafc0f15
+  usda:
+    title: "Missouri State Income Tax Withholding, NFC-23-1683115889, April 20, 2023"
+    publisher: "USDA National Finance Center"
+    url: "https://help.nfc.usda.gov/bulletins/2023/1683115889.htm"
+    read_on: 2026-12-18
+    sha256: 984aeb4ef682fadd8d097628ea427cb818fd4723ff7206670a49577b8731d4a0

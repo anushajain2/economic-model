@@ -1,0 +1,76 @@
+# Georgia income tax on income from 2023.
+family: state_tax
+state: "13" # Georgia
+effective: "2023-01-01"
+citation: "2023 Georgia Tax Rate Schedule in the IT-511 booklet; the booklet pages used do not name the code section"
+notes: "Very low earners (federal adjusted gross income under $20,000) can get a small credit of $5 to $26 per person."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.01 }
+    - { start: 750, rate: 0.02 }
+    - { start: 2250, rate: 0.03 }
+    - { start: 3750, rate: 0.04 }
+    - { start: 5250, rate: 0.05 }
+    - { start: 7000, rate: 0.0575 }
+  married:
+    - { start: 0, rate: 0.01 }
+    - { start: 1000, rate: 0.02 }
+    - { start: 3000, rate: 0.03 }
+    - { start: 5000, rate: 0.04 }
+    - { start: 7000, rate: 0.05 }
+    - { start: 10000, rate: 0.0575 }
+  head:
+    - { start: 0, rate: 0.01 }
+    - { start: 1000, rate: 0.02 }
+    - { start: 3000, rate: 0.03 }
+    - { start: 5000, rate: 0.04 }
+    - { start: 7000, rate: 0.05 }
+    - { start: 10000, rate: 0.0575 }
+standard_deduction: { single: 5400, married: 7100, head: 5400 }
+personal_exemption: { single: 2700, married: 7400, head: 2700 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "Georgia Tax Rate Schedule, PDF page 65 (printed page 59)"
+  standard_deduction:
+    - document: booklet
+      at: "Line 11a, PDF page 12"
+  personal_exemption:
+    - document: booklet
+      at: "Line 14a, PDF page 13; line 6c, PDF page 12; Form 500 line 14a, PDF page 34"
+      worked_out: "Married: $3,700 for each of the two people counted on line 6c = $7,400."
+  personal_credit:
+    - document: booklet
+      at: "Form 500 lines 16 to 22, PDF page 34; low income credit table, PDF page 26"
+      worked_out: "The form has no general credit for every filer. The only credit per person is the low income credit, which stops at $20,000 of income."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Lists of adjustments that may be added or subtracted, PDF pages 15 and 16; Form 500, PDF page 34"
+      worked_out: "Neither the lists nor the form give a deduction for federal income tax."
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2, PDF page 13 and Table 3, PDF page 15"
+      worked_out: "The report describes 2020-2021, published May 2022; it is not a 2023 document."
+    - document: booklet
+      at: "Line 8, PDF page 12; adjustments, PDF pages 15 and 16"
+      worked_out: "The return starts from federal adjusted gross income, and the booklet never mentions unemployment benefits as something to subtract."
+
+documents:
+  booklet:
+    title: "2023 IT-511 Individual Income Tax Booklet (Rev. 06.12.24)"
+    publisher: "Georgia Department of Revenue"
+    url: "https://dor.georgia.gov/document/document/2023-it-511-individual-income-tax-booklet/download"
+    read_on: 2026-12-18
+    sha256: 3ce70e0378602d0fd60f0a86a3326fbd206b3c70613fd820da13d7a135bced2f
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic (R47105), May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0

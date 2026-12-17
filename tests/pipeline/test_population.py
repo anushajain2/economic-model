@@ -14,7 +14,7 @@ from pipeline.population import budgets as b
 from pipeline.population import rake as r
 from pipeline.population import sample as s
 from pipeline.population.match import MatchKeys, match_donors
-from pipeline.population.package import Jobs, workers_by_job
+from pipeline.population.package import Jobs, settle_jobs, workers_by_job
 from pipeline.population.rules_apply import benefit_if_laid_off
 from tests.fixtures.country import people
 from tests.fixtures.toy import law
@@ -259,6 +259,47 @@ def test_spending_lines_become_categories() -> None:
 
 
 # --- jobs ---
+
+
+def test_surplus_workers_move_to_the_industries_that_are_short() -> None:
+    """Company records say 100 managers at head offices and 100 in factories. In the survey
+    everyone names the factory. Half of them move, and keep their kind of work."""
+    jobs = Jobs(
+        industries=("333", "55"),
+        occupations=("11-1011", "11-2021", "51-1011"),
+        states=("06",),
+        emp=np.array([[100.0, 0.0, 300.0], [0.0, 100.0, 0.0]]),
+        wage_state=np.ones((1, 3)),
+        cash_share=np.ones(2),
+        compensation=np.ones(2),
+    )
+    managers, makers = 4000, 1000
+    occupation = np.repeat([0, 2, 0], [managers, makers, 1])
+    industry = np.zeros(managers + makers + 1, dtype=np.int64)
+    working = np.arange(industry.size) < managers + makers  # the last one is out of work
+    where, what = settle_jobs(
+        industry, occupation, working, np.full(industry.size, 2.0), jobs, np.random.default_rng(0)
+    )
+    moved = where == 1
+    assert moved[:managers].mean() == pytest.approx(0.5, abs=0.03)
+    assert not moved[managers:].any()
+    assert set(what[moved]) == {1}  # head offices have no chief executives in the records
+    np.testing.assert_array_equal(what[~moved], occupation[~moved])
+
+
+def test_nobody_moves_when_the_survey_agrees() -> None:
+    """Only the mix within a kind of work counts. Its total is left to the weights."""
+    jobs = Jobs(
+        industries=("333", "55"), occupations=("11-1011", "51-1011"), states=("06",),
+        emp=np.array([[10.0, 30.0], [30.0, 0.0]]), wage_state=np.ones((1, 2)),
+        cash_share=np.ones(2), compensation=np.ones(2),
+    )  # fmt: skip
+    industry, occupation = np.array([0, 1, 1, 1, 0]), np.array([0, 0, 0, 0, 1])
+    where, what = settle_jobs(
+        industry, occupation, np.ones(5, dtype=bool), np.ones(5), jobs, np.random.default_rng(0)
+    )
+    assert where.tolist() == industry.tolist()
+    assert what.tolist() == occupation.tolist()
 
 
 def test_workers_have_totals_by_industry_and_by_sector_and_occupation_group() -> None:

@@ -1,0 +1,84 @@
+# South Dakota income tax on income from 2023. There is none on wages.
+family: state_tax
+state: "46" # South Dakota
+effective: "2023-01-01"
+citation: "No income tax in law (South Dakota Legislative Research Council, Issue Memorandum 2023-02)"
+notes: "South Dakota has no income tax on people."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+  married:
+    - { start: 0, rate: 0 }
+  head:
+    - { start: 0, rate: 0 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: memo
+      at: "\"South Dakota and Wyoming do not impose an individual income tax\", PDF page 9"
+    - document: page
+      at: "Section \"Income Tax\""
+    - document: guide
+      at: "\"South Dakota does not have a corporate, unitary, or personal income tax\", PDF page 4"
+  standard_deduction:
+    - document: memo
+      at: "\"South Dakota and Wyoming do not impose an individual income tax\", PDF page 9"
+    - document: page
+      at: "Section \"Income Tax\""
+    - document: guide
+      at: "\"South Dakota does not have a corporate, unitary, or personal income tax\", PDF page 4"
+  personal_exemption:
+    - document: memo
+      at: "\"South Dakota and Wyoming do not impose an individual income tax\", PDF page 9"
+    - document: page
+      at: "Section \"Income Tax\""
+    - document: guide
+      at: "\"South Dakota does not have a corporate, unitary, or personal income tax\", PDF page 4"
+  personal_credit:
+    - document: memo
+      at: "\"South Dakota and Wyoming do not impose an individual income tax\", PDF page 9"
+    - document: page
+      at: "Section \"Income Tax\""
+    - document: guide
+      at: "\"South Dakota does not have a corporate, unitary, or personal income tax\", PDF page 4"
+  federal_tax_deducted:
+    - document: memo
+      at: "\"South Dakota and Wyoming do not impose an individual income tax\", PDF page 9"
+    - document: page
+      at: "Section \"Income Tax\""
+    - document: guide
+      at: "\"South Dakota does not have a corporate, unitary, or personal income tax\", PDF page 4"
+  taxes_unemployment_benefits:
+    - document: memo
+      at: "\"South Dakota and Wyoming do not impose an individual income tax\", PDF page 9"
+    - document: page
+      at: "Section \"Income Tax\""
+    - document: guide
+      at: "\"South Dakota does not have a corporate, unitary, or personal income tax\", PDF page 4"
+
+documents:
+  guide:
+    title: "Sales and Use Tax Guide, July 2024"
+    publisher: "South Dakota Department of Revenue"
+    url: "https://dor.sd.gov/media/1gxpk4ck/2024-7_sales-use-tax-guide.pdf"
+    read_on: 2026-12-18
+    sha256: 117d6be595fb6487ad23a1c1f367e0a7a98fe2ec83bba5d24110651d54e2057f
+  memo:
+    title: "Comparison of Neighboring State Tax Systems, Issue Memorandum 2023-02"
+    publisher: "South Dakota Legislative Research Council"
+    url: "https://mylrc.sdlegislature.gov/api/Documents/IssueMemo/252628.pdf?Year=2023"
+    read_on: 2026-12-18
+    sha256: 7637326131b668ef9908e796d742ce1dd31a2aeb87933a9083ba36637a8ac11e
+  page:
+    title: "Individuals: Taxes"
+    publisher: "South Dakota Department of Revenue"
+    url: "https://dor.sd.gov/individuals/taxes/"
+    read_on: 2026-12-18
+    sha256: 01d5b6ec17c0805b37510d4d8551b8b461822c81649f2b89afbd4d8f36553376

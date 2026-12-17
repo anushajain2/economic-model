@@ -9,6 +9,7 @@ from ripple_engine.conventions import FinalDemand
 from ripple_engine.io_model import leontief_inverse
 
 from pipeline import economy as e
+from pipeline.crosswalks.industries import INDUSTRIES
 from tests.fixtures.toy import economy as toy
 from tests.fixtures.toy.make_households import exact_output
 
@@ -198,6 +199,20 @@ def test_national_totals() -> None:
         e.national(tables_, "spending", 2023)
     with pytest.raises(e.EconomyError, match="'Something else', not social benefits"):
         e.national(tables_, "social_benefits", 2023)
+
+
+def test_wages_are_the_published_part_of_pay() -> None:
+    """Every industry has a pair of series, and those of homes and real estate are the same."""
+    assert set(e.WAGE_SERIES) == set(INDUSTRIES)
+    rows = [("N4012C", 200.0), ("N4112C", 170.0), ("N4065C", 50.0), ("N4165C", 45.0)]
+    accounts = pd.DataFrame(rows, columns=["series", "value"]).assign(year=2023, label="")
+    tables = {"national_accounts": accounts}
+    assert e.wage_share(tables, ["23", "HS", "ORE"], 2023).tolist() == [0.85, 0.9, 0.9]
+    with pytest.raises(e.EconomyError, match="have no N40"):
+        e.wage_share(tables, ["23", "22"], 2023)
+    accounts["value"] = accounts["value"].iloc[::-1].to_numpy()
+    with pytest.raises(e.EconomyError, match="more than all pay"):
+        e.wage_share(tables, ["23", "ORE"], 2023)
 
 
 def test_net_sales_of_scrap_come_out_of_stock() -> None:

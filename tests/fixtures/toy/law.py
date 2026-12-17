@@ -29,6 +29,10 @@ _COMMON: dict[str, Any] = {
     "pension_early_share": np.array(0.7),
 }
 
+_NO_EXTRAS: dict[str, Any] = {
+    name: np.zeros((2, 3)) for name in ("state_credit", "state_federal_share", "state_federal_most")
+}
+
 SIMPLE = RulesArrays(
     **_COMMON,
     ui_taxed_by_state=np.array([False, False]),
@@ -38,6 +42,7 @@ SIMPLE = RulesArrays(
     state_start=np.tile([0.0, NO_TAX_START], (2, 3, 1)),
     state_rate=np.zeros((2, 3, 2)),
     state_deduction=np.zeros((2, 3)),
+    **_NO_EXTRAS,
     social_security_rate=np.array(0.0),
     social_security_cap=np.array(NO_TAX_START),
     medicare_rate=np.array(PAYROLL_RATE),
@@ -62,6 +67,7 @@ FULL = RulesArrays(
     state_start=np.tile([0.0, 30_000.0], (2, 3, 1)),
     state_rate=np.stack([np.tile([0.03, 0.05], (3, 1)), np.tile([0.0, 0.08], (3, 1))]),
     state_deduction=np.array([[2_000.0, 4_000.0, 3_000.0], [5_000.0, 10_000.0, 7_000.0]]),
+    **_NO_EXTRAS,
     social_security_rate=np.array(0.12),
     social_security_cap=np.array(60_000.0),
     medicare_rate=np.array(0.03),
@@ -120,8 +126,11 @@ def yearly_taxes(
         eitc = max(eitc - float(law.eitc_fade_rate[row]) * past, 0.0)
 
     here = income if law.ui_taxed_by_state[state] else income - unemployment
+    federal = owed - used - refund - eitc
+    part = float(law.state_federal_share[state, filing]) * max(federal, 0.0)
+    part = min(part, float(law.state_federal_most[state, filing]))
     local = _schedule(
-        max(here - float(law.state_deduction[state, filing]), 0.0),
+        max(here - float(law.state_deduction[state, filing]) - part, 0.0),
         law.state_start[state, filing],
         law.state_rate[state, filing],
     )
@@ -130,4 +139,5 @@ def yearly_taxes(
         + one * float(law.medicare_rate)
         for one in pay
     )
-    return {"federal": owed - used - refund - eitc, "state": local, "payroll": payroll}
+    local = max(local - float(law.state_credit[state, filing]), 0.0)
+    return {"federal": federal, "state": local, "payroll": payroll}

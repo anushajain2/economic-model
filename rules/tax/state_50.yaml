@@ -1,0 +1,61 @@
+# Vermont income tax on income from 2023.
+family: state_tax
+state: "50" # Vermont
+effective: "2023-01-01"
+citation: "32 V.S.A. 5822 and 5811, as set out in the 2023 Vermont income tax booklet"
+notes: "People with more than $150,000 of income owe at least 3% of it, which is left out."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0335 }
+    - { start: 45400, rate: 0.066 }
+    - { start: 110050, rate: 0.076 }
+    - { start: 229550, rate: 0.0875 }
+  married:
+    - { start: 0, rate: 0.0335 }
+    - { start: 75850, rate: 0.066 }
+    - { start: 183400, rate: 0.076 }
+    - { start: 279450, rate: 0.0875 }
+  head:
+    - { start: 0, rate: 0.0335 }
+    - { start: 60850, rate: 0.066 }
+    - { start: 157150, rate: 0.076 }
+    - { start: 254500, rate: 0.0875 }
+standard_deduction: { single: 7000, married: 14050, head: 10550 }
+personal_exemption: { single: 4850, married: 9700, head: 4850 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "2023 Vermont Tax Rate Schedules, PDF page 45"
+  standard_deduction:
+    - document: booklet
+      at: "Line 4, PDF pages 10 and 11"
+  personal_exemption:
+    - document: booklet
+      at: "Line 5e, PDF page 11"
+      worked_out: "$4,850 for each person."
+  personal_credit:
+    - document: booklet
+      at: "Nonrefundable credits, PDF page 11"
+      worked_out: "No credit that every filer gets."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Schedule IN-112, Part I, subtractions, PDF page 23"
+      worked_out: "Federal income tax isn't among them."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Form IN-111, line 1, PDF page 10, and Schedule IN-112, Part I, PDF page 23"
+      worked_out: "Vermont starts from federal adjusted gross income, which includes the benefits, and doesn't subtract them."
+
+documents:
+  booklet:
+    title: "2023 Vermont Income Tax Return Booklet, Forms and Instructions"
+    publisher: "Vermont Department of Taxes"
+    url: "https://tax.vermont.gov/sites/tax/files/documents/Income-Booklet-2023.pdf"
+    read_on: 2026-12-18
+    sha256: fa63917e118591ce05f39b76dce4dd9d6f2d9d49881065d0b8544f16d406f09b

@@ -1,0 +1,84 @@
+# North Dakota income tax on income from 2023.
+family: state_tax
+state: "38" # North Dakota
+effective: "2023-01-01"
+citation: "North Dakota Century Code 57-38-30.3"
+notes: "North Dakota starts from federal taxable income, so the federal standard deduction is already taken off. A couple in which both work and the lower earner makes more than $43,980 can get a credit of up to $287, which is left out here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+    - { start: 44725, rate: 0.0195 }
+    - { start: 225975, rate: 0.025 }
+  married:
+    - { start: 0, rate: 0 }
+    - { start: 74750, rate: 0.0195 }
+    - { start: 275100, rate: 0.025 }
+  head:
+    - { start: 0, rate: 0 }
+    - { start: 59950, rate: 0.0195 }
+    - { start: 250550, rate: 0.025 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "2023 Tax Rate Schedules, PDF page 30 (printed page 28)"
+    - document: law
+      at: "Section 57-38-30.3, subsection 1, PDF page 32"
+  standard_deduction:
+    - document: booklet
+      at: "Line 1b Federal taxable income, PDF page 13"
+      worked_out: "North Dakota has no standard deduction of its own; its return starts from income after the federal one."
+    - document: irs_1040
+      at: "Standard deduction worksheet, line 3, PDF page 34"
+      worked_out: "Federal 2023 amounts: $13,850 / $27,700 / $20,800."
+  personal_exemption:
+    - document: booklet
+      at: "Instructions for lines 1 to 18, PDF pages 13 to 16"
+      worked_out: "No personal exemption is listed."
+  personal_credit:
+    - document: booklet
+      at: "Lines 21 to 23, PDF page 17; end of the $350/$700 credit after 2022, PDF page 4"
+      worked_out: "The credits left in 2023 are for particular situations only."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Instructions for lines 1 to 18, PDF pages 13 to 16"
+      worked_out: "Federal income tax is not among the subtractions."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Line 1b starts from federal taxable income, PDF page 13; line 8 takes out only railroad unemployment benefits, PDF page 14"
+    - document: crs_unemployment
+      at: "Table 2, row North Dakota, PDF page 13; Table 3, PDF page 15"
+      worked_out: "Report covers 2020 and 2021; it agrees with the 2023 booklet."
+
+documents:
+  booklet:
+    title: "2023 North Dakota Individual Income Tax Booklet"
+    publisher: "North Dakota Office of State Tax Commissioner"
+    url: "https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2023-iit/2023-individual-income-tax-booklet.pdf"
+    read_on: 2026-12-18
+    sha256: 9b84b3dbddb25581c6845355a221a6b5e20c9d4df9e648dd7fd6d0baa53b157b
+  crs_unemployment:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service, Library of Congress"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  irs_1040:
+    title: "2023 Instructions for Form 1040 and 1040-SR"
+    publisher: "Internal Revenue Service"
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2023.pdf"
+    read_on: 2026-12-18
+    sha256: 90c8759c7a829d8c74296187cdbdb47bc9025480fffc41ff5e7225889c8fea7e
+  law:
+    title: "North Dakota Century Code, chapter 57-38, Income Tax"
+    publisher: "North Dakota Legislative Branch"
+    url: "https://ndlegis.gov/cencode/t57c38.pdf"
+    read_on: 2026-12-18
+    sha256: 2429bef99ad1fccf9bc14f4e0d4cbb11948c3798fbadc3326677fd34c5e42979

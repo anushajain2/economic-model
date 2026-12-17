@@ -1,0 +1,66 @@
+# West Virginia income tax on income from 2023.
+family: state_tax
+state: "54" # West Virginia
+effective: "2023-01-01"
+citation: "West Virginia Code chapter 11, article 21"
+notes: "Single people, couples filing together and heads of household all use the same schedule. There is no standard deduction, only $2,000 off income for each person."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0236 }
+    - { start: 10000, rate: 0.0315 }
+    - { start: 25000, rate: 0.0354 }
+    - { start: 40000, rate: 0.0472 }
+    - { start: 60000, rate: 0.0512 }
+  married:
+    - { start: 0, rate: 0.0236 }
+    - { start: 10000, rate: 0.0315 }
+    - { start: 25000, rate: 0.0354 }
+    - { start: 40000, rate: 0.0472 }
+    - { start: 60000, rate: 0.0512 }
+  head:
+    - { start: 0, rate: 0.0236 }
+    - { start: 10000, rate: 0.0315 }
+    - { start: 25000, rate: 0.0354 }
+    - { start: 40000, rate: 0.0472 }
+    - { start: 60000, rate: 0.0512 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 2000, married: 4000, head: 2000 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "2023 Tax Rate Schedules, Rate Schedule I, PDF page 37 (printed page 35)"
+      worked_out: "The schedule covers single, head of household and married filing jointly."
+  standard_deduction:
+    - document: booklet
+      at: "Form IT-140 lines 1-7, PDF page 3"
+      worked_out: "Taxable income is income less a low-income exclusion and exemptions only; there is no standard deduction line."
+  personal_exemption:
+    - document: booklet
+      at: "'Exemptions' and line 6, PDF page 26"
+      worked_out: "$2,000 for each person: 2,000 for one, 4,000 for a couple."
+  personal_credit:
+    - document: booklet
+      at: "Form IT-140, PDF pages 3-4, and the 'Tax credits' text, PDF page 21"
+      worked_out: "No credit that every filer gets; those described are for older people, property tax and special cases."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Form IT-140 lines 1-7, PDF page 3"
+      worked_out: "No line for federal income tax."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Schedule A line 12 instructions, PDF page 33; West Virginia source income list, PDF page 20; railroad exception, PDF page 29"
+      worked_out: "The return starts from federal income, which includes the benefits. Only railroad unemployment benefits are taken out, and the booklet lists state unemployment benefits as West Virginia income."
+
+documents:
+  booklet:
+    title: "2023 West Virginia Personal Income Tax Forms and Instructions, IT-140"
+    publisher: "West Virginia Tax Division"
+    url: "https://tax.wv.gov/Documents/PIT/2023/it140.PersonalIncomeTaxFormsAndInstructions.2023.pdf"
+    read_on: 2026-12-18
+    sha256: ff24d20d69222708b62432749a7188ba68dfa70064a8447303cafdb1058d774c

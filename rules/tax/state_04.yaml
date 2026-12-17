@@ -1,0 +1,87 @@
+# Arizona income tax on income from 2023.
+family: state_tax
+state: "04" # Arizona
+effective: "2023-01-01"
+citation: "Arizona Revised Statutes 43-1011(A)(9), 43-243 and 43-1041"
+notes: "2023 was the first year of one flat rate for everyone. The standard deduction equals the federal one and can be raised by part of a person's gifts to charity. A small family credit for very low incomes is left out."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.025 }
+  married:
+    - { start: 0, rate: 0.025 }
+  head:
+    - { start: 0, rate: 0.025 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "2023 New Tax Rate of 2.5% for All Income, PDF page 5, and line 46, PDF page 24"
+    - document: handbook
+      at: "Laws 2021, Chapter 412: 2.5% single rate in tax year 2023, PDF page 56; also PDF pages 38, 39 and 54"
+    - document: ars1011
+      at: "Section 43-1011, subsection A, paragraph 9 (web page): 2.5% of taxable income"
+  standard_deduction:
+    - document: booklet
+      at: "2023 Arizona Standard Deduction Amounts, PDF page 5"
+  personal_exemption:
+    - document: handbook
+      at: "Tax Computation table, 'Exemptions', PDF page 47: only for blindness, age 65 or over, stillbirth, and older parents"
+  personal_credit:
+    - document: handbook
+      at: "Tax Computation table, PDF page 47, and Table 9, PDF page 49: list no credit that every filer gets"
+    - document: ars1073
+      at: "Section 43-1073 (web page): the $40 family credit is only for very low incomes, such as $10,000 or less for a single person"
+  federal_tax_deducted:
+    - document: handbook
+      at: "Tax Computation table, PDF page 47: no line for federal income tax"
+  taxes_unemployment_benefits:
+    - document: ars1001
+      at: "Section 43-1001, paragraphs 1 and 2 (web page): Arizona starts from federal adjusted gross income"
+    - document: ars1022
+      at: "Section 43-1022, list of subtractions (web page): unemployment benefits are not listed"
+      worked_out: "Unemployment benefits are part of federal adjusted gross income and no subtraction is given, so they are taxed."
+
+documents:
+  ars1001:
+    title: "Arizona Revised Statutes 43-1001, Definitions"
+    publisher: "Arizona State Legislature"
+    url: "https://www.azleg.gov/ars/43/01001.htm"
+    read_on: 2026-12-18
+    sha256: deb90376e536f2b36e32fec766846b5ea885a45e59ebb2dd5d24bfc40a133b66
+  ars1011:
+    title: "Arizona Revised Statutes 43-1011, Version 1, Taxes and tax rates"
+    publisher: "Arizona State Legislature"
+    url: "https://www.azleg.gov/ars/43/01011.01.htm"
+    read_on: 2026-12-18
+    sha256: 2d9ef0606f2f5c1f858f68aacae255b6efe01e8ca2862c88279a89e91fd49c92
+  ars1022:
+    title: "Arizona Revised Statutes 43-1022, Subtractions from Arizona gross income"
+    publisher: "Arizona State Legislature"
+    url: "https://www.azleg.gov/ars/43/01022.htm"
+    read_on: 2026-12-18
+    sha256: 6fbe0b74964778e3820d43f04d114c021d85e9238070ed48512c79055ae41e0f
+  ars1073:
+    title: "Arizona Revised Statutes 43-1073, Family income tax credit"
+    publisher: "Arizona State Legislature"
+    url: "https://www.azleg.gov/ars/43/01073.htm"
+    read_on: 2026-12-18
+    sha256: ee54411e8408674998617a05930872ebf603adb3ff2ceeabdd94e5393be9e7d0
+  booklet:
+    title: "2023 Arizona Form 140 Resident Personal Income Tax Booklet"
+    publisher: "Arizona Department of Revenue"
+    url: "https://azdor.gov/sites/default/files/2023-12/FORMS_INDIVIDUAL_2023_140Booklet.pdf"
+    read_on: 2026-12-18
+    sha256: 88514d1798d6769ab9d90e9a37036ac9e917ea1b99e04483962969cd383b535d
+  handbook:
+    title: "State of Arizona 2024 Tax Handbook"
+    publisher: "Arizona Joint Legislative Budget Committee staff"
+    url: "https://www.azjlbc.gov/revenues/24taxbk.pdf"
+    read_on: 2026-12-18
+    sha256: 9542323d24c749b848c440834e230c5a37114d2cc268ebc9bea0b974b2d1d495

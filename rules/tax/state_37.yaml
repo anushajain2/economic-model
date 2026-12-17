@@ -1,0 +1,61 @@
+# North Carolina income tax on income from 2023.
+family: state_tax
+state: "37" # North Carolina
+effective: "2023-01-01"
+citation: "North Carolina General Statutes 105-153.7"
+notes: "One flat rate for everyone. There is a deduction for children, which is left out here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0475 }
+  married:
+    - { start: 0, rate: 0.0475 }
+  head:
+    - { start: 0, rate: 0.0475 }
+standard_deduction: { single: 12750, married: 25500, head: 19125 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "'What is the Tax Rate?', PDF page 7; line 15, PDF page 14"
+  standard_deduction:
+    - document: booklet
+      at: "Line 11, N.C. Standard Deduction Chart, PDF page 14"
+  personal_exemption:
+    - document: booklet
+      at: "Lines 6 to 14, PDF pages 12 to 14"
+      worked_out: "The steps from federal income to taxable income have a child deduction and a standard deduction, but no personal exemption."
+  personal_credit:
+    - document: booklet
+      at: "Line 16 Tax Credits, PDF page 14, and Form D-400TC instructions, PDF page 22"
+      worked_out: "No general credit for every filer is listed."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Lines 6 to 14, PDF pages 12 to 14; deductions list, PDF pages 18 and 19"
+      worked_out: "Federal income tax is not among the deductions."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Line 6 starts from federal adjusted gross income, PDF page 12; deductions list, PDF pages 18 and 19"
+      worked_out: "Only railroad unemployment benefits are taken out (line 19)."
+    - document: crs_unemployment
+      at: "Table 2, row North Carolina, PDF page 13; Table 3, PDF page 15"
+      worked_out: "Report covers 2020 and 2021; it agrees with the 2023 booklet."
+
+documents:
+  booklet:
+    title: "2023 D-401 North Carolina Individual Income Tax Instructions"
+    publisher: "North Carolina Department of Revenue"
+    url: "https://www.ncdor.gov/2023-d-401-individual-income-tax-instructions/open"
+    read_on: 2026-12-18
+    sha256: 2c833c0851b3e596067794ae01c6a1ecc44f33a25098e5fdd1815107ae02a941
+  crs_unemployment:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service, Library of Congress"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0

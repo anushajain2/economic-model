@@ -1,0 +1,86 @@
+# Utah income tax on income from 2023.
+family: state_tax
+state: "49" # Utah
+effective: "2023-01-01"
+citation: "Utah Code 59-10-1018 (taxpayer tax credit); the section setting the rate was not read"
+notes: "Everyone pays one flat rate. Instead of a deduction, Utah gives a credit of 6% of the federal deduction, and the credit shrinks by 1.3 cents for each dollar of income over a set amount."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0465 }
+  married:
+    - { start: 0, rate: 0.0465 }
+  head:
+    - { start: 0, rate: 0.0465 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 402, married: 804, head: 929 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: rates
+      at: "Table of rates, row 'January 1, 2023 - December 31, 2023' (web page, no PDF page number)"
+      worked_out: "4.65%, one rate for all income levels, so the same for every filing status."
+  standard_deduction:
+    - document: lines_2025
+      at: "Web page 'TC-40, Line-by-Line Instructions' for 2025, lines 9-16 (no PDF page number)"
+      worked_out: "The federal deduction is not taken off income; it is turned into a credit. Read in the 2025 instructions, not the 2023 ones."
+  personal_exemption:
+    - document: lines_2025
+      at: "Web page 'TC-40, Line-by-Line Instructions' for 2025, line 11 (no PDF page number)"
+      worked_out: "The only exemption is for dependents. Read in the 2025 instructions, not the 2023 ones."
+  personal_credit:
+    - document: lines_2025
+      at: "Lines 16 to 20 (web page)"
+      worked_out: "An estimate, because the 2023 form could not be opened. The credit is 6% of the federal standard deduction less 1.3% of income above a base amount. The 2025 base amounts, $18,213, $36,426 and $27,320, were moved back two years with consumer prices: $16,992, $33,984 and $25,488. The credit is the one at $50,000 of income, or $100,000 for couples."
+    - document: federal
+      at: "Standard deduction for 2023, section 3.15"
+    - document: prices
+      at: "Series CUUR0000SA0, average of 2022 and of 2024"
+      worked_out: "292.655 / 313.689 = 0.9329"
+  federal_tax_deducted:
+    - document: lines_2025
+      at: "Web page 'TC-40, Line-by-Line Instructions' for 2025, lines 4-9 (no PDF page number)"
+      worked_out: "No step takes off federal income tax. Read in the 2025 instructions."
+  taxes_unemployment_benefits:
+    - document: lines_2025
+      at: "Web page 'TC-40, Line-by-Line Instructions' for 2025, line 4 (no PDF page number)"
+      worked_out: "Utah starts from federal income, which includes the benefits."
+    - document: tc40a_2025
+      at: "Web page 'TC-40A' for 2025, Part 2, railroad retirement subtraction (no PDF page number)"
+      worked_out: "Only railroad unemployment income is taken out. Read in the 2025 instructions, not the 2023 ones."
+
+documents:
+  federal:
+    title: "Revenue Procedure 2022-38"
+    publisher: "Internal Revenue Service"
+    url: "https://www.irs.gov/pub/irs-drop/rp-22-38.pdf"
+    read_on: 2026-12-18
+    sha256: 6c20f8a6c9a3bdf4251fcf50dbf2e2382abc8cbeb1e5e2d3eecdc38b2cbf6bbf
+  lines_2025:
+    title: "TC-40, Line-by-Line Instructions (2025)"
+    publisher: "Utah State Tax Commission"
+    url: "https://incometax.utah.gov/line-by-line/"
+    read_on: 2026-12-18
+    sha256: beae1dd24158fad100ae1987059adbf28fcb8e1b6a02098b9fe67875b4fa0c60
+  prices:
+    title: "Consumer Price Index, current series (cu.data.0.Current)"
+    publisher: "U.S. Bureau of Labor Statistics"
+    url: "https://download.bls.gov/pub/time.series/cu/cu.data.0.Current"
+    read_on: 2026-12-18
+    sha256: 75152436290ad27404da08e0c2194d8fdd1ff2d1fad522a9c189a3d6c891a0bb
+  rates:
+    title: "Tax Rates"
+    publisher: "Utah State Tax Commission"
+    url: "https://incometax.utah.gov/file-pay/tax-rates/"
+    read_on: 2026-12-18
+    sha256: 2378f7f245b2afff712439d37e2dd9e9848650bbc4c4c5e05f49ef4a8abc3227
+  tc40a_2025:
+    title: "TC-40A, Supplemental Schedule Instructions (2025)"
+    publisher: "Utah State Tax Commission"
+    url: "https://incometax.utah.gov/tc-40a/"
+    read_on: 2026-12-18
+    sha256: 7919f5290d1636c7604e28f76f3ff20f116339ddee6fddc33f9870c56bb78e65

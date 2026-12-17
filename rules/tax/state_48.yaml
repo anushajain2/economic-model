@@ -1,0 +1,54 @@
+# Texas income tax on income from 2023. There is none on wages.
+family: state_tax
+state: "48" # Texas
+effective: "2023-01-01"
+citation: "Texas Constitution, article VIII, section 24-a"
+notes: "Texas does not tax people's income. Its constitution has forbidden it since November 2019."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+  married:
+    - { start: 0, rate: 0 }
+  head:
+    - { start: 0, rate: 0 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: constitution
+      at: "Article VIII, section 24-a, PDF pages 42-43"
+      worked_out: "No tax on the net incomes of individuals, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+  standard_deduction:
+    - document: constitution
+      at: "Article VIII, section 24-a, PDF pages 42-43"
+      worked_out: "No tax on the net incomes of individuals, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+  personal_exemption:
+    - document: constitution
+      at: "Article VIII, section 24-a, PDF pages 42-43"
+      worked_out: "No tax on the net incomes of individuals, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+  personal_credit:
+    - document: constitution
+      at: "Article VIII, section 24-a, PDF pages 42-43"
+      worked_out: "No tax on the net incomes of individuals, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+  federal_tax_deducted:
+    - document: constitution
+      at: "Article VIII, section 24-a, PDF pages 42-43"
+      worked_out: "No tax on the net incomes of individuals, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+  taxes_unemployment_benefits:
+    - document: constitution
+      at: "Article VIII, section 24-a, PDF pages 42-43"
+      worked_out: "No tax on the net incomes of individuals, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+
+documents:
+  constitution:
+    title: "The Texas Constitution, Article 8, Taxation and Revenue"
+    publisher: "Texas Legislature (Texas Constitution and Statutes)"
+    url: "https://tcss.legis.texas.gov/resources/CN/pdf/CN.8.pdf"
+    read_on: 2026-12-18
+    sha256: 2f4d4ce26891a4acd9ad86c0cc50fdd4f43a801e5dbb0e9ccb994fcbcc1d927b

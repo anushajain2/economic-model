@@ -1,0 +1,82 @@
+# Arkansas income tax on income from 2023.
+family: state_tax
+state: "05" # Arkansas
+effective: "2023-01-01"
+citation: "Arkansas Code 26-51-201"
+notes: "Between about $89,600 and $94,200 of taxable income the gain from the lower rates is taken back in small steps, which acts like a rate of about 14.3% on that slice. Married couples may each be taxed on their own pay on the same return, which lowers tax for many two-earner couples; the figures here are for one joint income. A one-time inflation relief credit of $150 a person, for 2023 only, is left out. People with low incomes use a separate, lower tax table."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+    - { start: 5300, rate: 0.02 }
+    - { start: 10600, rate: 0.03 }
+    - { start: 15100, rate: 0.034 }
+    - { start: 25000, rate: 0.047 }
+    - { start: 89600, rate: 0.143446 }
+    - { start: 94200, rate: 0.047 }
+  married:
+    - { start: 0, rate: 0 }
+    - { start: 5300, rate: 0.02 }
+    - { start: 10600, rate: 0.03 }
+    - { start: 15100, rate: 0.034 }
+    - { start: 25000, rate: 0.047 }
+    - { start: 89600, rate: 0.143446 }
+    - { start: 94200, rate: 0.047 }
+  head:
+    - { start: 0, rate: 0 }
+    - { start: 5300, rate: 0.02 }
+    - { start: 10600, rate: 0.03 }
+    - { start: 15100, rate: 0.034 }
+    - { start: 25000, rate: 0.047 }
+    - { start: 89600, rate: 0.143446 }
+    - { start: 94200, rate: 0.047 }
+standard_deduction: { single: 2340, married: 4680, head: 2340 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 29, married: 58, head: 58 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: brackets
+      at: "2023 Indexed Tax Brackets, PDF pages 1 and 2"
+      worked_out: "The sheet gives tax as 4.7% of income minus an amount that falls from $597.35 (up to $89,600) to $153.70 (from $94,201) in about $10 steps per $100. Spread evenly over that $4,600 slice: 4.7% + $443.65 / $4,600 = 14.34%. This is within about $10 of the printed tax inside the slice and matches to the dollar outside it."
+    - document: booklet
+      at: "Regular Income Tax Table, PDF pages 31 to 35"
+  standard_deduction:
+    - document: booklet
+      at: "Standard Deduction table, line 27 instructions, PDF page 14"
+  personal_exemption:
+    - document: booklet
+      at: "Line 7A, Personal Tax Credits, PDF page 12: the state gives a credit against tax, not an amount off income"
+  personal_credit:
+    - document: booklet
+      at: "Line 7A, Personal Tax Credits, $29 each, PDF page 12"
+      worked_out: "$29 for the filer, $29 for a spouse and one more $29 for a head of household."
+  federal_tax_deducted:
+    - document: form
+      at: "Form AR1000F, PDF page 2, lines 8 to 28: no line for federal income tax"
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Line 21 instructions, PDF page 13: taxable since 2018, except 2020 and 2021"
+
+documents:
+  booklet:
+    title: "2023 AR1000F and AR1000NR Instructions"
+    publisher: "Arkansas Department of Finance and Administration"
+    url: "https://www.dfa.arkansas.gov/wp-content/uploads/2023_AR1000F_and_AR1000NR_Instructions-1.pdf"
+    read_on: 2026-12-18
+    sha256: 0c5fedd0784af84887276547fc83d456c37dd398a9764546767268a6729692df
+  brackets:
+    title: "2023 Indexed Tax Brackets"
+    publisher: "Arkansas Department of Finance and Administration"
+    url: "https://www.dfa.arkansas.gov/wp-content/uploads/TaxBrackets_2023.pdf"
+    read_on: 2026-12-18
+    sha256: e6b7c8ca14d2173fac3dfd2ec6114c8c009a295d2ce845f2f10a313cde98d5b3
+  form:
+    title: "2023 Form AR1000F, Full Year Resident Individual Income Tax Return"
+    publisher: "Arkansas Department of Finance and Administration"
+    url: "https://www.dfa.arkansas.gov/wp-content/uploads/2023_AR1000F_FullYearResidentIndividualIncomeTaxReturn.pdf"
+    read_on: 2026-12-18
+    sha256: 5d592aac8695131a77ef36512de63a66bfe723b6612e07ac110bf3999c94633a

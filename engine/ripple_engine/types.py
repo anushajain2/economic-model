@@ -363,6 +363,10 @@ class RulesArrays(ArrayBundle):
     state_start: FloatArray = array("S", len(Filing), "R", unit=Unit.DOLLARS_PER_YEAR)
     state_rate: FloatArray = array("S", len(Filing), "R", unit=Unit.FRACTION)
     state_deduction: FloatArray = array("S", len(Filing), unit=Unit.DOLLARS_PER_YEAR)
+    state_credit: FloatArray = array("S", len(Filing), unit=Unit.DOLLARS_PER_YEAR)
+    # Part of the federal tax a household owes that its state lets it deduct, and the most.
+    state_federal_share: FloatArray = array("S", len(Filing), unit=Unit.FRACTION)
+    state_federal_most: FloatArray = array("S", len(Filing), unit=Unit.DOLLARS_PER_YEAR)
 
     social_security_rate: FloatArray = array(unit=Unit.FRACTION)
     social_security_cap: FloatArray = array(unit=Unit.DOLLARS_PER_YEAR)

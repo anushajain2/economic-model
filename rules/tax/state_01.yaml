@@ -1,0 +1,79 @@
+# Alabama income tax on income from 2023.
+family: state_tax
+state: "01" # Alabama
+effective: "2023-01-01"
+citation: "Code of Alabama 1975, section 40-18-5"
+notes: "The standard deduction shrinks with income: single $3,000 below $26,000 of Alabama income, falling $25 for each $500 to $2,500 from $35,500 up; married $8,500 falling $175 for each $500 to $5,000; head of family $5,200 falling $135 for each $500 to $2,500. People subtract the whole federal income tax they owe for the year (after refundable federal credits) from their income, with no limit."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.02 }
+    - { start: 500, rate: 0.04 }
+    - { start: 3000, rate: 0.05 }
+  married:
+    - { start: 0, rate: 0.02 }
+    - { start: 1000, rate: 0.04 }
+    - { start: 6000, rate: 0.05 }
+  head:
+    - { start: 0, rate: 0.02 }
+    - { start: 500, rate: 0.04 }
+    - { start: 3000, rate: 0.05 }
+standard_deduction: { single: 2500, married: 5000, head: 2500 }
+personal_exemption: { single: 1500, married: 3000, head: 3000 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 1, married: 1, head: 1 }
+  at_most: { single: null, married: null, head: null } # no limit
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: rates_page
+      at: "Question 'What is Alabama's Individual Income Tax Rate?' (web page, no page numbers)"
+    - document: booklet
+      at: "Tax table worksheets for income over $100,000, PDF page 30 (5% on every extra dollar)"
+  standard_deduction:
+    - document: booklet
+      at: "Standard Deduction chart, PDF page 9"
+      worked_out: "Wages of $50,000 (single, head) and $100,000 (married) are above $35,500, so the last row applies: $2,500, $5,000 and $2,500."
+  personal_exemption:
+    - document: form40
+      at: "Form 40, Exemptions, lines 1 to 4, PDF page 1"
+  personal_credit:
+    - document: form40
+      at: "Form 40, page 1, PDF page 1: exemptions are subtracted from income (line 13); the form has no per-person credit against tax"
+  federal_tax_deducted:
+    - document: booklet
+      at: "Line 12, Federal Income Tax Deduction, PDF page 8; worksheet, PDF page 31"
+      worked_out: "The worksheet takes federal tax, adds net investment income tax, subtracts refundable credits, and carries the full result over; it sets no limit."
+    - document: irs
+      at: "Standard deduction, section 3.15, PDF page 13; 2023 rate tables 1 to 3, PDF pages 5 to 7"
+      worked_out: "Amount deducted at the standard wages, no children: single $50,000 - $13,850 = $36,150, tax $1,100 + 12% x $25,150 = $4,118. Married $100,000 - $27,700 = $72,300, tax $2,200 + 12% x $50,300 = $8,236. Head $50,000 - $20,800 = $29,200, tax $1,570 + 12% x $13,500 = $3,190."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "'Examples of Income You DO NOT Report' lists unemployment compensation, PDF page 7"
+
+documents:
+  booklet:
+    title: "2023 Form 40 Booklet, Alabama Individual Income Tax"
+    publisher: "Alabama Department of Revenue"
+    url: "https://www.revenue.alabama.gov/wp-content/uploads/2024/01/23f40bk.pdf"
+    read_on: 2026-12-18
+    sha256: 765d4fea1282884627514aa553da94774dd24e27f503ddd67b350760d8bd0f52
+  form40:
+    title: "2023 Alabama Form 40, Individual Income Tax Return"
+    publisher: "Alabama Department of Revenue"
+    url: "https://www.revenue.alabama.gov/wp-content/uploads/2024/01/23f40.pdf"
+    read_on: 2026-12-18
+    sha256: 023470e8b831a77a04773aba4b5165f0c72188f70ea7b12206269f549707b27f
+  irs:
+    title: "Revenue Procedure 2022-38 (federal tax amounts for 2023)"
+    publisher: "Internal Revenue Service"
+    url: "https://www.irs.gov/pub/irs-drop/rp-22-38.pdf"
+    read_on: 2026-12-18
+    sha256: 6c20f8a6c9a3bdf4251fcf50dbf2e2382abc8cbeb1e5e2d3eecdc38b2cbf6bbf
+  rates_page:
+    title: "What is Alabama's Individual Income Tax Rate?"
+    publisher: "Alabama Department of Revenue"
+    url: "https://www.revenue.alabama.gov/faqs/what-is-alabamas-individual-income-tax-rate/"
+    read_on: 2026-12-18
+    sha256: 70b5720b0f3f9d9837cc67ca2ad7a2777344b7eacb90d652e1d4abe9b372b57b

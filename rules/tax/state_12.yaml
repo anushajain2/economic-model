@@ -1,0 +1,66 @@
+# Florida income tax on income from 2023. There is none on wages.
+family: state_tax
+state: "12" # Florida
+effective: "2023-01-01"
+citation: "Florida Constitution art. VII s. 5, as described in Florida Statutes s. 220.02(1)"
+notes: "Florida has no personal income tax."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+  married:
+    - { start: 0, rate: 0 }
+  head:
+    - { start: 0, rate: 0 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: new_residents
+      at: "Other Taxes and Fees, first sentence, PDF page 3"
+    - document: statute
+      at: "s. 220.02(1), last sentence (State Constitution art. VII s. 5: no income tax on natural persons who are residents)"
+  standard_deduction:
+    - document: new_residents
+      at: "Other Taxes and Fees, first sentence, PDF page 3"
+    - document: statute
+      at: "s. 220.02(1), last sentence (State Constitution art. VII s. 5: no income tax on natural persons who are residents)"
+  personal_exemption:
+    - document: new_residents
+      at: "Other Taxes and Fees, first sentence, PDF page 3"
+    - document: statute
+      at: "s. 220.02(1), last sentence (State Constitution art. VII s. 5: no income tax on natural persons who are residents)"
+  personal_credit:
+    - document: new_residents
+      at: "Other Taxes and Fees, first sentence, PDF page 3"
+    - document: statute
+      at: "s. 220.02(1), last sentence (State Constitution art. VII s. 5: no income tax on natural persons who are residents)"
+  federal_tax_deducted:
+    - document: new_residents
+      at: "Other Taxes and Fees, first sentence, PDF page 3"
+    - document: statute
+      at: "s. 220.02(1), last sentence (State Constitution art. VII s. 5: no income tax on natural persons who are residents)"
+  taxes_unemployment_benefits:
+    - document: new_residents
+      at: "Other Taxes and Fees, first sentence, PDF page 3"
+    - document: statute
+      at: "s. 220.02(1), last sentence (State Constitution art. VII s. 5: no income tax on natural persons who are residents)"
+
+documents:
+  new_residents:
+    title: "Tax Information for New Residents, GT-800025"
+    publisher: "Florida Department of Revenue"
+    url: "https://floridarevenue.com/Forms_library/current/brochure/gt800025.pdf"
+    read_on: 2026-12-18
+    sha256: 9b0c796b958dc3569a7f4c6f00c7b6b8562e4e47eedca83b52d426ef5ac782f6
+  statute:
+    title: "Florida Statutes s. 220.02, Legislative intent"
+    publisher: "Florida Legislature"
+    url: "https://www.leg.state.fl.us/Statutes/index.cfm?App_mode=Display_Statute&URL=0200-0299%2F0220%2FSections%2F0220.02.html"
+    read_on: 2026-12-18
+    sha256: c3be19a4a0883c72bb65fa4970090b59c4a2d88a13087130b5d7e55d6e6f1326

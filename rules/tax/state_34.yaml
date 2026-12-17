@@ -1,0 +1,80 @@
+# New Jersey income tax on income from 2023.
+family: state_tax
+state: "34" # New Jersey
+effective: "2023-01-01"
+citation: "N.J.S.A. 54A:2-1"
+notes: "People whose income for the year is $10,000 or less (single) or $20,000 or less (married or head of household) do not have to file. Homeowners and renters can also get a property tax deduction or credit, which is left out here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.014 }
+    - { start: 20000, rate: 0.0175 }
+    - { start: 35000, rate: 0.035 }
+    - { start: 40000, rate: 0.05525 }
+    - { start: 75000, rate: 0.0637 }
+    - { start: 500000, rate: 0.0897 }
+    - { start: 1000000, rate: 0.1075 }
+  married:
+    - { start: 0, rate: 0.014 }
+    - { start: 20000, rate: 0.0175 }
+    - { start: 50000, rate: 0.0245 }
+    - { start: 70000, rate: 0.035 }
+    - { start: 80000, rate: 0.05525 }
+    - { start: 150000, rate: 0.0637 }
+    - { start: 500000, rate: 0.0897 }
+    - { start: 1000000, rate: 0.1075 }
+  head:
+    - { start: 0, rate: 0.014 }
+    - { start: 20000, rate: 0.0175 }
+    - { start: 50000, rate: 0.0245 }
+    - { start: 70000, rate: 0.035 }
+    - { start: 80000, rate: 0.05525 }
+    - { start: 150000, rate: 0.0637 }
+    - { start: 500000, rate: 0.0897 }
+    - { start: 1000000, rate: 0.1075 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 1000, married: 2000, head: 1000 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: booklet
+      at: "2023 Tax Rate Schedules, PDF page 65 (printed page 63), Table A (single) and Table B (married filing jointly and head of household)"
+  standard_deduction:
+    - document: booklet
+      at: "Lines 30 to 39, from income to taxable income, PDF pages 25 to 27"
+      worked_out: "Only exemptions and specific deductions are subtracted; there is no standard deduction."
+  personal_exemption:
+    - document: booklet
+      at: "Line 6 Regular Exemptions, PDF page 8"
+      worked_out: "$1,000 for yourself plus $1,000 for a spouse on a joint return."
+  personal_credit:
+    - document: booklet
+      at: "Lines 43 to 56, PDF pages 33 to 44"
+      worked_out: "The credits listed are for particular situations (other states' taxes, property tax, low earners, children and so on); none goes to every filer."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Lines 30 to 39, PDF pages 25 to 27"
+      worked_out: "Federal income tax is not among the deductions."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Examples of Exempt (Nontaxable) Income, PDF page 10 (printed page 8)"
+    - document: exempt_income
+      at: "List of exempt income on the web page (no pages)"
+
+documents:
+  booklet:
+    title: "2023 NJ-1040 New Jersey Resident Return instruction booklet"
+    publisher: "New Jersey Division of Taxation"
+    url: "https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2023/1040i.pdf"
+    read_on: 2026-12-18
+    sha256: 41989f668ba8a0fee47abbd3ec240a1b2340047bb43e28539b5016819dddabfb
+  exempt_income:
+    title: "Exempt (Nontaxable) Income"
+    publisher: "New Jersey Division of Taxation"
+    url: "https://www.nj.gov/treasury/taxation/njit12.shtml"
+    read_on: 2026-12-18
+    sha256: 55419d4461f3bb02e5e6498ad38e92501dfe503a79ff768f5fc96c1543e73389

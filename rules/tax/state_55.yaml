@@ -1,0 +1,99 @@
+# Wisconsin income tax on income from 2023.
+family: state_tax
+state: "55" # Wisconsin
+effective: "2023-01-01"
+citation: "Wisconsin Statutes 71.06(1q) and (2), as changed by 2023 Wisconsin Act 19"
+notes: "The standard deduction shrinks as income grows: for a single person it starts at $12,760 and is gone at about $124,700. A couple where both work can get a credit of up to $480. Only part of unemployment benefits may be taxed, depending on income."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.035 }
+    - { start: 13810, rate: 0.044 }
+    - { start: 27630, rate: 0.053 }
+    - { start: 304170, rate: 0.0765 }
+  married:
+    - { start: 0, rate: 0.035 }
+    - { start: 18420, rate: 0.044 }
+    - { start: 36840, rate: 0.053 }
+    - { start: 405550, rate: 0.0765 }
+  head:
+    - { start: 0, rate: 0.035 }
+    - { start: 13810, rate: 0.044 }
+    - { start: 27630, rate: 0.053 }
+    - { start: 304170, rate: 0.0765 }
+standard_deduction: { single: 8938, married: 9044, head: 9309 }
+personal_exemption: { single: 700, married: 1400, head: 700 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: bulletin
+      at: "Item A.6, Individual Income Tax Rate Decrease, PDF page 3"
+      worked_out: "Gives the 3.5% and 4.4% brackets for 2023."
+    - document: booklet
+      at: "2023 Tax Computation Worksheet, sections A and B, PDF page 45 (printed page 44); new rates, PDF page 2"
+      worked_out: "Gives 5.3%, and 7.65% from $304,170 (single and head) and $405,550 (married)."
+    - document: estimated_tax
+      at: "2023 Tax Rate Schedules A and B, PDF page 2"
+      worked_out: "Same bracket edges. Printed before the July 2023 law, so its two lowest rates (3.54% and 4.65%) are out of date and not used."
+  standard_deduction:
+    - document: booklet
+      at: "2023 Standard Deduction Table, rows 50,000-50,500 (PDF page 36) and 100,000-100,500 (PDF page 37)"
+      worked_out: "Single and head at wages of $50,000: 8,938 and 9,309. Married at $100,000: 9,044. These are the printed table amounts, worked out at the middle of each $500 step."
+    - document: estimated_tax
+      at: "2023 Standard Deduction schedules, PDF page 2"
+      worked_out: "Single: 12,760 less 12% of income over 18,400, none from 124,733. Married: 23,620 less 19.778% over 26,550, none from 145,976. Head: 16,480 less 22.515% over 18,400, then the single schedule from 53,778. By these formulas the exact amounts are 8,968 single, 9,093.34 married and 9,365.26 head."
+  personal_exemption:
+    - document: booklet
+      at: "Line 10 Exemptions, PDF page 16"
+      worked_out: "One exemption for a single person, two for a couple."
+    - document: form1
+      at: "Form 1 line 10a, PDF page 1"
+      worked_out: "$700 each: 700 for one, 1,400 for a couple."
+  personal_credit:
+    - document: form1
+      at: "Form 1 lines 13-20, PDF page 2"
+      worked_out: "No credit that every filer gets. The married couple credit needs two earners; the working families credit is for very low incomes."
+  federal_tax_deducted:
+    - document: form1
+      at: "Form 1 lines 1-11, PDF pages 1-2"
+      worked_out: "No line for federal income tax."
+  taxes_unemployment_benefits:
+    - document: schedule_sb
+      at: "Line 3 and the Unemployment Compensation Worksheet, PDF pages 1-2"
+      worked_out: "The taxed part is at most half of income above $12,000 (single) or $18,000 (couple); the rest is subtracted."
+
+documents:
+  booklet:
+    title: "2023 Wisconsin Form 1 Instructions (I-111)"
+    publisher: "Wisconsin Department of Revenue"
+    url: "https://www.revenue.wi.gov/TaxForms2023/2023-Form1-Inst.pdf"
+    read_on: 2026-12-18
+    sha256: cf68dafddf88da2f95a0a1438afdd23a3fbe1c6209c06359a5525831e26a47c1
+  bulletin:
+    title: "Wisconsin Tax Bulletin 222, July 2023"
+    publisher: "Wisconsin Department of Revenue"
+    url: "https://www.revenue.wi.gov/WisconsinTaxBulletin/222-07-23-WTB.pdf"
+    read_on: 2026-12-18
+    sha256: e971fb0e24db8a3b490c3e6abd80b577accc46e7080616500e1daeba07ec875d
+  estimated_tax:
+    title: "2023 Form 1-ES Instructions, Estimated Income Tax (D-101a)"
+    publisher: "Wisconsin Department of Revenue"
+    url: "https://www.revenue.wi.gov/TaxForms2023/2023-Form1-ES-Inst.pdf"
+    read_on: 2026-12-18
+    sha256: 0c5bd565c047d8de19c40028039b00ba985f031198784251eb65445b45f63a50
+  form1:
+    title: "2023 Form 1, Wisconsin income tax (I-010)"
+    publisher: "Wisconsin Department of Revenue"
+    url: "https://www.revenue.wi.gov/TaxForms2023/2023-Form1.pdf"
+    read_on: 2026-12-18
+    sha256: b639bbba93b2fb03ddd7325a0f870a344952932e111c2d1f75a155da5e2b295e
+  schedule_sb:
+    title: "2023 Schedule SB Instructions, Subtractions from Income (I-0104)"
+    publisher: "Wisconsin Department of Revenue"
+    url: "https://www.revenue.wi.gov/TaxForms2023/2023-ScheduleSB-Inst.pdf"
+    read_on: 2026-12-18
+    sha256: 2122bfa1aefc34735444afba349ab5c559e3b6a2431df1a0a98cbf1fdc45d25a

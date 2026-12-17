@@ -1,0 +1,108 @@
+# New Mexico income tax on income from 2023.
+family: state_tax
+state: "35" # New Mexico
+effective: "2023-01-01"
+citation: "New Mexico Statutes 7-2-7"
+notes: "Lower earners get an exemption of up to $2,500 per person. It shrinks once income passes $20,000 (single) or $30,000 (married or head of household) and is gone above $36,667 or $55,000. New Mexico uses the federal standard deduction."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.017 }
+    - { start: 5500, rate: 0.032 }
+    - { start: 11000, rate: 0.047 }
+    - { start: 16000, rate: 0.049 }
+    - { start: 210000, rate: 0.059 }
+  married:
+    - { start: 0, rate: 0.017 }
+    - { start: 8000, rate: 0.032 }
+    - { start: 16000, rate: 0.047 }
+    - { start: 24000, rate: 0.049 }
+    - { start: 315000, rate: 0.059 }
+  head:
+    - { start: 0, rate: 0.017 }
+    - { start: 8000, rate: 0.032 }
+    - { start: 16000, rate: 0.047 }
+    - { start: 24000, rate: 0.049 }
+    - { start: 315000, rate: 0.059 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+personal_exemption: { single: 0, married: 0, head: 500 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: rates
+      at: "Rates for any taxable year beginning on or after January 1, 2021, parts B and C, PDF page 4"
+    - document: release
+      at: "Paragraph on six brackets replacing the five 'under the existing structure', PDF page 3"
+      worked_out: "Signed in March 2024; shows the five-bracket schedule was still in force up to then."
+  standard_deduction:
+    - document: pit1ins_2022
+      at: "Line 12, Federal Standard or Itemized Deduction Amount, PDF page 24"
+      worked_out: "The 2022 and 2025 instructions both say to enter the federal standard deduction."
+    - document: pit1ins_2025
+      at: "Line 12, PDF page 25"
+    - document: irs_1040
+      at: "Standard deduction worksheet, line 3, PDF page 34"
+      worked_out: "Federal 2023 amounts: $13,850 / $27,700 / $20,800."
+  personal_exemption:
+    - document: pit1ins_2022
+      at: "Low- and Middle-Income Tax Exemption, line 14, PDF page 24, and worksheet, PDF page 25"
+      worked_out: "Single, $50,000: over the $36,667 limit, so 0. Married, $100,000: over the $55,000 limit, so 0. Head of household, $50,000: $2,500 - 10% x ($50,000 - $30,000) = $500 for the filer. The federal personal exemption is suspended (line 5, PDF page 21)."
+    - document: pit1ins_2025
+      at: "Same exemption with the same amounts, worksheet, PDF page 26"
+      worked_out: "The 2022 and 2025 amounts match, so the 2023 amounts are taken to be the same."
+  personal_credit:
+    - document: pit1ins_2022
+      at: "Lines 18 to 26, starting PDF page 28"
+      worked_out: "No general credit for every filer is listed."
+  federal_tax_deducted:
+    - document: pit1ins_2022
+      at: "Lines 9 to 17, PDF pages 22 to 27"
+      worked_out: "The steps from federal income to taxable income do not subtract federal income tax."
+  taxes_unemployment_benefits:
+    - document: crs_unemployment
+      at: "Table 2, row New Mexico ('Yes'), PDF page 13; Table 3 ('Taxes UI', no special exclusion in 2021), PDF page 15"
+    - document: pit1ins_2022
+      at: "Line 9 starts from federal adjusted gross income, PDF page 22; list of New Mexico deductions, PDF page 24"
+      worked_out: "The list has no deduction for state unemployment benefits."
+
+documents:
+  crs_unemployment:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service, Library of Congress"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  irs_1040:
+    title: "2023 Instructions for Form 1040 and 1040-SR"
+    publisher: "Internal Revenue Service"
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2023.pdf"
+    read_on: 2026-12-18
+    sha256: 90c8759c7a829d8c74296187cdbdb47bc9025480fffc41ff5e7225889c8fea7e
+  pit1ins_2022:
+    title: "2022 PIT-1 New Mexico Personal Income Tax Return instructions"
+    publisher: "New Mexico Taxation and Revenue Department"
+    url: "https://realfile.tax.newmexico.gov/2022pit-1-ins.pdf"
+    read_on: 2026-12-18
+    sha256: 04d4637d61bc497b0078f6c117e303db2d18f3a35df25504ec9ed6119535fb5d
+  pit1ins_2025:
+    title: "2025 PIT-1 New Mexico Personal Income Tax Return instructions"
+    publisher: "New Mexico Taxation and Revenue Department"
+    url: "https://realfile.tax.newmexico.gov/2025pit-1-ins.pdf"
+    read_on: 2026-12-18
+    sha256: 7d578286a047513ef579659b3683cca5818e21e64448e6b442ae217dce27067a
+  rates:
+    title: "Personal Income Tax Rates, tax years 2005 to 2021 and later (text of section 7-2-7)"
+    publisher: "New Mexico Taxation and Revenue Department"
+    url: "https://www.tax.newmexico.gov/individuals/wp-content/uploads/sites/5/2021/12/PIT-rates_2005_2021.pdf"
+    read_on: 2026-12-18
+    sha256: 0256ab3c0457263ab8ff3dee9c1805995c110d5cba9000f22f6fd87ec2b87fa2
+  release:
+    title: "Governor signs tax bill that will save New Mexicans $231 million, March 6, 2024"
+    publisher: "Office of the Governor, posted by New Mexico Taxation and Revenue Department"
+    url: "https://www.tax.newmexico.gov/wp-content/uploads/2024/03/Signing-release.pdf"
+    read_on: 2026-12-18
+    sha256: b0e9f75bdf2775491188a8a83cae6804ef594cb7e338b0d5e9ba61bc7a4685dd

@@ -1,0 +1,99 @@
+# South Carolina income tax on income from 2023.
+family: state_tax
+state: "45" # South Carolina
+effective: "2023-01-01"
+citation: "South Carolina Code 12-6-510(B), with brackets adjusted under 12-6-520"
+notes: "The return starts from federal taxable income, so the federal standard deduction is already taken off. Exemptions are only for dependents. Married couples who both earn can also get a credit of 0.7% of the lower earner's pay, at most $350, left out here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+    - { start: 3330, rate: 0.03 }
+    - { start: 16680, rate: 0.064 }
+  married:
+    - { start: 0, rate: 0 }
+    - { start: 3330, rate: 0.03 }
+    - { start: 16680, rate: 0.064 }
+  head:
+    - { start: 0, rate: 0 }
+    - { start: 3330, rate: 0.03 }
+    - { start: 16680, rate: 0.064 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: sc4972
+      at: "2023 Tax Computation Schedule, PDF page 2"
+      worked_out: "0% below $3,330; 3% of the amount less $100; from $16,680, 6.4% of the amount less $670. The same for every way of filing."
+    - document: tables
+      at: "2023 Tax Rate Schedule for $100,000 or more, \"for any filing status\", PDF page 4"
+    - document: booklet
+      at: "Reduction in the income tax rates, 6.4%, PDF page 4"
+    - document: law
+      at: "Section 12-6-510(B)"
+  standard_deduction:
+    - document: booklet
+      at: "Line 1: Federal Taxable Income, PDF page 20"
+      worked_out: "Starting from federal taxable income means the federal standard deduction is used."
+    - document: f1040
+      at: "\"Standard Deduction for\", left margin, PDF page 1"
+  personal_exemption:
+    - document: booklet
+      at: "SC1040 subtractions, lines f to w, PDF pages 23-28 and 43-44; dependent exemption, PDF page 4"
+      worked_out: "The only exemption listed is for dependents."
+  personal_credit:
+    - document: booklet
+      at: "Increase in Two Wage Earner Credit, PDF page 4"
+      worked_out: "It needs a joint return where both have earned income, so it is not for every filer. 0.7% x $50,000 = $350 at most."
+  federal_tax_deducted:
+    - document: booklet
+      at: "SC1040 subtractions, lines f to w, PDF pages 23-28"
+      worked_out: "Federal income tax is not among them."
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2, row South Carolina, PDF page 13"
+    - document: law
+      at: "Section 12-6-50(4), which leaves out the federal part-exemption for unemployment pay (Internal Revenue Code 85(c))"
+
+documents:
+  booklet:
+    title: "2023 SC1040 Individual Income Tax Form and Instructions"
+    publisher: "South Carolina Department of Revenue"
+    url: "https://dor.sc.gov/sites/dor/files/forms/IITPacket_2023.pdf"
+    read_on: 2026-12-18
+    sha256: 84a37686b04871ccec0b7153c9ea1b1d73105c1e5edbe7d9fa3fc8c8ac9500ff
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  f1040:
+    title: "2023 Form 1040, U.S. Individual Income Tax Return"
+    publisher: "Internal Revenue Service"
+    url: "https://www.irs.gov/pub/irs-prior/f1040--2023.pdf"
+    read_on: 2026-12-18
+    sha256: a410ce39e1f9b75ab3ddd8c314b9e7dce022ed6e3aebde5418a58b88f1e0213c
+  law:
+    title: "South Carolina Code of Laws, Title 12, Chapter 6"
+    publisher: "South Carolina Legislature"
+    url: "https://www.scstatehouse.gov/code/t12c006.php"
+    read_on: 2026-12-18
+    sha256: bd904e4cc5a9885f985d80ffe3a7df25bd205dde3d78a409cf5dab5227681992
+  sc4972:
+    title: "2023 SC4972, Tax on Lump-Sum Distributions"
+    publisher: "South Carolina Department of Revenue"
+    url: "https://dor.sc.gov/sites/dor/files/forms/SC4972_2023.pdf"
+    read_on: 2026-12-18
+    sha256: 12f3d3d0c1f7798a1fb22b6d5c5a20d1f38a33f53b31bbb2691c3a39af71720e
+  tables:
+    title: "2023 South Carolina Individual Income Tax Tables, SC1040TT (Revised 4/4/23)"
+    publisher: "South Carolina Department of Revenue"
+    url: "https://dor.sc.gov/sites/dor/files/forms/SC1040TT_2023.pdf"
+    read_on: 2026-12-18
+    sha256: 8a9d3522af36290b25c35ec7fb5fea847b6beb92c58b293a9306fbf7fe20d684

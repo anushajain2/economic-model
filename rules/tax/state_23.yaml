@@ -1,0 +1,81 @@
+# Maine income tax on income from 2023.
+family: state_tax
+state: "23" # Maine
+effective: "2023-01-01"
+citation: "36 M.R.S. § 5111 (rates), § 5403 (inflation), § 5124-C (standard deduction), § 5126-A (personal exemption)"
+notes: "Maine uses the federal standard deduction. The standard deduction starts to shrink above $91,500 of income for single people and $183,050 for married couples, so it is full at $50,000 and $100,000. The personal exemption also shrinks, only at much higher incomes."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.058 }
+    - { start: 24500, rate: 0.0675 }
+    - { start: 58050, rate: 0.0715 }
+  married:
+    - { start: 0, rate: 0.058 }
+    - { start: 49050, rate: 0.0675 }
+    - { start: 116100, rate: 0.0715 }
+  head:
+    - { start: 0, rate: 0.058 }
+    - { start: 36750, rate: 0.0675 }
+    - { start: 87100, rate: 0.0715 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+personal_exemption: { single: 4700, married: 9400, head: 4700 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "2023 Tax Rate Schedules, PDF page 12"
+  standard_deduction:
+    - document: booklet
+      at: "Standard deduction amounts, PDF page 10"
+  personal_exemption:
+    - document: booklet
+      at: "Line 18, PDF page 4, and personal exemption amount, PDF page 10"
+      worked_out: "$4,700 for each person."
+  personal_credit:
+    - document: compendium
+      at: "Table II-1 and note, PDF page 10"
+      worked_out: "The summary lists rates, personal exemption and standard deduction, and no credit for every filer."
+  federal_tax_deducted:
+    - document: compendium
+      at: "Individual income tax description, PDF page 9, and Table II-1, PDF page 10"
+      worked_out: "No deduction for federal income tax is listed."
+    - document: law_mod
+      at: "§ 5122(2), list of subtractions"
+      worked_out: "Nothing there lets people deduct their federal income tax."
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2 (what each state typically does), Maine row, PDF page 13"
+      worked_out: "Says the state typically taxes unemployment benefits. Written in May 2022, so it describes the general rule, not 2023 by name."
+    - document: compendium
+      at: "'Maine taxable income is based on federal adjusted gross income', PDF page 9"
+
+documents:
+  booklet:
+    title: "2023 Maine Individual Income Tax Booklet, Form 1040ME, General Instructions"
+    publisher: "Maine Revenue Services"
+    url: "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/23_1040me_book_gen_instr.pdf"
+    read_on: 2026-12-18
+    sha256: 81423a1fc808274308d50d98eb2f174446207b657b4baeaad817b55f9890a722
+  compendium:
+    title: "Compendium of State Fiscal Information Through Fiscal Year Ending June 30, 2023"
+    publisher: "Maine State Legislature, Office of Fiscal and Program Review"
+    url: "https://mainelegislature.org/doc/11167"
+    read_on: 2026-12-18
+    sha256: 2f7af0be03c9eccc39d1ad56f2d7211967658754a0124449e1c507ce30f93629
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  law_mod:
+    title: "Maine Revised Statutes, Title 36, § 5122, Modifications"
+    publisher: "Maine Legislature"
+    url: "https://legislature.maine.gov/statutes/36/title36sec5122.html"
+    read_on: 2026-12-18
+    sha256: c0c80d30afd1f3ce2aa7440cc38b8eb441ab251bff180fff2fab6b7694becc3f

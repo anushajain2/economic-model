@@ -1,0 +1,57 @@
+# Colorado income tax on income from 2023.
+family: state_tax
+state: "08" # Colorado
+effective: "2023-01-01"
+citation: "Colorado Revised Statutes 39-22-104"
+notes: "Colorado taxes federal taxable income, so the federal standard deduction is already taken off. For 2023 each adult resident could also get a refundable payment of $800 ($1,600 for a couple), called the state sales tax refund; it is not in these figures. People with federal income over $300,000 must add back most of the deduction (the part above $12,000, or $16,000 for couples)."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.044 }
+  married:
+    - { start: 0, rate: 0.044 }
+  head:
+    - { start: 0, rate: 0.044 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "Line 11 instructions, 4.4% rate, PDF page 7; tax table, PDF pages 21 and 22"
+  standard_deduction:
+    - document: booklet
+      at: "Line 1, Federal Taxable Income, PDF page 5; Form DR 0104, line 1, PDF page 23"
+      worked_out: "Colorado starts from income after the federal standard deduction."
+    - document: irs
+      at: "Section 3.15, standard deduction for 2023, PDF page 13"
+  personal_exemption:
+    - document: booklet
+      at: "Form DR 0104, lines 1 to 10, PDF pages 23 and 24: no personal exemption line"
+  personal_credit:
+    - document: booklet
+      at: "Form DR 0104, lines 11 to 18, PDF page 24: no credit for every filer; the sales tax refund on line 34, PDF pages 9 and 25, is refundable and is left out"
+  federal_tax_deducted:
+    - document: booklet
+      at: "Form DR 0104, lines 1 to 10, PDF pages 23 and 24: no line for federal income tax"
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Line 1, PDF page 5 (starts from federal taxable income) and Form DR 0104PN, lines 8 and 9, PDF page 37 (counts unemployment compensation as Colorado income)"
+
+documents:
+  booklet:
+    title: "2023 Colorado Individual Income Tax Filing Guide (Book 0104)"
+    publisher: "Colorado Department of Revenue"
+    url: "https://tax.colorado.gov/sites/default/files/documents/Book0104_2023.pdf"
+    read_on: 2026-12-18
+    sha256: 7f9f50ce9ce9e5552cd7e6e6454e1e25fca0bfbfb7226e2e12cf4f0bc5680d5c
+  irs:
+    title: "Revenue Procedure 2022-38 (federal tax amounts for 2023)"
+    publisher: "Internal Revenue Service"
+    url: "https://www.irs.gov/pub/irs-drop/rp-22-38.pdf"
+    read_on: 2026-12-18
+    sha256: 6c20f8a6c9a3bdf4251fcf50dbf2e2382abc8cbeb1e5e2d3eecdc38b2cbf6bbf

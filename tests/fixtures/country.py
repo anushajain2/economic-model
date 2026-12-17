@@ -10,6 +10,7 @@ import pandas as pd
 from ripple_engine.conventions import Status, Tenure
 
 from pipeline.crosswalks.spending import accounts_names
+from pipeline.economy import WAGE_SERIES
 from pipeline.parse.bls_ce_pumd import LINES
 
 INDUSTRIES = ("23", "5415", "HS", "61", "GSLG")
@@ -276,6 +277,7 @@ def _economy(homes: float) -> dict[str, pd.DataFrame]:
     totals = {
         "A191RC": ("Gross domestic product", final.sum()),
         "A4002C": ("Compensation of employees, paid", pay.sum()),
+        "A4102C": ("Wages and salaries", pay.sum() / BENEFITS),
         "DPCERC": ("Personal consumption expenditures", spending),
         "A053RC": ("Corporate profits before tax", 0.6 * surplus_paid),
         "B056RC": ("Net dividends", 0.2 * surplus_paid),
@@ -285,6 +287,8 @@ def _economy(homes: float) -> dict[str, pd.DataFrame]:
         "W729RC": ("Medicaid", 0.02 * spending),
         "W825RC": ("Unemployment insurance", 0.01 * spending),
     }
+    for series, wages in WAGE_SERIES.values():
+        totals |= {series: ("Compensation", BENEFITS), wages: ("Wages", 1.0)}
     codes = list(INDUSTRIES)
     return {
         "io_make": _long(np.diag(output), codes, codes, ("industry", "commodity")),

@@ -1,0 +1,90 @@
+# Hawaii income tax on income from 2023.
+family: state_tax
+state: "15" # Hawaii
+effective: "2023-01-01"
+citation: "Hawaii Revised Statutes 235-51, as set out in the 2023 Form N-11 instructions"
+notes: "Low-income households can get a refundable food credit, which is left out."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.014 }
+    - { start: 2400, rate: 0.032 }
+    - { start: 4800, rate: 0.055 }
+    - { start: 9600, rate: 0.064 }
+    - { start: 14400, rate: 0.068 }
+    - { start: 19200, rate: 0.072 }
+    - { start: 24000, rate: 0.076 }
+    - { start: 36000, rate: 0.079 }
+    - { start: 48000, rate: 0.0825 }
+    - { start: 150000, rate: 0.09 }
+    - { start: 175000, rate: 0.1 }
+    - { start: 200000, rate: 0.11 }
+  married:
+    - { start: 0, rate: 0.014 }
+    - { start: 4800, rate: 0.032 }
+    - { start: 9600, rate: 0.055 }
+    - { start: 19200, rate: 0.064 }
+    - { start: 28800, rate: 0.068 }
+    - { start: 38400, rate: 0.072 }
+    - { start: 48000, rate: 0.076 }
+    - { start: 72000, rate: 0.079 }
+    - { start: 96000, rate: 0.0825 }
+    - { start: 300000, rate: 0.09 }
+    - { start: 350000, rate: 0.1 }
+    - { start: 400000, rate: 0.11 }
+  head:
+    - { start: 0, rate: 0.014 }
+    - { start: 3600, rate: 0.032 }
+    - { start: 7200, rate: 0.055 }
+    - { start: 14400, rate: 0.064 }
+    - { start: 21600, rate: 0.068 }
+    - { start: 28800, rate: 0.072 }
+    - { start: 36000, rate: 0.076 }
+    - { start: 54000, rate: 0.079 }
+    - { start: 72000, rate: 0.0825 }
+    - { start: 225000, rate: 0.09 }
+    - { start: 262500, rate: 0.1 }
+    - { start: 300000, rate: 0.11 }
+standard_deduction: { single: 2200, married: 4400, head: 3212 }
+personal_exemption: { single: 1144, married: 2288, head: 1144 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "2023 Tax Rate Schedules, PDF page 36"
+  standard_deduction:
+    - document: booklet
+      at: "Line 23, Standard Deduction, PDF page 20"
+  personal_exemption:
+    - document: booklet
+      at: "Regular Exemptions, PDF page 20"
+      worked_out: "$1,144 for each person."
+  personal_credit:
+    - document: booklet
+      at: "Nonrefundable credits, PDF page 21"
+      worked_out: "No credit that every filer gets."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Taxes you cannot deduct, PDF page 17"
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2 (also shows Hawaii has an income tax), PDF page 13 and Table 3, PDF page 15"
+      worked_out: "The report describes 2020-2021, published May 2022; it is not a 2023 document."
+
+documents:
+  booklet:
+    title: "2023 Instructions for Form N-11, Hawaii Resident Income Tax"
+    publisher: "State of Hawaii Department of Taxation"
+    url: "https://files.hawaii.gov/tax/forms/2023/n11ins.pdf"
+    read_on: 2026-12-18
+    sha256: 756ee5065ef19737a5eb007f90e6f8a419d750965b31b77e52ff7404069954bc
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic (R47105), May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0

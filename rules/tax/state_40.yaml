@@ -1,0 +1,88 @@
+# Oklahoma income tax on income from 2023.
+family: state_tax
+state: "40" # Oklahoma
+effective: "2023-01-01"
+citation: "68 O.S. 2355(C), as amended by Laws 2021, HB 2962"
+notes: "People who itemize on the federal return must itemize in Oklahoma too."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0025 }
+    - { start: 1000, rate: 0.0075 }
+    - { start: 2500, rate: 0.0175 }
+    - { start: 3750, rate: 0.0275 }
+    - { start: 4900, rate: 0.0375 }
+    - { start: 7200, rate: 0.0475 }
+  married:
+    - { start: 0, rate: 0.0025 }
+    - { start: 2000, rate: 0.0075 }
+    - { start: 5000, rate: 0.0175 }
+    - { start: 7500, rate: 0.0275 }
+    - { start: 9800, rate: 0.0375 }
+    - { start: 12200, rate: 0.0475 }
+  head:
+    - { start: 0, rate: 0.0025 }
+    - { start: 2000, rate: 0.0075 }
+    - { start: 5000, rate: 0.0175 }
+    - { start: 7500, rate: 0.0275 }
+    - { start: 9800, rate: 0.0375 }
+    - { start: 12200, rate: 0.0475 }
+standard_deduction: { single: 6350, married: 12700, head: 9350 }
+personal_exemption: { single: 1000, married: 2000, head: 1000 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: law
+      at: "Section 2355 C.1 (single) and C.2 (married and head of household), PDF pages 6-7"
+      worked_out: "The law gives the width of each step; adding the widths gives the starting incomes: 1,000, 2,500, 3,750, 4,900, 7,200 (single) and 2,000, 5,000, 7,500, 9,800, 12,200 (married and head). The bill prints old and new rates side by side; the second rate in each line is the new one. It offers a top rate of 4.75% or 4.85%; the 2023 booklet shows 4.75% applied."
+    - document: booklet
+      at: "Tax computation for $100,000 or more (4.75%) and tax table, PDF pages 27-38"
+  standard_deduction:
+    - document: booklet
+      at: "Line 10 instructions, PDF page 10; Form 511 line 10, PDF page 43"
+  personal_exemption:
+    - document: booklet
+      at: "Line 11 instructions, \"$1,000 for each exemption\", PDF page 10; section F Exemptions, PDF page 8"
+      worked_out: "One exemption for the filer, two for a couple: 2 x $1,000."
+  personal_credit:
+    - document: booklet
+      at: "Form 511 lines 15-17, PDF page 43; credit instructions, PDF page 11"
+      worked_out: "Only child, other-state and special credits are listed."
+  federal_tax_deducted:
+    - document: law
+      at: "\"No deduction for federal income taxes paid shall be allowed\", end of Section 2355 C, PDF page 7"
+  taxes_unemployment_benefits:
+    - document: otc_faq
+      at: "Question \"Is my individual income tax Form 1099-G taxable?\""
+    - document: crs
+      at: "Table 2, row Oklahoma, PDF page 13"
+
+documents:
+  booklet:
+    title: "2023 Oklahoma Resident Individual Income Tax Forms and Instructions (Packet 511)"
+    publisher: "Oklahoma Tax Commission"
+    url: "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2023/511-Pkt-2023.pdf"
+    read_on: 2026-12-18
+    sha256: b43e8c810d4a4647d8e02bfcf5fa5b0b1420419dab7f5b0ca05ec2c013b9bf16
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  law:
+    title: "Enrolled House Bill No. 2962 (2021), amending 68 O.S. 2355, effective January 1, 2022"
+    publisher: "Oklahoma Legislature"
+    url: "https://www.oklegislature.gov/cf_pdf/2021-22%20ENR/hB/HB2962%20ENR.PDF"
+    read_on: 2026-12-18
+    sha256: f175daf355ccff50c682e096614b1993c68eceed43caa9becc1f517470c157c8
+  otc_faq:
+    title: "Help Center: Income Tax"
+    publisher: "Oklahoma Tax Commission"
+    url: "https://oklahoma.gov/tax/helpcenter/income-tax.html"
+    read_on: 2026-12-18
+    sha256: e13b3b4c9f4ad71a79c4c59a4eb64558b351dd6013d465d2f77e81c751fa0fd9

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from ripple_engine.conventions import MONTHS_PER_QUARTER, FloatArray, Status
 
-from pipeline.balance import RasResult, large_changes, ras
+from pipeline.balance import large_changes
 from pipeline.crosswalks.checks import matched
 from pipeline.crosswalks.industries import (
     GOVERNMENT,
@@ -20,7 +20,6 @@ from pipeline.crosswalks.industries import (
 from pipeline.surveys import FEDERAL, PRIVATE
 
 CROSS_INDUSTRY = "000000"
-FULL_TIME_HOURS = 520.0  # a quarter of 40-hour weeks, which the pay survey assumes
 
 
 class LabourError(ValueError):
@@ -35,7 +34,7 @@ class Labour:
     wage: FloatArray  # [I, O]
     cash_share: FloatArray  # [I]
     filled: pd.DataFrame  # cells whose pay wasn't published
-    changes: pd.DataFrame  # cells that balancing changed by more than 10%
+    changes: pd.DataFrame  # occupations paid over 10% more or less than with even benefits
 
 
 def jobs_by_occupation(
@@ -111,62 +110,36 @@ def published_pay(
     return result, filled
 
 
-def balance_pay(
-    emp: FloatArray,
-    cash_pay: FloatArray,
-    compensation: FloatArray,
-    industries: Sequence[str],
-    occupations: Sequence[str],
-) -> tuple[FloatArray, RasResult, pd.DataFrame]:
-    """Pay per job whose totals match each industry's compensation and each occupation's bill.
-
-    Occupation totals are the pay survey's, scaled to national compensation. Benefits and
-    employer taxes are part of pay, so every industry's figures rise to include them.
-    """
-    paid = compensation * (emp.sum(axis=1) > 0)
-    unpaid = float(compensation.sum() - paid.sum())
-    if unpaid > 0:
-        raise LabourError(f"{unpaid:,.0f} of pay is in industries without jobs")
-    bill = emp * cash_pay
-    scale = compensation.sum() / bill.sum()
-    rows = np.divide(paid, bill.sum(axis=1), out=np.zeros_like(paid), where=bill.sum(axis=1) > 0)
-    start = bill * rows[:, None]  # each industry's own level of benefits
-    result = ras(start, paid, bill.sum(axis=0) * scale)
-    wage = np.divide(result.matrix, emp, out=np.zeros_like(emp), where=emp > 0)
-    changes = large_changes(start, result.matrix, list(industries), list(occupations), "pay")
-    usual = np.divide(result.matrix.sum(axis=0), emp.sum(axis=0), out=np.zeros(emp.shape[1]),
-                      where=emp.sum(axis=0) > 0)  # fmt: skip
-    return np.where(emp > 0, wage, usual), result, changes
-
-
 def build_labour(
     emp: FloatArray,
     pay: pd.DataFrame,
     compensation: FloatArray,
     industries: Sequence[str],
     occupations: Sequence[str],
-    hours: FloatArray | None = None,
+    cash_share: FloatArray,
 ) -> Labour:
     """Jobs and pay that agree with industry compensation.
 
-    hours: paid hours by industry as a share of full-time hours, [I]. The pay survey gives
-    full-time pay, which is more than part-time workers take home.
+    Each industry's published pay is multiplied by one number, so that it adds up to everything
+    the industry spends on its workers. Benefits, employer taxes and part-time work are measured
+    by industry and not by occupation, so pay within an industry keeps its published pattern.
+
+    cash_share: wages and salaries as a share of compensation, [I]. The pay survey can't give it,
+    because it leaves out bonuses and counts part-time workers as if they worked full time.
     """
     cash, filled = published_pay(pay, industries, occupations)
-    wage, _, changes = balance_pay(emp, cash, compensation, industries, occupations)
-    bill, total = (emp * cash).sum(axis=1), (emp * wage).sum(axis=1)
-    if hours is not None:
-        bill = bill * hours
-    share = np.divide(bill, total, out=np.ones_like(bill), where=total > 0)
-    gaps = filled["industry"].value_counts().reindex(list(industries)).fillna(0).to_numpy()
-    # The pay survey leaves out farms, which pay less than the same jobs elsewhere. Their total
-    # is known, and is taken to include the usual share of benefits.
-    assumed = (gaps == len(occupations)) & (share > 1)
-    share[assumed] = bill[~assumed].sum() / total[~assumed].sum()
-    if ((share <= 0) | (share > 1)).any():
-        worst = industries[int(share.argmax())]
-        raise LabourError(f"{worst}: wages are {share.max():.0%} of what employers pay")
-    return Labour(emp, wage, share, filled, changes)
+    jobs, published = emp.sum(axis=1), (emp * cash).sum(axis=1)
+    total = np.where(jobs > 0, compensation, 0.0)
+    if (unpaid := float(compensation.sum() - total.sum())) > 0:
+        raise LabourError(f"{unpaid:,.0f} of pay is in industries without jobs")
+    level = np.divide(total, published, out=np.zeros_like(total), where=published > 0)
+    wage = cash * level[:, None]
+    # How far each occupation's total is from one that assumes the same benefits for everyone.
+    even, ours = (emp * cash).sum(axis=0) * total.sum() / published.sum(), (emp * wage).sum(axis=0)
+    changes = large_changes(even[None], ours[None], ["all"], list(occupations), "pay")
+    workers = emp.sum(axis=0)
+    usual = np.divide(ours, workers, out=np.zeros_like(ours), where=workers > 0)
+    return Labour(emp, np.where(emp > 0, wage, usual), cash_share, filled, changes)
 
 
 def state_pay(
@@ -219,23 +192,6 @@ def bea_industry(code: str, employer: int) -> str:
     if employer == PRIVATE or (industry in GOVERNMENT and industry != "GSLG"):
         return industry
     return "GFGN" if employer == FEDERAL else "GSLG"
-
-
-def paid_hours(adults: pd.DataFrame, industries: Sequence[str]) -> FloatArray:
-    """Paid hours per worker as a share of full-time hours, [I]. Nobody counts for more than 1.
-
-    Industries without workers in the survey get everyone's share.
-    """
-    working = adults[(adults["status"] == Status.EMPLOYED) & (adults["hours"] > 0)]
-    place = [
-        bea_industry(str(code), int(employer))
-        for code, employer in zip(working["industry"], working["employer"], strict=True)
-    ]
-    weight = working["person_weight"]
-    paid = weight * (working["hours"] / FULL_TIME_HOURS).clip(upper=1.0)
-    shares = paid.groupby(place).sum() / weight.groupby(place).sum()
-    everyone = float(paid.sum() / weight.sum())
-    return shares.reindex(list(industries)).fillna(everyone).to_numpy(dtype=np.float64)
 
 
 def usual_hours(adults: pd.DataFrame, occupations: Sequence[str]) -> FloatArray:

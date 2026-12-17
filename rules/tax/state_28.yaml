@@ -1,0 +1,74 @@
+# Mississippi income tax on income from 2023.
+family: state_tax
+state: "28" # Mississippi
+effective: "2023-01-01"
+citation: "Miss. Code § 27-7-5 (rates); figures from the 2023 Form 80-100 instructions"
+notes: "Nothing is charged on the first $10,000 of taxable income, then 5%. When both spouses earn, each gets their own $10,000, so a two-earner couple can have up to $20,000 free of tax; the married steps here are for a couple with one earner. A head of household must have a dependent and gets $1,500 more for that dependent, which is left out here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+    - { start: 10000, rate: 0.05 }
+  married:
+    - { start: 0, rate: 0 }
+    - { start: 10000, rate: 0.05 }
+  head:
+    - { start: 0, rate: 0 }
+    - { start: 10000, rate: 0.05 }
+standard_deduction: { single: 2300, married: 4600, head: 3400 }
+personal_exemption: { single: 6000, married: 12000, head: 8000 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "Schedule of Tax Computation, PDF page 27; 'Tax Rates', PDF page 22"
+      worked_out: "The same schedule is used for every filing status, with one column per earning spouse."
+    - document: booklet
+      at: "Line 13 and Line 17 instructions, PDF pages 7-8"
+      worked_out: "Both spouses earning: each uses their own column."
+  standard_deduction:
+    - document: booklet
+      at: "Table of exemption and standard deduction by filing status, PDF page 6"
+  personal_exemption:
+    - document: booklet
+      at: "Table of exemption and standard deduction by filing status, PDF page 6; Head of Family text, PDF page 7"
+    - document: form
+      at: "Form 80-105 boxes 1-5, PDF page 1"
+  personal_credit:
+    - document: form
+      at: "Form 80-105 lines 17-20, PDF page 1"
+      worked_out: "Only credit for tax paid to another state and special credits; none for every filer."
+  federal_tax_deducted:
+    - document: form
+      at: "Form 80-105 lines 13-16, PDF page 1"
+      worked_out: "Only the deduction and exemptions come off; no federal income tax."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Line 47, Unemployment Compensation, PDF page 12"
+    - document: crs
+      at: "Table 2 (what each state typically does), Mississippi row, PDF page 13"
+      worked_out: "Says the state typically taxes unemployment benefits. Written in May 2022, so it describes the general rule, not 2023 by name."
+
+documents:
+  booklet:
+    title: "2023 Form 80-100 Resident, Non-Resident and Part-Year Resident Income Tax Instructions (Rev. 09/23)"
+    publisher: "Mississippi Department of Revenue"
+    url: "https://www.dor.ms.gov/sites/default/files/tax-forms/individual/80100231.pdf"
+    read_on: 2026-12-18
+    sha256: fcff36db37de10639f11d2f5188d1ecaf1f4a55edbed779042a9a1e13ffad2e5
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  form:
+    title: "2023 Form 80-105, Resident Individual Income Tax Return (Rev. 11/23)"
+    publisher: "Mississippi Department of Revenue"
+    url: "https://www.dor.ms.gov/sites/default/files/tax-forms/individual/80105238.pdf"
+    read_on: 2026-12-18
+    sha256: 67d15cc2c7adb6e35de2aeb33d234f1d2ac440d9933ba6df8b7e3572e3be73ce

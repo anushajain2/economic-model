@@ -98,23 +98,22 @@ def test_missing_pay_is_filled_at_the_industrys_level() -> None:
     assert len(filled) == 7
 
 
-def test_pay_matches_industry_compensation_and_occupation_bills() -> None:
+def test_pay_matches_industry_compensation_and_keeps_the_published_pattern() -> None:
+    """Benefits are measured by industry. Spreading them evenly over occupations instead would
+    push down the pay of the few office workers in industries with low benefits."""
     emp = np.array([[40.0, 10.0], [5.0, 25.0], [20.0, 75.0], [0.0, 0.0]])
     compensation = np.array([700_000.0, 300_000.0, 1_100_000.0, 0.0])
-    built = lab.build_labour(emp, PAY, compensation, IND, OCC)
+    share = np.array([0.8, 0.7, 0.9, 0.8])
+    built = lab.build_labour(emp, PAY, compensation, IND, OCC, share)
     cash, _ = lab.published_pay(PAY, IND, OCC)
     bill = built.emp * built.wage
     np.testing.assert_allclose(bill.sum(axis=1), compensation)
-    by_job = (emp * cash).sum(axis=0)
-    np.testing.assert_allclose(bill.sum(axis=0), by_job * compensation.sum() / by_job.sum())
-    np.testing.assert_allclose(
-        (bill.sum(axis=1) * built.cash_share)[:3], (emp * cash).sum(axis=1)[:3]
-    )
+    ours = built.wage[:3, 0] / built.wage[:3, 1]
+    np.testing.assert_allclose(ours, cash[:3, 0] / cash[:3, 1])
+    assert built.cash_share is share
     assert (built.wage > 0).all()
     with pytest.raises(lab.LabourError, match="industries without jobs"):
-        lab.build_labour(emp, PAY, compensation + 1, IND, OCC)
-    with pytest.raises(lab.LabourError, match="of what employers pay"):
-        lab.build_labour(emp, PAY, compensation / 2, IND, OCC)
+        lab.build_labour(emp, PAY, compensation + 1, IND, OCC, share)
 
 
 def test_state_pay_keeps_the_national_level() -> None:
@@ -144,29 +143,3 @@ def test_turnover_by_the_narrowest_group() -> None:
     np.testing.assert_allclose(lab.turnover(rates, IND, "openings"), 0.05)
     with pytest.raises(lab.LabourError, match="no national rate"):
         lab.turnover(rates, IND, "hires")
-
-
-def test_industries_outside_the_pay_survey_have_the_usual_benefits() -> None:
-    """Farms aren't surveyed. Here they pay far less than the same jobs pay elsewhere."""
-    names, jobs = ["111CA", "23", "61"], np.array([[10.0, 5.0], [40.0, 10.0], [5.0, 100.0]])
-    pay = PAY.assign(wage=PAY["wage"].fillna(8_000.0))
-    target = np.array([20e3, 700e3, 1_100e3])
-    found = lab.build_labour(jobs, pay, target, names, OCC)
-    cash, _ = lab.published_pay(pay, names, OCC)
-    bill = (jobs * cash).sum(axis=1)
-    assert bill[0] > target[0]
-    assert found.cash_share[0] == pytest.approx(bill[1:].sum() / target[1:].sum())
-    np.testing.assert_allclose(found.cash_share[1:], bill[1:] / target[1:])
-    np.testing.assert_allclose((jobs * found.wage).sum(axis=1), target)
-
-
-def test_part_time_work_lowers_cash_pay_but_not_what_employers_spend() -> None:
-    """The pay survey gives full-time pay. Overtime beyond 40 hours a week doesn't raise it."""
-    part = lab.paid_hours(adults(hours=[260.0, 260.0, 900.0, 0.0], employer=[0, 0, 0, 0]), IND)
-    assert part.tolist() == [1.0, 0.5, pytest.approx((1 * 0.5 + 3 * 0.5 + 2 * 1) / 6), part[2]]
-    emp = np.array([[40.0, 10.0], [5.0, 25.0], [20.0, 75.0], [0.0, 0.0]])
-    target = np.array([700_000.0, 300_000.0, 1_100_000.0, 0.0])
-    full = lab.build_labour(emp, PAY, target, IND, OCC)
-    short = lab.build_labour(emp, PAY, target, IND, OCC, part)
-    np.testing.assert_allclose(short.wage, full.wage)
-    np.testing.assert_allclose(short.cash_share[:3], (full.cash_share * part)[:3])

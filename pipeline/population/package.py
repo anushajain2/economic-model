@@ -92,6 +92,14 @@ def build_population(
     state: IntArray = np.array(sample["state"].map(places), dtype=np.int64)
 
     industry, occupation = place_workers(adults, jobs, rng)
+    industry, occupation = settle_jobs(
+        industry,
+        occupation,
+        (adults["status"] == Status.EMPLOYED).to_numpy(),
+        sample["weight"].to_numpy(dtype=np.float64)[home],
+        jobs,
+        rng,
+    )
     everyone = tables["survey_adults"][tables["survey_adults"]["home"].isin(homes["home"])]
     margins = [
         households_by_state(state, homes, jobs.states),
@@ -271,6 +279,44 @@ def place_workers(
         mix = mix if mix.sum() > 0 else size
         industry[one] = rng.choice(mix.size, p=mix / mix.sum())
     return industry, occupation
+
+
+def settle_jobs(
+    industry: IntArray,
+    occupation: IntArray,
+    working: BoolArray,
+    weight: FloatArray,
+    jobs: Jobs,
+    rng: np.random.Generator,
+) -> tuple[IntArray, IntArray]:
+    """Industries and occupations after moving as few workers as needed to match job records.
+
+    People describe their industry differently from the records of companies: head-office staff
+    name the company's trade, for example. Within each occupation group, workers of industries
+    with more than their share move at random to those with less. They keep their occupation
+    unless the new industry has nobody in it, and then get a usual one from the same group. How
+    many people work in each group is left for the weights to settle.
+    """
+    where, what = industry.copy(), occupation.copy()
+    group = np.array([code[:2] for code in jobs.occupations])
+    for one in sorted(set(group)):
+        columns = np.flatnonzero(group == one)
+        who = np.flatnonzero(working & (industry >= 0) & (group[occupation] == one))
+        wanted = jobs.emp[:, columns].sum(axis=1)
+        if who.size == 0 or wanted.sum() == 0:
+            continue
+        found = np.bincount(industry[who], weights=weight[who], minlength=wanted.size)
+        wanted = wanted * found.sum() / wanted.sum()
+        short = np.maximum(wanted - found, 0.0)
+        surplus = np.divide(found - wanted, found, out=np.zeros_like(found), where=found > 0)
+        moving = who[rng.random(who.size) < surplus[industry[who]]]
+        if moving.size == 0 or short.sum() == 0:
+            continue
+        where[moving] = rng.choice(wanted.size, moving.size, p=short / short.sum())
+        for person in moving[jobs.emp[where[moving], occupation[moving]] == 0]:
+            mix = jobs.emp[where[person], columns]
+            what[person] = rng.choice(columns, p=mix / mix.sum())
+    return where, what
 
 
 def worker_pay(

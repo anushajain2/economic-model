@@ -1,0 +1,88 @@
+# Minnesota income tax on income from 2023.
+family: state_tax
+state: "27" # Minnesota
+effective: "2023-01-01"
+citation: "Minn. Stat. § 290.06, subd. 2c (rates); figures from the 2023 Form M1 instructions"
+notes: "The standard deduction shrinks by up to 80% for incomes above $220,650, so it is full at $50,000 and $100,000. Exemptions are only for dependents. Married couples who both earn may get a separate marriage credit, which is left out here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0535 }
+    - { start: 30070, rate: 0.068 }
+    - { start: 98760, rate: 0.0785 }
+    - { start: 183340, rate: 0.0985 }
+  married:
+    - { start: 0, rate: 0.0535 }
+    - { start: 43950, rate: 0.068 }
+    - { start: 174610, rate: 0.0785 }
+    - { start: 304970, rate: 0.0985 }
+  head:
+    - { start: 0, rate: 0.0535 }
+    - { start: 37010, rate: 0.068 }
+    - { start: 148730, rate: 0.0785 }
+    - { start: 243720, rate: 0.0985 }
+standard_deduction: { single: 13825, married: 27650, head: 20800 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "Tax Rate Schedules (single, married filing jointly, head of household), PDF page 32"
+  standard_deduction:
+    - document: booklet
+      at: "Standard Deduction Table for Line 4, zero boxes checked, PDF page 13; limit at high incomes, PDF page 3"
+      worked_out: "$50,000 and $100,000 are below $220,650, so nothing is taken away."
+  personal_exemption:
+    - document: booklet
+      at: "Line 5, Exemptions: 'You may claim exemptions for dependents', PDF page 14"
+      worked_out: "None for the filer or spouse."
+  personal_credit:
+    - document: form
+      at: "Form M1 lines 10-17"
+      worked_out: "No credit for every filer; credits come in through Schedule M1C."
+    - document: marriage
+      at: "Lines 6-7, PDF page 1"
+      worked_out: "The marriage credit needs both spouses to have at least $28,000 of income and $44,000 of joint taxable income, so it is not for every filer."
+  federal_tax_deducted:
+    - document: form
+      at: "Form M1 lines 1-9"
+      worked_out: "No line takes off federal income tax paid."
+  taxes_unemployment_benefits:
+    - document: form
+      at: "Form M1 lines 1-9"
+      worked_out: "Tax starts from federal adjusted gross income, which includes unemployment benefits, with no line taking them off."
+    - document: booklet
+      at: "Line C, Unemployment Compensation, PDF page 11, and the filing rule that counts it as income, PDF page 6"
+    - document: crs
+      at: "Table 2 (what each state typically does), Minnesota row, PDF page 13"
+      worked_out: "Says the state typically taxes unemployment benefits. Written in May 2022, so it describes the general rule, not 2023 by name."
+
+documents:
+  booklet:
+    title: "2023 Minnesota Individual Income Tax Return (M1) Instructions"
+    publisher: "Minnesota Department of Revenue"
+    url: "https://www.revenue.state.mn.us/sites/default/files/2025-06/m1-inst-23.pdf"
+    read_on: 2026-12-18
+    sha256: 520771ab4ce5d1705b4745db30bad656975ac5423e520bfb4aece72d084e2a8c
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  form:
+    title: "2023 Form M1, Individual Income Tax"
+    publisher: "Minnesota Department of Revenue"
+    url: "https://www.revenue.state.mn.us/sites/default/files/2024-12/m1-23.pdf"
+    read_on: 2026-12-18
+    sha256: e60be7a20781253be192f1b8cf56d41b09febe06cad2d804ad1d97fc7d0d5cea
+  marriage:
+    title: "2023 Schedule M1MA, Marriage Credit"
+    publisher: "Minnesota Department of Revenue"
+    url: "https://www.revenue.state.mn.us/sites/default/files/2023-12/m1ma-23.pdf"
+    read_on: 2026-12-18
+    sha256: 01be4e3f5fb45ee980cb34cd4c4adf59bbaf127e352e7df0d7e83ae1c55b475c

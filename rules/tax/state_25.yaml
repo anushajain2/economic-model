@@ -1,0 +1,74 @@
+# Massachusetts income tax on income from 2023.
+family: state_tax
+state: "25" # Massachusetts
+effective: "2023-01-01"
+citation: "M.G.L. c. 62; 4% surtax on income over $1,000,000 from tax year 2023 (DOR TIR 23-12)"
+notes: "Everyone pays 5%, plus 4% more on income above $1,000,000; the $1,000,000 line is the same for single people and married couples. There is no standard deduction, but workers can also take off what they paid into Social Security and Medicare, up to $2,000 each. That $2,000 is not in the amounts here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.05 }
+    - { start: 1000000, rate: 0.09 }
+  married:
+    - { start: 0, rate: 0.05 }
+    - { start: 1000000, rate: 0.09 }
+  head:
+    - { start: 0, rate: 0.05 }
+    - { start: 1000000, rate: 0.09 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 4400, married: 8800, head: 6800 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: booklet
+      at: "Line 22, 5.0% tax, PDF page 11; '4% Surtax on Taxable Income Over $1,000,000', PDF page 3; Line 28b, PDF page 13"
+      worked_out: "Above $1,000,000: 5% + 4% = 9%."
+    - document: surtax
+      at: "Schedule 4% Surtax, lines 4-7, PDF page 1"
+      worked_out: "One $1,000,000 threshold for all filers."
+  standard_deduction:
+    - document: booklet
+      at: "Lines 11 through 15, PDF page 10: only the deductions named on Form 1 lines 11-14 and Schedule Y are allowed"
+      worked_out: "No standard deduction is among them. Line 11 on the same page gives the up-to-$2,000 deduction for Social Security and Medicare paid."
+  personal_exemption:
+    - document: booklet
+      at: "Line 2a, personal exemptions, PDF page 9"
+      worked_out: "4,400 single, 8,800 married joint, 6,800 head of household."
+  personal_credit:
+    - document: booklet
+      at: "Line 2a, PDF page 9"
+      worked_out: "The personal amount is taken off income, not off tax; other credits are for special cases."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Lines 11 through 15, PDF page 10"
+      worked_out: "Federal income tax is not among the allowed deductions."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Line 8a, Unemployment Compensation, PDF page 10"
+    - document: crs
+      at: "Table 2 (what each state typically does), Massachusetts row, PDF page 13"
+      worked_out: "Says the state typically taxes unemployment benefits. Written in May 2022, so it describes the general rule, not 2023 by name."
+
+documents:
+  booklet:
+    title: "2023 Massachusetts Form 1 Instructions"
+    publisher: "Massachusetts Department of Revenue"
+    url: "https://www.mass.gov/doc/2023-form-1-instructions/download"
+    read_on: 2026-12-18
+    sha256: 9c220e87530aae4032b2231a65907cd1816f1d4028aaddcaf9160c275dd178a4
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  surtax:
+    title: "2023 Schedule 4% Surtax"
+    publisher: "Massachusetts Department of Revenue"
+    url: "https://www.mass.gov/doc/2023-schedule-4-surtax/download"
+    read_on: 2026-12-18
+    sha256: 292aeee57b43458e97c34c2a7e6702802e3d6182101ef3da91795a3e3eeb2bed

@@ -46,6 +46,7 @@ EQUIPMENT, EXPORTS = "F02E", "F040"
 NATIONAL = {
     "gdp": ("A191RC", "gross domestic product"),
     "compensation": ("A4002C", "compensation of employees"),
+    "wages": ("A4102C", "wages and salaries"),
     "spending": ("DPCERC", "personal consumption"),
     "corporate_profits": ("A053RC", "profits"),  # before tax
     "net_dividends": ("B056RC", "dividends"),
@@ -54,6 +55,31 @@ NATIONAL = {
     "medicare": ("W824RC", "medicare"),
     "medicaid": ("W729RC", "medicaid"),
     "unemployment_benefits": ("W825RC", "unemployment"),
+}
+
+
+# National accounts series of everything employers spend on their workers, and of the wages and
+# salaries in it, by industry (tables 6.2D and 6.3D). Where the accounts don't separate two
+# industries, such as defence and other federal staff, both use the same pair.
+_WAGES = {
+    "113FF": "006", "211": "008", "212": "009", "213": "010", "22": "011", "23": "012",
+    "321": "015", "327": "016", "331": "017", "332": "018", "333": "019", "334": "020",
+    "335": "021", "3361MV": "022", "3364OT": "023", "337": "024", "339": "025", "311FT": "027",
+    "313TT": "029", "315AL": "030", "322": "032", "323": "033", "324": "034", "325": "035",
+    "326": "036", "42": "037", "441": "041", "445": "042", "452": "043", "4A0": "044",
+    "481": "046", "482": "047", "483": "048", "484": "049", "485": "050", "486": "051",
+    "487OS": "052", "493": "053", "511": "055", "512": "056", "513": "057", "514": "058",
+    "521CI": "060", "523": "061", "524": "062", "525": "063", "HS": "065", "ORE": "065",
+    "532RL": "066", "5411": "068", "5415": "069", "5412OP": "070", "55": "071", "561": "073",
+    "562": "074", "61": "075", "621": "077", "622": "078", "623": "079", "624": "080",
+    "711AS": "082", "713": "083", "721": "085", "722": "086", "81": "087", "111CA": "005",
+}  # fmt: skip
+WAGE_SERIES = {code: (f"N4{n}C", f"N4{int(n) + 100}C") for code, n in _WAGES.items()} | {
+    "GFGD": ("B568RC", "A4178C"),
+    "GFGN": ("B568RC", "A4178C"),
+    "GFE": ("A4081C", "B4181C"),
+    "GSLG": ("B251RC", "A4183C"),
+    "GSLE": ("B4086C", "B4186C"),
 }
 
 
@@ -266,6 +292,20 @@ def national(tables: dict[str, pd.DataFrame], name: str, year: int) -> float:
     if word not in row["label"].iloc[0].lower():
         raise EconomyError(f"{series} is {row['label'].iloc[0]!r}, not {name.replace('_', ' ')}")
     return float(row["value"].iloc[0])
+
+
+def wage_share(tables: dict[str, pd.DataFrame], industries: Sequence[str], year: int) -> FloatArray:
+    """Wages and salaries as a share of everything employers spend on their workers, [I]."""
+    table = tables["national_accounts"]
+    value = table[table["year"] == year].set_index("series")["value"]
+    missing = {one for code in industries for one in WAGE_SERIES[code]} - set(value.index)
+    if missing:
+        raise EconomyError(f"the national accounts have no {min(missing)} for {year}")
+    pairs = [WAGE_SERIES[code] for code in industries]
+    shares = np.array([value[wages] / value[pay] for pay, wages in pairs])
+    if not ((shares > 0) & (shares <= 1)).all():
+        raise EconomyError(f"{industries[int(shares.argmax())]}: wages are more than all pay")
+    return shares
 
 
 def ownership(

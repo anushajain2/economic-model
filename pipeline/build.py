@@ -97,7 +97,7 @@ def build_base(
         compensation,
         industries,
         occupations,
-        lab.paid_hours(adults, industries),
+        eco.wage_share(tables, industries, BASE_YEAR),
     )
     employed = adults["status"] == 0
     workers = float(adults.loc[employed, "person_weight"].sum())
@@ -151,6 +151,12 @@ def build_base(
             float(compensation.sum()),
             national["compensation"],
             0.005,
+        ),
+        CrossCheck(
+            "Wages by industry against the national total",
+            float(people.cash_share @ compensation),
+            national["wages"],
+            0.01,
         ),
         CrossCheck(
             "Jobs in the matrix against jobs after linking codes",

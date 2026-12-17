@@ -1,0 +1,102 @@
+# Wyoming income tax on income from 2023. There is none on wages.
+family: state_tax
+state: "56" # Wyoming
+effective: "2023-01-01"
+citation: "Wyoming Statutes 39-12-101; Wyoming Constitution article 15, section 18 (as cited by the Legislature)"
+notes: "Wyoming does not tax people's income. Cities and counties may not tax it either."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+  married:
+    - { start: 0, rate: 0 }
+  head:
+    - { start: 0, rate: 0 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: rates_2025
+      at: "Table 'Wyoming Tax Rates and Collections', row 'Individual Income Tax', PDF page 8"
+      worked_out: "Rate 0% and $0 collected in fiscal year 2024, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: policy_brief_2021
+      at: "'No Income Tax States' paragraph, PDF page 5"
+      worked_out: "Names Wyoming as one of nine states without a personal income tax."
+    - document: title39
+      at: "Section 39-12-101, PDF page 41"
+      worked_out: "Only the state could tax income; chapter 12 sets no tax."
+  standard_deduction:
+    - document: rates_2025
+      at: "Table 'Wyoming Tax Rates and Collections', row 'Individual Income Tax', PDF page 8"
+      worked_out: "Rate 0% and $0 collected in fiscal year 2024, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: policy_brief_2021
+      at: "'No Income Tax States' paragraph, PDF page 5"
+      worked_out: "Names Wyoming as one of nine states without a personal income tax."
+    - document: title39
+      at: "Section 39-12-101, PDF page 41"
+      worked_out: "Only the state could tax income; chapter 12 sets no tax."
+  personal_exemption:
+    - document: rates_2025
+      at: "Table 'Wyoming Tax Rates and Collections', row 'Individual Income Tax', PDF page 8"
+      worked_out: "Rate 0% and $0 collected in fiscal year 2024, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: policy_brief_2021
+      at: "'No Income Tax States' paragraph, PDF page 5"
+      worked_out: "Names Wyoming as one of nine states without a personal income tax."
+    - document: title39
+      at: "Section 39-12-101, PDF page 41"
+      worked_out: "Only the state could tax income; chapter 12 sets no tax."
+  personal_credit:
+    - document: rates_2025
+      at: "Table 'Wyoming Tax Rates and Collections', row 'Individual Income Tax', PDF page 8"
+      worked_out: "Rate 0% and $0 collected in fiscal year 2024, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: policy_brief_2021
+      at: "'No Income Tax States' paragraph, PDF page 5"
+      worked_out: "Names Wyoming as one of nine states without a personal income tax."
+    - document: title39
+      at: "Section 39-12-101, PDF page 41"
+      worked_out: "Only the state could tax income; chapter 12 sets no tax."
+  federal_tax_deducted:
+    - document: rates_2025
+      at: "Table 'Wyoming Tax Rates and Collections', row 'Individual Income Tax', PDF page 8"
+      worked_out: "Rate 0% and $0 collected in fiscal year 2024, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: policy_brief_2021
+      at: "'No Income Tax States' paragraph, PDF page 5"
+      worked_out: "Names Wyoming as one of nine states without a personal income tax."
+    - document: title39
+      at: "Section 39-12-101, PDF page 41"
+      worked_out: "Only the state could tax income; chapter 12 sets no tax."
+  taxes_unemployment_benefits:
+    - document: rates_2025
+      at: "Table 'Wyoming Tax Rates and Collections', row 'Individual Income Tax', PDF page 8"
+      worked_out: "Rate 0% and $0 collected in fiscal year 2024, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: policy_brief_2021
+      at: "'No Income Tax States' paragraph, PDF page 5"
+      worked_out: "Names Wyoming as one of nine states without a personal income tax."
+    - document: title39
+      at: "Section 39-12-101, PDF page 41"
+      worked_out: "Only the state could tax income; chapter 12 sets no tax."
+
+documents:
+  policy_brief_2021:
+    title: "Policy Brief, Wyoming Tax Capacity, May 2021"
+    publisher: "Wyoming Legislature, interim committee papers"
+    url: "https://wyoleg.gov/InterimCommittee/2021/03-20210510Policy-Brief-Wyoming-Tax-Capacity-LCCC-WCBEA-1.pdf"
+    read_on: 2026-12-18
+    sha256: 35516a65fff7c4f54450df1fddd82a565a5a62edb3171aee71ba8afdbcd0ee87
+  rates_2025:
+    title: "Wyoming Taxation, Rates and Collections, June 3, 2025"
+    publisher: "Wyoming Legislative Service Office"
+    url: "https://wyoleg.gov/InterimCommittee/2025/03-202506032-01WyomingtaxstructureratesandcollectionsJune32025.pdf"
+    read_on: 2026-12-18
+    sha256: 55fff01174dd182452f9d9be9948e1799128d9daea7be1681b505135c9a79f28
+  title39:
+    title: "Wyoming Statutes, Title 39, Taxation and Revenue"
+    publisher: "Wyoming Legislature"
+    url: "https://wyoleg.gov/statutes/compress/title39.pdf"
+    read_on: 2026-12-18
+    sha256: f5d0b10433ddd2e7b135e3f53a87496f0bd705dcd1981807a70478a6ce338ede

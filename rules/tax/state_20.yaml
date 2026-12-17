@@ -1,0 +1,93 @@
+# Kansas income tax on income from 2023.
+family: state_tax
+state: "20" # Kansas
+effective: "2023-01-01"
+citation: "Kansas Statutes 79-32,110 (rates), 79-32,119 (standard deduction), 79-32,121 (exemption)"
+notes: "People with very little taxable income ($2,500 or less, or $5,000 or less on a joint return) owe nothing at all, but above that line the tax applies from the first dollar. The state's 2023 tax booklet could not be opened. If it gives heads of household a second exemption, their tax here is about $120 a year too high."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.031 }
+    - { start: 15000, rate: 0.0525 }
+    - { start: 30000, rate: 0.057 }
+  married:
+    - { start: 0, rate: 0.031 }
+    - { start: 30000, rate: 0.0525 }
+    - { start: 60000, rate: 0.057 }
+  head:
+    - { start: 0, rate: 0.031 }
+    - { start: 15000, rate: 0.0525 }
+    - { start: 30000, rate: 0.057 }
+standard_deduction: { single: 3500, married: 8000, head: 6000 }
+personal_exemption: { single: 2250, married: 4500, head: 2250 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: ksa_110
+      at: "K.S.A. 79-32,110 (a)(1)(A), tax years 2018 through 2023, and (a)(2)(A), tax years 2018 through 2023"
+  standard_deduction:
+    - document: ksa_119
+      at: "K.S.A. 79-32,119(c)(1), tax years 2021 through 2023"
+  personal_exemption:
+    - document: session_law
+      at: "2024 Special Session ch. 1, sec. 20, struck-out old text of K.S.A. 79-32,121(a)"
+      worked_out: "The old law gave $2,250 for each exemption allowed on the federal return: one for a single filer or a head of household, two for a couple."
+    - document: supp_note
+      at: "Personal Exemption Amount Increase, PDF page 2: currently $2,250 for all persons on the return"
+  personal_credit:
+    - document: ksa_110
+      at: "K.S.A. 79-32,110(a) and (e)"
+      worked_out: "The tax is the schedule amount; the section gives no general credit."
+  federal_tax_deducted:
+    - document: ksa_117
+      at: "K.S.A. 79-32,117(c), list of subtractions"
+      worked_out: "The current list has no subtraction for federal income tax paid."
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2, PDF page 13 and Table 3, PDF page 15"
+      worked_out: "The report describes 2020-2021, published May 2022; it is not a 2023 document."
+    - document: ksa_117
+      at: "K.S.A. 79-32,117(a) and (c)"
+      worked_out: "Starts from federal adjusted gross income; unemployment is not mentioned as a subtraction."
+
+documents:
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic (R47105), May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  ksa_110:
+    title: "K.S.A. 79-32,110, Tax imposed; schedules of tax rates"
+    publisher: "Kansas Office of Revisor of Statutes"
+    url: "https://ksrevisor.gov/statutes/chapters/ch79/079_032_0110.html"
+    read_on: 2026-12-18
+    sha256: ff96357866f1c7ff2a66a838227b83402cb97bc8dd465ce4b2d40ba4b8f8f4ee
+  ksa_117:
+    title: "K.S.A. 79-32,117, Kansas adjusted gross income of an individual"
+    publisher: "Kansas Office of Revisor of Statutes"
+    url: "https://ksrevisor.gov/statutes/chapters/ch79/079_032_0117.html"
+    read_on: 2026-12-18
+    sha256: 6962c14b9c78f874f74db41fa8388907daa180ca33d03b3002bfb094208f5ac7
+  ksa_119:
+    title: "K.S.A. 79-32,119, Kansas standard deduction"
+    publisher: "Kansas Office of Revisor of Statutes"
+    url: "https://ksrevisor.gov/statutes/chapters/ch79/079_032_0119.html"
+    read_on: 2026-12-18
+    sha256: 9c535feda39837111ff71a4175ac4f8dcde5649bfb52fc826c2840242f1cd9df
+  session_law:
+    title: "2024 Special Session Laws of Kansas, Chapter 1 (Senate Bill 1)"
+    publisher: "Kansas Secretary of State"
+    url: "https://sos.ks.gov/publications/sessionlaws/2024/Special-Chapter-01-SB-1.html"
+    read_on: 2026-12-18
+    sha256: 168de35842f937be9fc38d73adfca4e01abc978a848a8eaf0d2a527d76e623bb
+  supp_note:
+    title: "Supplemental Note on Senate Bill No. 539, Session of 2024"
+    publisher: "Kansas Legislative Research Department"
+    url: "https://kslegislature.gov/b2023_24/bills/download/?apn=b2023_24/ds_docs_li/supp_note_sb539_02_0000.pdf"
+    read_on: 2026-12-18
+    sha256: 528525fcf5de308c3b2e718df5b8204be0c6addd54938c979d164d71e7e79d78

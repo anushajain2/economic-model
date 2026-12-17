@@ -1,0 +1,66 @@
+# Tennessee income tax on income from 2023. There is none on wages.
+family: state_tax
+state: "47" # Tennessee
+effective: "2023-01-01"
+citation: "Hall income tax (interest and dividends only) repealed for tax years from January 1, 2021"
+notes: "Tennessee does not tax wages. Its old tax on interest and dividends ended with tax years that begin on or after January 1, 2021."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+  married:
+    - { start: 0, rate: 0 }
+  head:
+    - { start: 0, rate: 0 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: manual
+      at: "\"The Hall income tax, unlike most income taxes, does not apply to earned income\" and full repeal, PDF page 3; repeal again, PDF page 7"
+    - document: page
+      at: "Second paragraph, repeal for tax periods from January 1, 2021"
+  standard_deduction:
+    - document: manual
+      at: "\"The Hall income tax, unlike most income taxes, does not apply to earned income\" and full repeal, PDF page 3; repeal again, PDF page 7"
+    - document: page
+      at: "Second paragraph, repeal for tax periods from January 1, 2021"
+  personal_exemption:
+    - document: manual
+      at: "\"The Hall income tax, unlike most income taxes, does not apply to earned income\" and full repeal, PDF page 3; repeal again, PDF page 7"
+    - document: page
+      at: "Second paragraph, repeal for tax periods from January 1, 2021"
+  personal_credit:
+    - document: manual
+      at: "\"The Hall income tax, unlike most income taxes, does not apply to earned income\" and full repeal, PDF page 3; repeal again, PDF page 7"
+    - document: page
+      at: "Second paragraph, repeal for tax periods from January 1, 2021"
+  federal_tax_deducted:
+    - document: manual
+      at: "\"The Hall income tax, unlike most income taxes, does not apply to earned income\" and full repeal, PDF page 3; repeal again, PDF page 7"
+    - document: page
+      at: "Second paragraph, repeal for tax periods from January 1, 2021"
+  taxes_unemployment_benefits:
+    - document: manual
+      at: "\"The Hall income tax, unlike most income taxes, does not apply to earned income\" and full repeal, PDF page 3; repeal again, PDF page 7"
+    - document: page
+      at: "Second paragraph, repeal for tax periods from January 1, 2021"
+
+documents:
+  manual:
+    title: "Hall Income Tax Manual, August 2022"
+    publisher: "Tennessee Department of Revenue"
+    url: "https://www.tn.gov/content/dam/tn/revenue/documents/tax_manuals/august-2022/Hall-Income-Tax.pdf"
+    read_on: 2026-12-18
+    sha256: 8ab4244c3bd41aebbcd9ccf34f9e9ddd8f8fd2acdd0908717a8409d11eb67192
+  page:
+    title: "Hall Income Tax"
+    publisher: "Tennessee Department of Revenue"
+    url: "https://www.tn.gov/revenue/taxes/hall-income-tax.html"
+    read_on: 2026-12-18
+    sha256: f489ed9d924336ea2dccca329290e50c49686ca5a61b6a24576a60ec3c0cd6da

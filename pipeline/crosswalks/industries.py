@@ -89,6 +89,8 @@ _JOINED = {"21": "11", "45": "44", "49": "48", "53": "52", "55": "54", "56": "54
            "72": "71"}  # fmt: skip
 AI_SUPPLIERS = ("514", "5415")  # data processing and hosting; computer systems design
 # Sectors of the business survey and the turnover survey that differ from the codes above.
+# Codes of the household survey that join several standard ones, named in its data dictionary.
+_SURVEY = {"336M": "3361MV", "52M2": "523", "52M3": "521CI", "53M": "532RL"}
 _PREFIXES = {prefix: industry for industry, codes in INDUSTRIES.items() for prefix in codes}
 
 
@@ -97,6 +99,8 @@ def industry_of(code: str) -> str | None:
     digits = re.match(r"\d*", code.strip())
     text = digits.group() if digits else ""
     trimmed = text.rstrip("0") if len(text) == 6 and not text.startswith("999") else text
+    if code.strip() in _SURVEY:
+        return _SURVEY[code.strip()]
     for length in range(len(trimmed), 1, -1):
         if trimmed[:length] in _PREFIXES:
             return _PREFIXES[trimmed[:length]]

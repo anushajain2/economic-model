@@ -62,7 +62,7 @@ def rake(
     steepness = (high - low) / ((1 - low) * (high - 1))
 
     def factor(score: FloatArray) -> tuple[FloatArray, FloatArray]:
-        grown = np.exp(np.clip(steepness * score, -500, 500))
+        grown = np.exp(np.clip(steepness * score, -300, 300))
         below = (high - 1) + (1 - low) * grown
         value = (low * (high - 1) + high * (1 - low) * grown) / below
         slope = steepness * grown * (high - low) * (1 - low) * (high - 1) / below**2

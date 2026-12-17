@@ -132,9 +132,7 @@ def test_other_parts_of_the_base_year(base: bd.BaseYearData) -> None:
     assert base.bridge.category_group.size == len(categories())
     assert "Value added against GDP" in base.report
     assert "(failed)" not in base.report
-    np.testing.assert_allclose(
-        base.labour.cash_share[[0, 1, 3, 4]], 1 / country.BENEFITS, rtol=0.15
-    )
+    np.testing.assert_allclose(base.labour.cash_share, 1 / country.BENEFITS)
 
 
 def test_parameters_at_the_ends_of_their_ranges() -> None:

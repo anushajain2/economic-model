@@ -1,0 +1,71 @@
+# Virginia income tax on income from 2023.
+family: state_tax
+state: "51" # Virginia
+effective: "2023-01-01"
+citation: "Code of Virginia 58.1-320"
+notes: "Heads of household file as single. A single person with Virginia income below $11,950, or a couple below $23,900, owes nothing. When both partners have income, a couple can cut its tax by up to $259."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.02 }
+    - { start: 3000, rate: 0.03 }
+    - { start: 5000, rate: 0.05 }
+    - { start: 17000, rate: 0.0575 }
+  married:
+    - { start: 0, rate: 0.02 }
+    - { start: 3000, rate: 0.03 }
+    - { start: 5000, rate: 0.05 }
+    - { start: 17000, rate: 0.0575 }
+  head:
+    - { start: 0, rate: 0.02 }
+    - { start: 3000, rate: 0.03 }
+    - { start: 5000, rate: 0.05 }
+    - { start: 17000, rate: 0.0575 }
+standard_deduction: { single: 8000, married: 16000, head: 8000 }
+personal_exemption: { single: 930, married: 1860, head: 930 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: booklet
+      at: "Tax Rate Schedule, PDF page 41 (printed page 35)"
+      worked_out: "One schedule for every filing status. Incomes below which nothing is owed: PDF page 10."
+    - document: code
+      at: "Section 58.1-320 (web page, no PDF page number)"
+      worked_out: "Same rates and steps in the law."
+  standard_deduction:
+    - document: booklet
+      at: "Line 11 Standard Deduction, PDF page 18; head of household files as Filing Status 1 (single), PDF page 15"
+  personal_exemption:
+    - document: booklet
+      at: "'Exemptions', PDF page 15; exemption worksheet, PDF page 19"
+      worked_out: "$930 for each person: 930 for one, 2 x 930 = 1,860 for a couple."
+  personal_credit:
+    - document: booklet
+      at: "Lines 17-25, PDF pages 18-21"
+      worked_out: "No credit that every filer gets. The credits listed are for low incomes, tax paid to another state and special cases; the spouse adjustment needs two incomes."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Lines 10-14, PDF page 18, and the list of subtractions, PDF pages 25-28"
+      worked_out: "No deduction for federal income tax is listed."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Subtraction code 37, Unemployment Compensation Benefits, PDF page 26"
+      worked_out: "All unemployment benefits are subtracted from income, so they are not taxed."
+
+documents:
+  booklet:
+    title: "2023 Form 760 Resident Individual Income Tax Instructions"
+    publisher: "Virginia Department of Taxation"
+    url: "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2023-760-instructions.pdf"
+    read_on: 2026-12-18
+    sha256: 865b0b5fc072b40dbfda3ee8f721bd6b2a9105b727043a8f41cefc3375ddc882
+  code:
+    title: "Code of Virginia, section 58.1-320, Imposition of tax"
+    publisher: "Virginia General Assembly (Virginia Law)"
+    url: "https://law.lis.virginia.gov/vacode/title58.1/chapter3/section58.1-320/"
+    read_on: 2026-12-18
+    sha256: 4a5efc662efa808dac42c55e18c1e1b7269344eaa19b104cf99072f61014f834

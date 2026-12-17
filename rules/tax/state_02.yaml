@@ -1,0 +1,66 @@
+# Alaska income tax on income from 2023. There is none on wages.
+family: state_tax
+state: "02" # Alaska
+effective: "2023-01-01"
+citation: "Alaska Statutes 43.20.011 (individual income tax repealed in 1980)"
+notes: "Alaska has had no income tax on people since 1980."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+  married:
+    - { start: 0, rate: 0 }
+  head:
+    - { start: 0, rate: 0 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: manual
+      at: "AAM 360.050 State Income Tax, PDF page 4: the individual income tax was repealed in 1980 (AS 43.20.011)"
+    - document: report
+      at: "Annual report for fiscal year 2023, history of the corporate income tax, entry for 1980: repeal of the individual income tax (web page, no page numbers)"
+  standard_deduction:
+    - document: manual
+      at: "AAM 360.050 State Income Tax, PDF page 4: the individual income tax was repealed in 1980 (AS 43.20.011)"
+    - document: report
+      at: "Annual report for fiscal year 2023, history of the corporate income tax, entry for 1980: repeal of the individual income tax (web page, no page numbers)"
+  personal_exemption:
+    - document: manual
+      at: "AAM 360.050 State Income Tax, PDF page 4: the individual income tax was repealed in 1980 (AS 43.20.011)"
+    - document: report
+      at: "Annual report for fiscal year 2023, history of the corporate income tax, entry for 1980: repeal of the individual income tax (web page, no page numbers)"
+  personal_credit:
+    - document: manual
+      at: "AAM 360.050 State Income Tax, PDF page 4: the individual income tax was repealed in 1980 (AS 43.20.011)"
+    - document: report
+      at: "Annual report for fiscal year 2023, history of the corporate income tax, entry for 1980: repeal of the individual income tax (web page, no page numbers)"
+  federal_tax_deducted:
+    - document: manual
+      at: "AAM 360.050 State Income Tax, PDF page 4: the individual income tax was repealed in 1980 (AS 43.20.011)"
+    - document: report
+      at: "Annual report for fiscal year 2023, history of the corporate income tax, entry for 1980: repeal of the individual income tax (web page, no page numbers)"
+  taxes_unemployment_benefits:
+    - document: manual
+      at: "AAM 360.050 State Income Tax, PDF page 4: the individual income tax was repealed in 1980 (AS 43.20.011)"
+    - document: report
+      at: "Annual report for fiscal year 2023, history of the corporate income tax, entry for 1980: repeal of the individual income tax (web page, no page numbers)"
+
+documents:
+  manual:
+    title: "Alaska Administrative Manual, Payroll (AAM 360)"
+    publisher: "Alaska Department of Administration, Division of Finance"
+    url: "https://doa.alaska.gov/dof/manuals/aam/resource/360.pdf"
+    read_on: 2026-12-18
+    sha256: 080e96da4abc3747a9cd21a643a8af4ee9f4db95889db96b0c74dfa6e9b47516
+  report:
+    title: "Tax Division Annual Report, fiscal year 2023"
+    publisher: "Alaska Department of Revenue, Tax Division"
+    url: "https://www.tax.alaska.gov/programs/programs/reports/AnnualReport.aspx?Year=2023"
+    read_on: 2026-12-18
+    sha256: 9ee12896846c99892dccc82a71da56c12ebd604ef0dd970707394effcd37f886

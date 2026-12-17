@@ -107,9 +107,10 @@ def household_taxes(
     """Federal and state income tax and payroll tax, as if this quarter lasted all year, [H].
 
     Federal: the rate schedule on income above the standard deduction, less the child and
-    earned income credits. State: its own schedule and deduction; some states don't tax
-    unemployment benefits. Public benefits and policy payments aren't taxed. Dividends are
-    taxed like other income, which overstates tax on qualified dividends.
+    earned income credits. State: its own schedule on income above its deductions, less its
+    personal credit, which is never paid out. A few states deduct part of the federal tax owed,
+    and some don't tax unemployment benefits. Public benefits and policy payments aren't taxed.
+    Dividends are taxed like other income, which overstates tax on qualified dividends.
     """
     filing = filing_status(data.hh_kind)
     children = data.hh_children.sum(axis=1)
@@ -123,8 +124,14 @@ def household_taxes(
     federal = federal - earned_income_credit(children, income, earnings, filing, rules)
 
     untaxed = np.where(rules.ui_taxed_by_state[state], 0.0, benefits)
-    at_home = np.maximum(income - untaxed - rules.state_deduction[state, filing], 0)
+    for_federal = np.minimum(
+        rules.state_federal_share[state, filing] * np.maximum(federal, 0),
+        rules.state_federal_most[state, filing],
+    )
+    deducted = rules.state_deduction[state, filing] + for_federal
+    at_home = np.maximum(income - untaxed - deducted, 0)
     local = schedule_tax(at_home, rules.state_start[state, filing], rules.state_rate[state, filing])
+    local = np.maximum(local - rules.state_credit[state, filing], 0)
     return TaxBreakdown(
         federal=federal / QUARTERS_PER_YEAR,
         state=local / QUARTERS_PER_YEAR,

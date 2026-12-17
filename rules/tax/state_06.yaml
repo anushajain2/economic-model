@@ -1,9 +1,101 @@
-# Not usable yet: fill every empty value from the law, then delete the placeholder line.
+# California income tax on income from 2023.
 family: state_tax
-placeholder: true
 state: "06" # California
 effective: "2023-01-01"
-citation: "To be added: section of the California income tax law"
-brackets: null # single, married and head: lists of {start, rate} from lowest income up
-standard_deduction: null # single, married and head
-taxes_unemployment_benefits: null
+citation: "California Revenue and Taxation Code 17041 and 17043"
+notes: "The brackets include the extra 1% mental health tax on taxable income over $1 million. The personal credit starts to shrink when federal income passes $237,035 (single), $474,075 (married) or $355,558 (head of household). A small renter's credit for lower incomes is left out."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.01 }
+    - { start: 10412, rate: 0.02 }
+    - { start: 24684, rate: 0.04 }
+    - { start: 38959, rate: 0.06 }
+    - { start: 54081, rate: 0.08 }
+    - { start: 68350, rate: 0.093 }
+    - { start: 349137, rate: 0.103 }
+    - { start: 418961, rate: 0.113 }
+    - { start: 698271, rate: 0.123 }
+    - { start: 1000000, rate: 0.133 }
+  married:
+    - { start: 0, rate: 0.01 }
+    - { start: 20824, rate: 0.02 }
+    - { start: 49368, rate: 0.04 }
+    - { start: 77918, rate: 0.06 }
+    - { start: 108162, rate: 0.08 }
+    - { start: 136700, rate: 0.093 }
+    - { start: 698274, rate: 0.103 }
+    - { start: 837922, rate: 0.113 }
+    - { start: 1000000, rate: 0.123 }
+    - { start: 1396542, rate: 0.133 }
+  head:
+    - { start: 0, rate: 0.01 }
+    - { start: 20839, rate: 0.02 }
+    - { start: 49371, rate: 0.04 }
+    - { start: 63644, rate: 0.06 }
+    - { start: 78765, rate: 0.08 }
+    - { start: 93037, rate: 0.093 }
+    - { start: 474824, rate: 0.103 }
+    - { start: 569790, rate: 0.113 }
+    - { start: 949649, rate: 0.123 }
+    - { start: 1000000, rate: 0.133 }
+standard_deduction: { single: 5363, married: 10726, head: 10726 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 144, married: 288, head: 144 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: rates
+      at: "2023 California Tax Rate Schedules X, Y and Z, PDF page 1"
+    - document: booklet
+      at: "Line 62, Mental Health Services Tax (web page, no page numbers)"
+      worked_out: "1% is added on income over $1,000,000 for every filing. Where $1,000,000 falls inside a bracket, that bracket is split: single 12.3% becomes 13.3%; married 11.3% becomes 12.3% and the top 12.3% becomes 13.3%; head 12.3% becomes 13.3%."
+  standard_deduction:
+    - document: form540
+      at: "Form 540, line 18, PDF page 2"
+    - document: booklet
+      at: "Line 18, California Standard Deduction Chart for Most People (web page)"
+  personal_exemption:
+    - document: form540
+      at: "Form 540, line 7, PDF page 1, and line 32, PDF page 2: exemptions are credits against tax, not an amount off income"
+  personal_credit:
+    - document: form540
+      at: "Form 540, line 7, PDF page 1: $144 each"
+      worked_out: "One credit for single and head of household, two for a married couple: 2 x $144 = $288."
+    - document: booklet
+      at: "Line 32, Exemption Credits, AGI limits (web page)"
+  federal_tax_deducted:
+    - document: form540
+      at: "Form 540, lines 12 to 19, PDF page 2: no line for federal income tax"
+  taxes_unemployment_benefits:
+    - document: schedule_ca
+      at: "Section B, line 7, Unemployment Compensation (web page): California excludes it"
+
+documents:
+  booklet:
+    title: "2023 Instructions for Form 540, Personal Income Tax Booklet"
+    publisher: "California Franchise Tax Board"
+    url: "https://www.ftb.ca.gov/forms/2023/2023-540-booklet.html"
+    read_on: 2026-12-18
+    sha256: a3e77d2d699d094b7d5dadeb72b3c0f6286467790ed6747b348d60ba7d6cb310
+  form540:
+    title: "2023 Form 540, California Resident Income Tax Return"
+    publisher: "California Franchise Tax Board"
+    url: "https://www.ftb.ca.gov/forms/2023/2023-540.pdf"
+    read_on: 2026-12-18
+    sha256: 58b5a25d40476a3d0c3f5b51556cec906dd8aea2f448f0ce3e3d9f4e92170e33
+  rates:
+    title: "2023 California Tax Rate Schedules"
+    publisher: "California Franchise Tax Board"
+    url: "https://www.ftb.ca.gov/forms/2023/2023-540-tax-rate-schedules.pdf"
+    read_on: 2026-12-18
+    sha256: 5a99dd26995aeb30f88ed1941a52f5441b0df8df2dd91b338d172242d21e87f2
+  schedule_ca:
+    title: "2023 Instructions for Schedule CA (540)"
+    publisher: "California Franchise Tax Board"
+    url: "https://www.ftb.ca.gov/forms/2023/2023-540-ca-instructions.html"
+    read_on: 2026-12-18
+    sha256: 40a191cd2a65271f6d4b210737238b437f18723ea0f8f75d1dcd393c49e5b80b

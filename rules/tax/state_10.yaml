@@ -1,0 +1,98 @@
+# Delaware income tax on income from 2023.
+family: state_tax
+state: "10" # Delaware
+effective: "2023-01-01"
+citation: "Delaware Code, title 30, sections 1102, 1108 and 1110"
+notes: "All filings use the same brackets. Married couples may each be taxed on their own pay on one combined form, which the state says generally helps when both earn more than $9,400; the figures here are for one joint income."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+    - { start: 2000, rate: 0.022 }
+    - { start: 5000, rate: 0.039 }
+    - { start: 10000, rate: 0.048 }
+    - { start: 20000, rate: 0.052 }
+    - { start: 25000, rate: 0.0555 }
+    - { start: 60000, rate: 0.066 }
+  married:
+    - { start: 0, rate: 0 }
+    - { start: 2000, rate: 0.022 }
+    - { start: 5000, rate: 0.039 }
+    - { start: 10000, rate: 0.048 }
+    - { start: 20000, rate: 0.052 }
+    - { start: 25000, rate: 0.0555 }
+    - { start: 60000, rate: 0.066 }
+  head:
+    - { start: 0, rate: 0 }
+    - { start: 2000, rate: 0.022 }
+    - { start: 5000, rate: 0.039 }
+    - { start: 10000, rate: 0.048 }
+    - { start: 20000, rate: 0.052 }
+    - { start: 25000, rate: 0.0555 }
+    - { start: 60000, rate: 0.066 }
+standard_deduction: { single: 3250, married: 6500, head: 3250 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 110, married: 220, head: 110 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: law_rates
+      at: "Section 1102(a)(14), tax years after 2013 (web page)"
+    - document: taxtable
+      at: "2023 State Income Tax Schedule for $60,000 and over, PDF page 3"
+  standard_deduction:
+    - document: booklet
+      at: "Line 19a, Standard Deduction, PDF page 8"
+    - document: law_deductions
+      at: "Section 1108(a)(3) (web page)"
+  personal_exemption:
+    - document: law_deductions
+      at: "Section 1110(a) and (b) (web page): the exemption from income ended before 1996 and became a credit"
+  personal_credit:
+    - document: booklet
+      at: "Line 26a, Personal Credits and its example, PDF page 8: $110 each, $220 for a joint return with no dependents"
+    - document: form
+      at: "Form PIT-RES, line 26a, PDF page 2"
+  federal_tax_deducted:
+    - document: form
+      at: "Form PIT-RES, lines 1 to 22, PDF page 1: no line for federal income tax"
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Line 1, PDF page 5, and the income worksheet, line 12, PDF page 6: unemployment compensation is part of the income Delaware starts from"
+    - document: law_deductions
+      at: "Section 1106(b)(10) (web page): the subtraction covers only benefits received in 2020 and 2021"
+
+documents:
+  booklet:
+    title: "2023 Delaware Resident Individual Income Tax Return Instructions (PIT-RES)"
+    publisher: "Delaware Division of Revenue"
+    url: "https://revenuefiles.delaware.gov/2023/PIT-RES_TY23_2023-01_Instructions.pdf"
+    read_on: 2026-12-18
+    sha256: 29957625646fd5d6dc4e8d0525fc11c53fd79b8389364f161ca491720e60defc
+  form:
+    title: "2023 Form PIT-RES, Delaware Individual Resident Income Tax Return"
+    publisher: "Delaware Division of Revenue"
+    url: "https://revenuefiles.delaware.gov/2023/PIT-RES_2023-01_PaperInteractive.pdf"
+    read_on: 2026-12-18
+    sha256: 448045f09af6c9b329978a0efb347b6a1f736736bb80e5b54c8ed1d92b434b1d
+  law_deductions:
+    title: "Delaware Code, title 30, chapter 11, subchapter II (sections 1106, 1108, 1110)"
+    publisher: "State of Delaware"
+    url: "https://delcode.delaware.gov/title30/c011/sc02/index.html"
+    read_on: 2026-12-18
+    sha256: 7a336a49f12f9deb685a088634974c34df460487e553b6c4f4f84ed0a3bd62f5
+  law_rates:
+    title: "Delaware Code, title 30, chapter 11, subchapter I (section 1102)"
+    publisher: "State of Delaware"
+    url: "https://delcode.delaware.gov/title30/c011/sc01/index.html"
+    read_on: 2026-12-18
+    sha256: bebaed1a53af65fbd189b72a50f90a6879b60a9a37ad42a329309731f2abe2cc
+  taxtable:
+    title: "2023 State Income Tax Table"
+    publisher: "Delaware Division of Revenue"
+    url: "https://revenuefiles.delaware.gov/2023/TY23_taxtable.pdf"
+    read_on: 2026-12-18
+    sha256: c6771c50dcef1f1e63cfbca76ea3e449618097ae3cdbba135598b55c2dfe0ff5

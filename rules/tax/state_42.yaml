@@ -1,0 +1,66 @@
+# Pennsylvania income tax on income from 2023.
+family: state_tax
+state: "42" # Pennsylvania
+effective: "2023-01-01"
+citation: "Pennsylvania Tax Reform Code of 1971, section 302"
+notes: "One rate on all taxable income, with no deduction or exemption. People with very low income can have some or all of the tax forgiven: for one person without children it ends above $8,750 of income, for a couple above $15,250."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0307 }
+  married:
+    - { start: 0, rate: 0.0307 }
+  head:
+    - { start: 0, rate: 0.0307 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: booklet
+      at: "\"The state income tax rate for 2023 is 3.07 percent\", PDF page 1; Line 12, PDF page 21"
+    - document: form
+      at: "Line 12, PDF page 2"
+  standard_deduction:
+    - document: booklet
+      at: "Deductions: \"PA law does not allow standard deductions, deductions for personal exemptions\", PDF page 9"
+  personal_exemption:
+    - document: booklet
+      at: "Deductions: \"PA law does not allow standard deductions, deductions for personal exemptions\", PDF page 9"
+  personal_credit:
+    - document: booklet
+      at: "Tax forgiveness, Eligibility Income Tables 1 and 2, PDF page 39"
+      worked_out: "The only personal credit depends on very low income and is 0 at these wages."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Deductions, PDF page 9"
+      worked_out: "Federal income tax is not among the deductions allowed."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "\"Income not taxable for PA PIT purposes\": unemployment compensation, PDF page 8"
+    - document: crs
+      at: "Table 2, row Pennsylvania, PDF page 13"
+
+documents:
+  booklet:
+    title: "2023 Pennsylvania Personal Income Tax Return Instructions (PA-40 IN)"
+    publisher: "Pennsylvania Department of Revenue"
+    url: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2023/2023_pa-40in.pdf"
+    read_on: 2026-12-18
+    sha256: d676494580e061a555476c18333e44804ba4c6a726a2945db47c4bb321d1562b
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  form:
+    title: "2023 Pennsylvania Income Tax Return, PA-40"
+    publisher: "Pennsylvania Department of Revenue"
+    url: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2023/2023_pa-40.pdf"
+    read_on: 2026-12-18
+    sha256: 181ac70fa32cbe78742befae04f31b33ba450b83c8f083c1049cce6df3d8163d

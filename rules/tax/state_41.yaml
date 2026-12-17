@@ -1,0 +1,69 @@
+# Oregon income tax on income from 2023.
+family: state_tax
+state: "41" # Oregon
+effective: "2023-01-01"
+citation: "Oregon Revised Statutes 316.037"
+notes: "People take off the federal income tax they owe, up to $7,800; the limit shrinks above $125,000 of income ($250,000 for couples and heads of household) and reaches zero at $145,000 ($290,000). The personal exemption is a $236 credit per person, lost above $100,000 of income for single people and $200,000 for others. Oregon also has a separate statewide transit tax on wages of one tenth of one percent, left out here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0475 }
+    - { start: 4050, rate: 0.0675 }
+    - { start: 10200, rate: 0.0875 }
+    - { start: 125000, rate: 0.099 }
+  married:
+    - { start: 0, rate: 0.0475 }
+    - { start: 8100, rate: 0.0675 }
+    - { start: 20400, rate: 0.0875 }
+    - { start: 250000, rate: 0.099 }
+  head:
+    - { start: 0, rate: 0.0475 }
+    - { start: 8100, rate: 0.0675 }
+    - { start: 20400, rate: 0.0875 }
+    - { start: 250000, rate: 0.099 }
+standard_deduction: { single: 2605, married: 5210, head: 4195 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 236, married: 472, head: 236 }
+federal_tax_deducted:
+  share: { single: 1, married: 1, head: 1 }
+  at_most: { single: 7800, married: 7800, head: 7800 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: pub17
+      at: "\"Marginal tax rates\", 2023 column (last), PDF page 146"
+    - document: booklet
+      at: "2023 Tax rate charts S and J, PDF page 30"
+      worked_out: "Confirms the top two steps."
+  standard_deduction:
+    - document: booklet
+      at: "Table 5, Standard deduction, PDF page 15"
+  personal_exemption:
+    - document: booklet
+      at: "Exemption credit worksheet, line 25, PDF page 17"
+      worked_out: "Exemptions are given as a credit, not as a cut in income."
+  personal_credit:
+    - document: booklet
+      at: "Exemption credit worksheet, line 5: $236 each, PDF page 17"
+      worked_out: "$236 for one person; 2 x $236 = $472 for a couple. All three example wages are under the income limits."
+  federal_tax_deducted:
+    - document: booklet
+      at: "Line 10 and Table 4, PDF pages 13-14"
+      worked_out: "At $50,000 (single, head) and $100,000 (married) the full $7,800 limit applies. The federal tax counted is after credits, with the American Opportunity and premium credits taken off, but not the earned income credit."
+  taxes_unemployment_benefits:
+    - document: pub17
+      at: "\"Unemployment insurance (UI) benefits and other taxable income\", PDF page 53"
+
+documents:
+  booklet:
+    title: "2023 Form OR-40 Instructions (150-101-040-1)"
+    publisher: "Oregon Department of Revenue"
+    url: "https://www.oregon.gov/dor/forms/FormsPubs/form-or-40-inst_101-040-1_2023.pdf"
+    read_on: 2026-12-18
+    sha256: 200c94c973eacb56267c764506e3326a76ccdc8b8bfe7b7df4b7daec8b6700ba
+  pub17:
+    title: "2023 Publication OR-17, Oregon Individual Income Tax Guide (150-101-431)"
+    publisher: "Oregon Department of Revenue"
+    url: "https://www.oregon.gov/dor/forms/FormsPubs/publication-or-17_101-431_2023.pdf"
+    read_on: 2026-12-18
+    sha256: e6b6c325bb19e52e24f2b8795648c2fe7bc97cde1aa47d1c823402f12210b238

@@ -1,0 +1,54 @@
+# New Hampshire income tax on income from 2023. There is none on wages.
+family: state_tax
+state: "33" # New Hampshire
+effective: "2023-01-01"
+citation: "New Hampshire Revised Statutes Annotated, chapter 77 (tax on interest and dividends only)"
+notes: "New Hampshire does not tax wages. It taxed interest and dividends at 5%, or 4% for tax years that ended on or after December 31, 2023, which is left out."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+  married:
+    - { start: 0, rate: 0 }
+  head:
+    - { start: 0, rate: 0 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: revenue
+      at: "'The State of New Hampshire does not have an income tax on an individual's reported W-2 wages', first paragraph"
+  standard_deduction:
+    - document: revenue
+      at: "'The State of New Hampshire does not have an income tax on an individual's reported W-2 wages', first paragraph"
+  personal_exemption:
+    - document: revenue
+      at: "'The State of New Hampshire does not have an income tax on an individual's reported W-2 wages', first paragraph"
+  personal_credit:
+    - document: revenue
+      at: "'The State of New Hampshire does not have an income tax on an individual's reported W-2 wages', first paragraph"
+  federal_tax_deducted:
+    - document: revenue
+      at: "'The State of New Hampshire does not have an income tax on an individual's reported W-2 wages', first paragraph"
+  taxes_unemployment_benefits:
+    - document: crs_unemployment
+      at: "Table 2, row New Hampshire ('No, with exceptions'), PDF page 13; Table 3 ('No UI taxation'), PDF page 15"
+
+documents:
+  crs_unemployment:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service, Library of Congress"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  revenue:
+    title: "Interest and Dividends Tax"
+    publisher: "New Hampshire Department of Revenue Administration"
+    url: "https://www.revenue.nh.gov/taxes-glance/interest-dividends-tax"
+    read_on: 2026-12-18
+    sha256: 6f39005552aebb584579ca0e6a8af3b8e63ab80c66e674ab3989b7152e2d81a8

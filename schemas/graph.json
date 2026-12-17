@@ -1362,17 +1362,62 @@
    }
   },
   {
-   "id": "data.rules.state_deduction",
-   "label": "State standard deductions",
+   "id": "data.rules.state_credit",
+   "label": "Personal credits against state income tax",
    "unit": "dollars per year",
    "kind": "data",
-   "formula_words": "State standard deductions",
+   "formula_words": "Personal credits against state income tax",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.state_credit",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.state_deduction",
+   "label": "State standard deductions and personal exemptions",
+   "unit": "dollars per year",
+   "kind": "data",
+   "formula_words": "State standard deductions and personal exemptions",
    "formula_tex": null,
    "inputs": [],
    "start": [],
    "leaf": {
     "kind": "data",
     "ref": "rules.state_deduction",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.state_federal_most",
+   "label": "Most federal tax that each state lets people deduct",
+   "unit": "dollars per year",
+   "kind": "data",
+   "formula_words": "Most federal tax that each state lets people deduct",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.state_federal_most",
+    "url": null
+   }
+  },
+  {
+   "id": "data.rules.state_federal_share",
+   "label": "Part of the federal tax owed that each state lets people deduct",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Part of the federal tax owed that each state lets people deduct",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "rules.state_federal_share",
     "url": null
    }
   },
@@ -3126,7 +3171,7 @@
    "label": "State income taxes",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "For each household: its state's tax schedule applied to income above its state's deduction",
+   "formula_words": "For each household: its state's tax schedule applied to income above its state's deductions, less its state's personal credit",
    "formula_tex": null,
    "inputs": [
     "wages.total",
@@ -3139,6 +3184,9 @@
     "data.rules.state_start",
     "data.rules.state_rate",
     "data.rules.state_deduction",
+    "data.rules.state_credit",
+    "data.rules.state_federal_share",
+    "data.rules.state_federal_most",
     "data.rules.ui_taxed_by_state"
    ],
    "start": [],

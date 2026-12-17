@@ -1,0 +1,83 @@
+# Kentucky income tax on income from 2023.
+family: state_tax
+state: "21" # Kentucky
+effective: "2023-01-01"
+citation: "Kentucky Revised Statutes 141.020 (rate) and 141.081 (standard deduction)"
+notes: "People near or below the poverty line get a credit that wipes out some or all of the tax. Couples can also file a combined return where each person's deductions and tax are worked out separately."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.045 }
+  married:
+    - { start: 0, rate: 0.045 }
+  head:
+    - { start: 0, rate: 0.045 }
+standard_deduction: { single: 2980, married: 2980, head: 2980 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: krs_020
+      at: "2023 rate of 4.5%, PDF page 4"
+    - document: act_2023
+      at: "2023 Ky. Acts ch. 3, sec. 1, PDF page 2"
+    - document: booklet
+      at: "Tax rate of .045, PDF page 13"
+  standard_deduction:
+    - document: booklet
+      at: "Standard deduction, PDF pages 3 and 13"
+      worked_out: "A joint return gets only one $2,980."
+  personal_exemption:
+    - document: krs_019
+      at: "KRS 141.019(2)(g), PDF page 3"
+      worked_out: "The law rules out the federal personal exemption and gives none of its own."
+  personal_credit:
+    - document: krs_020
+      at: "KRS 141.020(3)(a), PDF page 6"
+      worked_out: "The $10 credit per person ended for years beginning on or after January 1, 2018. What is left is only for people 65 or over, blind people and National Guard members."
+    - document: krs_066
+      at: "KRS 141.066(3), PDF page 2"
+      worked_out: "The family size credit depends on income, so it is not counted."
+  federal_tax_deducted:
+    - document: krs_019
+      at: "KRS 141.019(2)(a), PDF page 3"
+      worked_out: "Deductions for taxes are ruled out."
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Income to report, which lists unemployment compensation, PDF page 13"
+
+documents:
+  act_2023:
+    title: "2023 Kentucky Acts Chapter 3 (House Bill 1)"
+    publisher: "Kentucky Legislative Research Commission"
+    url: "https://apps.legislature.ky.gov/law/acts/23RS/documents/0003.pdf"
+    read_on: 2026-12-18
+    sha256: 0eff3da69de6b17194fafea7c6196da2be6c58eca89619522ef1f8426afbb5d9
+  booklet:
+    title: "2023 Kentucky Individual Income Tax Forms, Form 740 Packet Instructions"
+    publisher: "Kentucky Department of Revenue"
+    url: "https://revenue.ky.gov/Forms/740%20Packet%20Instructions%202023.pdf"
+    read_on: 2026-12-18
+    sha256: cd3242f0e358d0bad1bda6c8e2961327c142ccc651fc82b5ea99ece2ea506a8b
+  krs_019:
+    title: "KRS 141.019, Calculation of adjusted gross income and net income"
+    publisher: "Kentucky Legislative Research Commission"
+    url: "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=57914"
+    read_on: 2026-12-18
+    sha256: 4e32b8f85a44b58afeb41b06f8377c0f663c15a10903aff6cf7b200e3e2fb577
+  krs_020:
+    title: "KRS 141.020, Levy of income tax on individuals"
+    publisher: "Kentucky Legislative Research Commission"
+    url: "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56339"
+    read_on: 2026-12-18
+    sha256: ba8f7b25f40ff55012f8e1713d4b4b58fcee9ac5a14b116e7b77c9c6a27b6777
+  krs_066:
+    title: "KRS 141.066, Low income, family size and income gap tax credits"
+    publisher: "Kentucky Legislative Research Commission"
+    url: "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=49188"
+    read_on: 2026-12-18
+    sha256: 464e352f471bc9af1ee9f52a5165ac102768b429e1601f56c4a0063be1da09d9

@@ -1,0 +1,101 @@
+# New York income tax on income from 2023.
+family: state_tax
+state: "36" # New York
+effective: "2023-01-01"
+citation: "New York Tax Law section 601"
+notes: "This is the state tax only; New York City and Yonkers taxes are left out. When income is above $107,650, an extra step raises the tax until the benefit of the lower brackets is gone, so the brackets alone give too little tax for high earners. A small household credit goes only to people with low income (single up to $28,000), so it is 0 here."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.04 }
+    - { start: 8500, rate: 0.045 }
+    - { start: 11700, rate: 0.0525 }
+    - { start: 13900, rate: 0.055 }
+    - { start: 80650, rate: 0.06 }
+    - { start: 215400, rate: 0.0685 }
+    - { start: 1077550, rate: 0.0965 }
+    - { start: 5000000, rate: 0.103 }
+    - { start: 25000000, rate: 0.109 }
+  married:
+    - { start: 0, rate: 0.04 }
+    - { start: 17150, rate: 0.045 }
+    - { start: 23600, rate: 0.0525 }
+    - { start: 27900, rate: 0.055 }
+    - { start: 161550, rate: 0.06 }
+    - { start: 323200, rate: 0.0685 }
+    - { start: 2155350, rate: 0.0965 }
+    - { start: 5000000, rate: 0.103 }
+    - { start: 25000000, rate: 0.109 }
+  head:
+    - { start: 0, rate: 0.04 }
+    - { start: 12800, rate: 0.045 }
+    - { start: 17650, rate: 0.0525 }
+    - { start: 20900, rate: 0.055 }
+    - { start: 107650, rate: 0.06 }
+    - { start: 269300, rate: 0.0685 }
+    - { start: 1616450, rate: 0.0965 }
+    - { start: 5000000, rate: 0.103 }
+    - { start: 25000000, rate: 0.109 }
+standard_deduction: { single: 8000, married: 16050, head: 11200 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: instructions
+      at: "'New York State tax rate schedule' section, filing statuses 1, 2 and 4, web page (no pages)"
+    - document: law
+      at: "Section 601(a), (b) and (c), tables for taxable years beginning in 2023 and before 2026, web page (no pages)"
+  standard_deduction:
+    - document: instructions
+      at: "Line 34, New York State standard deduction table, web page (no pages)"
+      worked_out: "Single row used is 'marked item C No', meaning nobody else claims the person as a dependent."
+  personal_exemption:
+    - document: instructions
+      at: "Line 36 Dependent exemptions, web page (no pages)"
+      worked_out: "$1,000 per dependent only; nothing for the filer or spouse."
+    - document: form
+      at: "Lines 33 to 37, PDF page 2"
+  personal_credit:
+    - document: instructions
+      at: "Line 40 New York State household credit, tables 1 and 2, web page (no pages)"
+      worked_out: "At $50,000 (single, head) and $100,000 (married) no credit is allowed."
+  federal_tax_deducted:
+    - document: form
+      at: "Lines 19 to 37, PDF page 2"
+      worked_out: "No line subtracts federal income tax."
+  taxes_unemployment_benefits:
+    - document: form
+      at: "Line 14 Unemployment compensation, included in income; no matching subtraction on lines 25 to 31, PDF page 2"
+    - document: crs_unemployment
+      at: "Table 2, row New York, PDF page 13; Table 3, PDF page 15"
+      worked_out: "Report covers 2020 and 2021; it agrees with the 2023 form."
+
+documents:
+  crs_unemployment:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service, Library of Congress"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  form:
+    title: "2023 Form IT-201, Resident Income Tax Return"
+    publisher: "New York State Department of Taxation and Finance"
+    url: "https://www.tax.ny.gov/pdf/2023/inc/it201_2023_fill_in.pdf"
+    read_on: 2026-12-18
+    sha256: b0c12743b32fb72345151614753d616323a4cc00ee4c37d5c5952433b26f6940
+  instructions:
+    title: "2023 Instructions for Form IT-201, Full-Year Resident Income Tax Return"
+    publisher: "New York State Department of Taxation and Finance"
+    url: "https://www.tax.ny.gov/forms/html-instructions/2023/it/it201i-2023.htm"
+    read_on: 2026-12-18
+    sha256: ba2f95d34530357c9a9ddcb73bc6283675448f744699c60d04a9dda86827eec0
+  law:
+    title: "New York Tax Law, section 601, Imposition of tax"
+    publisher: "New York State Senate"
+    url: "https://www.nysenate.gov/legislation/laws/TAX/601"
+    read_on: 2026-12-18
+    sha256: 66c8e1f2ff38ee1c22e85aa97c849cc9657c271df81e7cea5b1703449e8c631f

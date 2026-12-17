@@ -1,0 +1,59 @@
+# Indiana income tax on income from 2023.
+family: state_tax
+state: "18" # Indiana
+effective: "2023-01-01"
+citation: "Indiana Code 6-3-2-1 (rate) and 6-3-1-3.5 (exemption); law text not read, the site shows nothing without a browser"
+notes: "Unemployment benefits are only partly taxed: they are free of tax when federal adjusted gross income is under $12,000 (single) or $18,000 (joint), and partly taxed above that."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0315 }
+  married:
+    - { start: 0, rate: 0.0315 }
+  head:
+    - { start: 0, rate: 0.0315 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 1000, married: 2000, head: 1000 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: nfc
+      at: "Summary and Withholding Formula (Effective Pay Period 02, 2023): 3.15 percent"
+  standard_deduction:
+    - document: nfc
+      at: "Withholding Formula (Effective Pay Period 02, 2023)"
+      worked_out: "The formula takes off only exemptions, no standard deduction."
+  personal_exemption:
+    - document: nfc
+      at: "Withholding Formula (Effective Pay Period 02, 2023), personal exemption step and footnote 1"
+      worked_out: "$1,000 each for self and spouse: 1 x 1,000 and 2 x 1,000."
+  personal_credit:
+    - document: nfc
+      at: "Withholding Formula (Effective Pay Period 02, 2023)"
+      worked_out: "The formula has no credit."
+  federal_tax_deducted:
+    - document: nfc
+      at: "Withholding Formula (Effective Pay Period 02, 2023)"
+      worked_out: "The formula does not take off federal tax."
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Footnote 52, PDF page 12; Table 2, PDF page 13; Table 3, PDF page 15"
+      worked_out: "The report describes 2020-2021, published May 2022; it is not a 2023 document."
+
+documents:
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic (R47105), May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  nfc:
+    title: "TAXES 23-05, Indiana State Income Tax Withholding (NFC-23-1678733685), March 13, 2023"
+    publisher: "U.S. Department of Agriculture, National Finance Center"
+    url: "https://help.nfc.usda.gov/bulletins/2023/1678733685.htm"
+    read_on: 2026-12-18
+    sha256: afcab7c387ceeec953257f0932fe9a6677425434aa28559dad8ba9acbab2691a

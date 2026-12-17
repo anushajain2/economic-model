@@ -1,0 +1,74 @@
+# District of Columbia income tax on income from 2023.
+family: state_tax
+state: "11" # District of Columbia
+effective: "2023-01-01"
+citation: "D.C. Official Code 47-1806.03"
+notes: "All filings use the same brackets. Married couples may each be taxed on their own income on the same return, which can lower their tax; the figures here are for one joint income."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.04 }
+    - { start: 10000, rate: 0.06 }
+    - { start: 40000, rate: 0.065 }
+    - { start: 60000, rate: 0.085 }
+    - { start: 250000, rate: 0.0925 }
+    - { start: 500000, rate: 0.0975 }
+    - { start: 1000000, rate: 0.1075 }
+  married:
+    - { start: 0, rate: 0.04 }
+    - { start: 10000, rate: 0.06 }
+    - { start: 40000, rate: 0.065 }
+    - { start: 60000, rate: 0.085 }
+    - { start: 250000, rate: 0.0925 }
+    - { start: 500000, rate: 0.0975 }
+    - { start: 1000000, rate: 0.1075 }
+  head:
+    - { start: 0, rate: 0.04 }
+    - { start: 10000, rate: 0.06 }
+    - { start: 40000, rate: 0.065 }
+    - { start: 60000, rate: 0.085 }
+    - { start: 250000, rate: 0.0925 }
+    - { start: 500000, rate: 0.0975 }
+    - { start: 1000000, rate: 0.1075 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: booklet
+      at: "Calculation I, Tax Rate Schedule, PDF page 17"
+    - document: law
+      at: "Section 47-1806.03(a) (web page)"
+  standard_deduction:
+    - document: booklet
+      at: "Standard Deduction, PDF page 10"
+  personal_exemption:
+    - document: booklet
+      at: "Form D-40, lines 16 to 19, PDF page 34: only the deduction is taken off income"
+  personal_credit:
+    - document: booklet
+      at: "Form D-40, lines 20 to 24, PDF page 34: no credit for every filer"
+  federal_tax_deducted:
+    - document: booklet
+      at: "Form D-40, lines 5 to 19, PDF page 34: no line for federal income tax"
+  taxes_unemployment_benefits:
+    - document: booklet
+      at: "Line 13, Unemployment Insurance Benefits, PDF page 17: left out of DC income"
+
+documents:
+  booklet:
+    title: "2023 D-40 Booklet, Individual Income Tax Forms and Instructions"
+    publisher: "DC Office of Tax and Revenue"
+    url: "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2023_D40_Book_Final_041124.pdf"
+    read_on: 2026-12-18
+    sha256: 703edba57f8794e84f7372527b7632eaec33071782aab83f9b0e339ce6d5c38d
+  law:
+    title: "D.C. Code 47-1806.03, Tax on residents and nonresidents, rates of tax"
+    publisher: "Council of the District of Columbia"
+    url: "https://code.dccouncil.gov/us/dc/council/code/sections/47-1806.03"
+    read_on: 2026-12-18
+    sha256: 357c4d566ac1dd5f29812665aa4bdae41da1d225bbee6ba8ba809104902eaba5

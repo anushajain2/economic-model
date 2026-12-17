@@ -1,3 +1,4 @@
+import csv
 from pathlib import Path
 from typing import Any
 
@@ -90,7 +91,13 @@ def toy_files(law: RulesArrays = toy.FULL) -> dict[str, dict[str, Any]]:
             "family": "state_tax",
             "state": state,
             "brackets": brackets(law.state_start[row], law.state_rate[row]),
-            "standard_deduction": by_filing(law.state_deduction[row]),
+            "standard_deduction": by_filing(law.state_deduction[row] - 500),
+            "personal_exemption": by_filing(np.full(3, 500.0)),
+            "personal_credit": by_filing(law.state_credit[row]),
+            "federal_tax_deducted": {
+                "share": by_filing(law.state_federal_share[row]),
+                "at_most": by_filing(law.state_federal_most[row]),
+            },
             "taxes_unemployment_benefits": bool(law.ui_taxed_by_state[row]),
         }
         files[f"ui/{state}.yaml"] = {
@@ -274,6 +281,26 @@ def test_retirement_formula(federal: RulesArrays) -> None:
     pay = np.array([1_115.0, 6_721.0, 8_000.0])
     full = [1_003.5, 1_003.5 + 1_793.92, 1_003.5 + 1_793.92 + 191.85]
     np.testing.assert_allclose(pension(pay, federal), np.array(full) * 0.7)
+
+
+def test_state_rates_match_the_tax_that_states_print() -> None:
+    """Amounts from each state's own tax table or examples. Tables round, and cover ranges of
+    income, so a few dollars of difference are expected."""
+    path = ROOT / "tests" / "fixtures" / "state_tax_tables.csv"
+    with path.open(newline="") as file:
+        rows = list(csv.DictReader(file))
+    taxes = {law.state: law for law in la.read_laws(ROOT / "rules") if isinstance(law, la.StateTax)}
+    assert len({row["state"] for row in rows}) > 25
+    for row in rows:
+        brackets = taxes[row["state"]].brackets
+        assert brackets is not None
+        schedule = getattr(brackets, row["filing"])
+        tax = schedule_tax(
+            np.array([float(row["taxable_income"])]),
+            np.array([[one.start for one in schedule]]),
+            np.array([[one.rate for one in schedule]]),
+        )
+        assert tax[0] == pytest.approx(float(row["tax"]), abs=5), row
 
 
 def test_committed_law_files_are_valid_and_cited() -> None:

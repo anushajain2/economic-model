@@ -1,0 +1,78 @@
+# Washington income tax on income from 2023. There is none on wages.
+family: state_tax
+state: "53" # Washington
+effective: "2023-01-01"
+citation: "No law taxes personal income for 2023 (2023 Legislative Guide to Washington's Tax Structure)"
+notes: "Washington had no tax on personal income in 2023. A tax on yearly income over $1 million has been passed but only starts in 2028."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0 }
+  married:
+    - { start: 0, rate: 0 }
+  head:
+    - { start: 0, rate: 0 }
+standard_deduction: { single: 0, married: 0, head: 0 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: false
+
+sources:
+  brackets:
+    - document: tax_guide
+      at: "'Unlike most states, Washington does not have either a personal or corporate net income tax', PDF page 4"
+      worked_out: "No personal income tax, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: dor_page
+      at: "Web page 'Income tax', first paragraph (web page, no PDF page number)"
+      worked_out: "Says Washington does not currently have an individual income tax, and that the new one starts Jan. 1, 2028."
+  standard_deduction:
+    - document: tax_guide
+      at: "'Unlike most states, Washington does not have either a personal or corporate net income tax', PDF page 4"
+      worked_out: "No personal income tax, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: dor_page
+      at: "Web page 'Income tax', first paragraph (web page, no PDF page number)"
+      worked_out: "Says Washington does not currently have an individual income tax, and that the new one starts Jan. 1, 2028."
+  personal_exemption:
+    - document: tax_guide
+      at: "'Unlike most states, Washington does not have either a personal or corporate net income tax', PDF page 4"
+      worked_out: "No personal income tax, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: dor_page
+      at: "Web page 'Income tax', first paragraph (web page, no PDF page number)"
+      worked_out: "Says Washington does not currently have an individual income tax, and that the new one starts Jan. 1, 2028."
+  personal_credit:
+    - document: tax_guide
+      at: "'Unlike most states, Washington does not have either a personal or corporate net income tax', PDF page 4"
+      worked_out: "No personal income tax, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: dor_page
+      at: "Web page 'Income tax', first paragraph (web page, no PDF page number)"
+      worked_out: "Says Washington does not currently have an individual income tax, and that the new one starts Jan. 1, 2028."
+  federal_tax_deducted:
+    - document: tax_guide
+      at: "'Unlike most states, Washington does not have either a personal or corporate net income tax', PDF page 4"
+      worked_out: "No personal income tax, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: dor_page
+      at: "Web page 'Income tax', first paragraph (web page, no PDF page number)"
+      worked_out: "Says Washington does not currently have an individual income tax, and that the new one starts Jan. 1, 2028."
+  taxes_unemployment_benefits:
+    - document: tax_guide
+      at: "'Unlike most states, Washington does not have either a personal or corporate net income tax', PDF page 4"
+      worked_out: "No personal income tax, so there is no bracket, deduction or credit, and unemployment benefits are not taxed."
+    - document: dor_page
+      at: "Web page 'Income tax', first paragraph (web page, no PDF page number)"
+      worked_out: "Says Washington does not currently have an individual income tax, and that the new one starts Jan. 1, 2028."
+
+documents:
+  dor_page:
+    title: "Income tax"
+    publisher: "Washington State Department of Revenue"
+    url: "https://dor.wa.gov/taxes-rates/income-tax"
+    read_on: 2026-12-18
+    sha256: cfa426cb152813da79a3d49a06d1e4740d25b110debd7795932acbff2dcdf705
+  tax_guide:
+    title: "A Legislative Guide to Washington's Tax Structure, 2023"
+    publisher: "Washington State Legislature (fiscal.wa.gov)"
+    url: "https://fiscal.wa.gov/PublicationsAndReports/2023%20Guide%20to%20Washington%20State's%20Tax%20Structure-Final.pdf"
+    read_on: 2026-12-18
+    sha256: 3c13a17f5d789000329dc2fd12613139813d19909ab28be8d53fc2b3a7730f70

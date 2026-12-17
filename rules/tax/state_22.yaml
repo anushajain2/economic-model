@@ -1,0 +1,101 @@
+# Louisiana income tax on income from 2023.
+family: state_tax
+state: "22" # Louisiana
+effective: "2023-01-01"
+citation: "La. R.S. 47:32(A)(1), 47:294, 47:295(B)"
+notes: "Louisiana gives one combined personal exemption and standard deduction, entered here as the standard deduction. The law takes it out of the lowest tax step first, so the steps listed here start lower than the $12,500 and $50,000 (married: $25,000 and $100,000) named in the law. The deduction for federal income tax paid ended starting with 2022."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0185 }
+    - { start: 8000, rate: 0.035 }
+    - { start: 45500, rate: 0.0425 }
+  married:
+    - { start: 0, rate: 0.0185 }
+    - { start: 16000, rate: 0.035 }
+    - { start: 91000, rate: 0.0425 }
+  head:
+    - { start: 0, rate: 0.0185 }
+    - { start: 3500, rate: 0.035 }
+    - { start: 41000, rate: 0.0425 }
+standard_deduction: { single: 4500, married: 9000, head: 9000 }
+personal_exemption: { single: 0, married: 0, head: 0 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: bulletin_rates
+      at: "Section 1, rate tables, 'Tax Years 2022-2024' column and footnotes 1 and 2, PDF pages 1-2"
+      worked_out: "The law's steps are $12,500 / $50,000 (single, head) and $25,000 / $100,000 (married), but the deduction must come out of the lowest step first. So after taking off $4,500 or $9,000 the steps start at: single 12,500-4,500=8,000 and 50,000-4,500=45,500; married 25,000-9,000=16,000 and 100,000-9,000=91,000; head 12,500-9,000=3,500 and 50,000-9,000=41,000. Checked against the printed 2023 tax table."
+    - document: tax_table
+      at: "All 8 PDF pages; head of household on PDF pages 7-8"
+      worked_out: "Used to confirm the shifted steps."
+  standard_deduction:
+    - document: tax_table
+      at: "Text above each table: '$4,500' (single, PDF page 1), '$9,000' (married, PDF page 3; head of household, PDF page 7)"
+      worked_out: "One combined amount for personal exemption and standard deduction."
+  personal_exemption:
+    - document: tax_table
+      at: "Text above each table, PDF pages 1, 3 and 7"
+      worked_out: "0 here because it is already inside the combined amount entered as the standard deduction."
+  personal_credit:
+    - document: form
+      at: "Form IT-540 lines 9-21, PDF page 3"
+      worked_out: "No credit for every filer between the tax (line 10) and the tax due."
+  federal_tax_deducted:
+    - document: rule_notice
+      at: "Fiscal statement on Act 395 of 2021, which 'eliminates the federal income tax deduction', PDF page 33"
+    - document: form
+      at: "Lines 7-9, PDF page 3"
+      worked_out: "The 2023 form has no line for federal income tax paid."
+  taxes_unemployment_benefits:
+    - document: bulletin_ui
+      at: "'Taxability of Unemployment Compensation', PDF page 1"
+      worked_out: "Income taxed federally is generally taxed by Louisiana; the one-time exclusion was for 2020."
+    - document: form
+      at: "2023 Schedule E list of exempt income, PDF page 8"
+      worked_out: "Unemployment benefits are not on the list."
+    - document: crs
+      at: "Table 2 (what each state typically does), Louisiana row, PDF page 13"
+      worked_out: "Says the state typically taxes unemployment benefits. Written in May 2022, so it describes the general rule, not 2023 by name."
+
+documents:
+  bulletin_rates:
+    title: "Revenue Information Bulletin No. 25-012, Louisiana Individual Income Tax Reform, March 7, 2025"
+    publisher: "Louisiana Department of Revenue"
+    url: "https://dam.ldr.la.gov/lawspolicies/RIB-25-012-Louisiana-Individual-Income-Tax-Reform-1.pdf"
+    read_on: 2026-12-18
+    sha256: e13f35f71f19ec323cf7e9922ac37511aeed9dd1fb4217bfa06873e708f34198
+  bulletin_ui:
+    title: "Revenue Information Bulletin 21-008, Louisiana Tax Implications of $10,200 Unemployment Compensation Exclusion, March 26, 2021"
+    publisher: "Louisiana Department of Revenue"
+    url: "https://dam.ldr.la.gov/lawspolicies/RIB%2021-008%20Louisiana%20Tax%20Implications%20of%20Unemployment%20Compensation%20Exclusion.pdf"
+    read_on: 2026-12-18
+    sha256: 19c4eac1ecf446e33b25163abfb1239ca56888ce996e76ae7523ea75d404a7f1
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  form:
+    title: "2023 Form IT-540-WEB, Louisiana Resident Income Tax Return"
+    publisher: "Louisiana Department of Revenue"
+    url: "https://dam.ldr.la.gov/taxforms/IT540WEB(2023)%20F.pdf"
+    read_on: 2026-12-18
+    sha256: 3556780d8bb383fee4c06208fff63e40f5b41d55d8f82f1c349de476290af8ce
+  rule_notice:
+    title: "Notice of Intent, Individual Income Tax Tables and Withholding Tables (LAC 61:I.1310; 61:I.1501)"
+    publisher: "Louisiana Department of Revenue, posted by the Louisiana Secretary of State"
+    url: "https://sbp.sos.la.gov/rules/2022-03%20DOR%20Policy%20Services%20Division.pdf"
+    read_on: 2026-12-18
+    sha256: b71aa612eba7a64d62188fe7b11d8ab7206313ba23c47794dc85250c308ee7d0
+  tax_table:
+    title: "2023 Louisiana Tax Table, Form IT-540"
+    publisher: "Louisiana Department of Revenue"
+    url: "https://dam.ldr.la.gov/taxforms/IT540(2023)%20TT.pdf"
+    read_on: 2026-12-18
+    sha256: e183a0b67b92519e1b36ed7bba9ab56a89c5d5bc24d087334efe27fef9e8fa39

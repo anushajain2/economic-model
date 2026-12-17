@@ -1,0 +1,71 @@
+# Rhode Island income tax on income from 2023.
+family: state_tax
+state: "44" # Rhode Island
+effective: "2023-01-01"
+citation: "Rhode Island General Laws 44-30-2.6"
+notes: "One schedule is used for everyone. The standard deduction and the exemption shrink between $233,750 and $260,550 of income, which is left out."
+brackets: # taxable income, after the deduction and exemption
+  single:
+    - { start: 0, rate: 0.0375 }
+    - { start: 73450, rate: 0.0475 }
+    - { start: 166950, rate: 0.0599 }
+  married:
+    - { start: 0, rate: 0.0375 }
+    - { start: 73450, rate: 0.0475 }
+    - { start: 166950, rate: 0.0599 }
+  head:
+    - { start: 0, rate: 0.0375 }
+    - { start: 73450, rate: 0.0475 }
+    - { start: 166950, rate: 0.0599 }
+standard_deduction: { single: 10000, married: 20050, head: 15050 }
+personal_exemption: { single: 4700, married: 9400, head: 4700 }
+personal_credit: { single: 0, married: 0, head: 0 }
+federal_tax_deducted:
+  share: { single: 0, married: 0, head: 0 }
+  at_most: { single: 0, married: 0, head: 0 }
+taxes_unemployment_benefits: true
+
+sources:
+  brackets:
+    - document: advisory
+      at: "Uniform tax rate schedule for tax year 2023, page 2"
+  standard_deduction:
+    - document: advisory
+      at: "Standard deduction amounts, 2023, page 1"
+  personal_exemption:
+    - document: advisory
+      at: "Personal and dependency exemption amounts, 2023, page 1"
+      worked_out: "$4,700 for each person."
+  personal_credit:
+    - document: advisory
+      at: "Pages 1 to 4"
+      worked_out: "It lists the deductions, exemptions and rates for 2023 and no credit for every filer."
+  federal_tax_deducted:
+    - document: advisory
+      at: "Pages 1 to 4"
+      worked_out: "It lists the deductions for 2023 and none for federal income tax."
+  taxes_unemployment_benefits:
+    - document: crs
+      at: "Table 2, row Rhode Island, PDF page 13"
+    - document: dol
+      at: "Table 3-16, state income tax can be withheld from unemployment benefits, row RI, PDF page 33"
+
+documents:
+  advisory:
+    title: "Advisory 2022-40, Inflation-adjusted amounts set for tax year 2023, revised January 20, 2023"
+    publisher: "Rhode Island Division of Taxation"
+    url: "https://tax.ri.gov/sites/g/files/xkgbur541/files/2023-01/ADV_2022_40_Inflation_Adjustments_revised_1-20-23.pdf"
+    read_on: 2026-12-18
+    sha256: 63aa5a4af70be6909f6b60fad7f6f1f1caff8546ced9a20f8830ff18ea9b607d
+  crs:
+    title: "Taxing Unemployment Insurance (UI) Benefits: Federal- and State-Level Tax Treatment During the COVID-19 Pandemic, R47105, May 16, 2022"
+    publisher: "Congressional Research Service"
+    url: "https://www.congress.gov/crs_external_products/R/PDF/R47105/R47105.1.pdf"
+    read_on: 2026-12-18
+    sha256: d9395fb48b4fca293e6643128b56bb736219b003b4fe02d9040f2bea94ef42c0
+  dol:
+    title: "Comparison of State Unemployment Insurance Laws 2023, Chapter 3 Monetary Entitlement"
+    publisher: "US Department of Labor"
+    url: "https://oui.doleta.gov/unemploy/pdf/uilawcompar/2023/monetary.pdf"
+    read_on: 2026-12-18
+    sha256: 6a6f31f05d67cfdfa2a296e26a86ff178c94fb47482960b54d7e9ff11cf1c3e2

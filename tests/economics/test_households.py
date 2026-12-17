@@ -125,6 +125,27 @@ def test_taxes_match_a_separate_calculator(
         assert 4 * getattr(taxes, name)[0] == pytest.approx(expected, abs=1e-4), name
 
 
+@pytest.mark.parametrize(("pay", "expected"), [(12_000.0, 1_030.0), (4_000.0, 0.0)])
+def test_state_credits_and_deducting_federal_tax(pay: float, expected: float) -> None:
+    """A single person earns 48,000 a year in state 0.
+
+    Federal tax: 48,000 - 8,000 = 40,000 taxed, 1,000 + 30,000 x 20% = 7,000. Half of it is 3,500,
+    over the limit of 3,000. State: 48,000 - 2,000 - 3,000 = 43,000 taxed, 900 + 13,000 x 5% =
+    1,550, less the credit of 520. On 16,000 a year the credit is more than the tax.
+    """
+    here = replace(
+        law.FULL,
+        state_credit=np.full((2, 3), 520.0),
+        state_federal_share=np.full((2, 3), 0.5),
+        state_federal_most=np.full((2, 3), 3_000.0),
+    )
+    data = toy_snapshot().households
+    home = replace(data, hh_kind=np.array([0]), hh_children=np.zeros((1, 3), dtype=np.int64))
+    incomes = g.Incomes(np.array([pay]), np.zeros(1), np.zeros(1), np.zeros(1))
+    taxes = g.household_taxes(incomes, home, np.array([0]), here)
+    assert 4 * taxes.state[0] == pytest.approx(expected)
+
+
 def test_fifty_worked_households() -> None:
     """Taxes in a table anyone can check line by line, from the invented law in law.py."""
     path = Path(law.__file__).with_name("households_expected.csv")
