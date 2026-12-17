@@ -1,9 +1,48 @@
-# Not usable yet: fill every empty value from the law, then delete the placeholder line.
+# Social Security retirement benefits for people who turn 62 in 2023. `sources` says where each
+# amount is stated, and `documents` says where to find each document and which copy was read.
 family: retirement
-placeholder: true
 effective: "2023-01-01"
-citation: "To be added: sections of the Social Security Act and the yearly notice of amounts"
-early_age: null
-early_share: null # of the full benefit, when claimed at the early age
-bends: null # two monthly pay levels
-shares: null # three shares of monthly pay: below, between and above those levels
+citation: "Social Security Act, 42 U.S.C. 402(q), 415(a) and 416(l), with the amounts for 2023 in 87 FR 64296"
+early_age: 62
+early_share: 0.70 # of the full benefit, when claimed at the early age
+bends: [1115, 6721] # two monthly pay levels
+shares: [0.90, 0.32, 0.15] # of monthly pay: below, between and above those levels
+
+sources:
+  early_age:
+    - { document: code_416, at: "Section 416(l)(2), PDF page 7" }
+  early_share:
+    - document: code_402
+      at: "Section 402(q)(1)(A) and (q)(9)(A), PDF pages 15 and 17"
+      worked_out: "Claiming at 62 is 60 months early. 36 x 5/9% + 24 x 5/12% = 30% less"
+    - { document: code_416, at: "Section 416(l)(1)(E), full retirement age of 67, PDF page 7" }
+  bends:
+    - { document: social_security_2023, at: "Primary Insurance Amount Formula, 87 FR 64300 (PDF page 5)" }
+  shares:
+    - { document: code_415, at: "Section 415(a)(1)(A), PDF page 1" }
+
+documents:
+  code_402:
+    title: "42 U.S.C. 402, Old-age and survivors insurance benefit payments (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title42/pdf/USCODE-2023-title42-chap7-subchapII-sec402.pdf
+    read_on: 2026-12-18
+    sha256: b3326381675dadd548175519ff713df3de7c4c250b3f97857a562138301d1080
+  code_415:
+    title: "42 U.S.C. 415, Computation of primary insurance amount (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title42/pdf/USCODE-2023-title42-chap7-subchapII-sec415.pdf
+    read_on: 2026-12-18
+    sha256: 113294ad5fb2e9cc3271a52583133e155228ac59ecaebb5f7fba69def8402db8
+  code_416:
+    title: "42 U.S.C. 416, Additional definitions (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title42/pdf/USCODE-2023-title42-chap7-subchapII-sec416.pdf
+    read_on: 2026-12-18
+    sha256: 185b06b905af67a857194160a5e707076451efe00cb84887fe3f1e4d39c8024d
+  social_security_2023:
+    title: "Cost-of-Living Increase and Other Determinations for 2023, 87 FR 64296"
+    publisher: "Social Security Administration"
+    url: https://www.govinfo.gov/content/pkg/FR-2022-10-24/pdf/2022-23073.pdf
+    read_on: 2026-12-18
+    sha256: d2e4e3a734e6ceeaa8dd496b14686233d1abb15fd036eb7c198ab0baa84d925a

@@ -177,6 +177,7 @@ def test_manifest_is_the_same_every_time(cache: Path) -> None:
     assert entry["retrieved"] == "2026-01-02"
     assert [file["name"] for file in entry["files"]] == ["one.csv", "two.csv"]
     assert len(entry["files"][0]["sha256"]) == 64
+    assert [file["url"] for file in entry["files"]] == list(made_up().urls)
     both = [made_up(id="b"), made_up(id="a")]
     assert [one.id for one in build_manifest(both, {}).sources] == ["a", "b"]
 
@@ -227,8 +228,9 @@ def test_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cache: Path) -
     assert said[-1].startswith("missing")
 
 
-def test_law_command_lists_what_is_left(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_law_command_lists_what_is_left(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     said = list[str]()
+    monkeypatch.setattr(cli, "RULES", tmp_path)  # nothing filled in yet
     monkeypatch.setattr(cli, "say", said.append)
     assert cli.main(["laws"]) == 1
     assert "rules/ui/39.yaml" in said

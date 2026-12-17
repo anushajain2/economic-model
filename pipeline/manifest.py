@@ -26,6 +26,7 @@ class EvidenceRuleError(ValueError):
 class FileRecord(Record):
     name: NonEmpty
     sha256: NonEmpty
+    url: str | None  # where it was downloaded, or None for files kept in the repository
 
 
 class ManifestEntry(Record):
@@ -66,7 +67,12 @@ def build_manifest(sources: Sequence[Source], files: Mapping[str, Sequence[Path]
                 release=source.release,
                 licence=source.licence,
                 retrieved=_retrieved(paths),
-                files=tuple(FileRecord(name=path.name, sha256=checksum(path)) for path in paths),
+                files=tuple(
+                    FileRecord(
+                        name=path.name, sha256=checksum(path), url=source.files.get(path.name)
+                    )
+                    for path in paths
+                ),
                 uncited=uncited,
                 checks_only=source.checks_only,
             )

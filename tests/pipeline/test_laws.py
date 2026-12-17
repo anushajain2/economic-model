@@ -5,6 +5,8 @@ import numpy as np
 import pytest
 import yaml
 from pydantic import ValidationError
+from ripple_engine.conventions import Filing
+from ripple_engine.rules_eval import earned_income_credit, pension, schedule_tax
 from ripple_engine.types import RulesArrays, array_specs
 
 from pipeline import laws as la
@@ -13,7 +15,27 @@ from tests.fixtures.toy import law as toy
 
 ROOT = Path(__file__).resolve().parents[2]
 FILINGS = ("single", "married", "head")
-CITED = {"effective": "2024-01-01", "citation": "Invented law, section 1"}
+DOCUMENT = {
+    "title": "Invented law",
+    "publisher": "Nobody",
+    "url": "https://example.test/law.pdf",
+    "read_on": "2026-01-02",
+    "sha256": "0" * 64,
+}
+CITED = {
+    "effective": "2024-01-01",
+    "citation": "Invented law, section 1",
+    "documents": {"law": DOCUMENT},
+}
+NOT_AMOUNTS = ("family", "state")
+IN_PARTS = ("child_credit", "earned_income_credit", "payroll")
+
+
+def sourced(content: dict[str, Any]) -> dict[str, Any]:
+    """The file with a source for each of its amounts."""
+    names = [name for name in content if name not in (*NOT_AMOUNTS, *IN_PARTS)]
+    names += [f"{name}.{part}" for name in IN_PARTS for part in content.get(name, ())]
+    return CITED | content | {"sources": {one: [{"document": "law", "at": "1"}] for one in names}}
 
 
 def schedule(starts: Any, rates: Any) -> list[dict[str, float]]:
@@ -89,7 +111,7 @@ def toy_files(law: RulesArrays = toy.FULL) -> dict[str, dict[str, Any]]:
             "state": state,
             "occupations": ["00-0001"],
         }
-    return {place: CITED | content for place, content in files.items()}
+    return {place: sourced(content) for place, content in files.items()}
 
 
 def write(folder: Path, files: dict[str, dict[str, Any]]) -> Path:
@@ -120,6 +142,7 @@ def test_shorter_schedules_are_padded_with_incomes_nobody_reaches(tmp_path: Path
 def test_a_missing_or_unfinished_law_stops_the_build(tmp_path: Path) -> None:
     files = toy_files()
     files["ui/06.yaml"] |= {"placeholder": True, "maximum_weekly": None}
+    del files["ui/06.yaml"]["sources"]["maximum_weekly"]
     laws = la.read_laws(write(tmp_path, files))
     assert la.unfinished(laws, ("39", "06")) == ["ui/06.yaml"]
     assert la.unfinished(laws, ("39",)) == []
@@ -151,6 +174,111 @@ def test_mistakes_in_a_file_are_errors(
     write(tmp_path, {place: toy_files()[place] | change})
     with pytest.raises((ValidationError, la.LawError), match=complaint):
         la.read_laws(tmp_path)
+
+
+PLACE = {"document": "law", "at": "1"}
+
+
+@pytest.mark.parametrize(
+    ("change", "complaint"),
+    [
+        ({"maximum_weeks": None}, "no source for maximum_weeks"),
+        ({"maximum_weeks": []}, "sources.maximum_weeks"),
+        ({"maximum_months": [PLACE]}, "maximum_months isn't an amount in this file"),
+        ({"maximum_weeks": [PLACE | {"document": "other"}]}, "no document called other"),
+        ({"maximum_weeks": [PLACE | {"at": ""}]}, "at"),
+    ],
+)
+def test_every_amount_names_its_source(
+    tmp_path: Path, change: dict[str, Any], complaint: str
+) -> None:
+    content = toy_files()["ui/39.yaml"]
+    sources = {name: at for name, at in (content["sources"] | change).items() if at is not None}
+    write(tmp_path, {"ui/39.yaml": content | {"sources": sources}})
+    with pytest.raises(ValidationError, match=complaint):
+        la.read_laws(tmp_path)
+
+
+def test_each_part_of_a_credit_names_its_source(tmp_path: Path) -> None:
+    content = toy_files()["tax/federal.yaml"]
+    del content["sources"]["child_credit.fade_rate"]
+    with pytest.raises(ValidationError, match=r"no source for child_credit\.fade_rate"):
+        la.read_laws(write(tmp_path, {"tax/federal.yaml": content}))
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [{"url": "http://example.test"}, {"sha256": "abc"}, {"read_on": None}, {"publisher": ""}],
+)
+def test_documents_can_be_found_again(tmp_path: Path, wrong: dict[str, Any]) -> None:
+    content = toy_files()["ui/39.yaml"] | {"documents": {"law": DOCUMENT | wrong}}
+    with pytest.raises(ValidationError, match=f"documents.law.{next(iter(wrong))}"):
+        la.read_laws(write(tmp_path, {"ui/39.yaml": content}))
+
+
+def test_documents_nobody_uses_are_errors(tmp_path: Path) -> None:
+    documents = {"law": DOCUMENT, "spare": DOCUMENT}
+    content = toy_files()["ui/39.yaml"] | {"documents": documents}
+    with pytest.raises(ValidationError, match="nothing comes from spare"):
+        la.read_laws(write(tmp_path, {"ui/39.yaml": content}))
+
+
+# --- the real federal law, against tables the IRS prints for taxpayers ---
+
+
+@pytest.fixture(scope="module")
+def federal(tmp_path_factory: pytest.TempPathFactory) -> RulesArrays:
+    """The committed federal files, with invented states."""
+    files = toy_files()
+    for place in ("tax/federal.yaml", "ssa.yaml"):
+        files[place] = yaml.safe_load((ROOT / "rules" / place).read_text())
+    laws = la.read_laws(write(tmp_path_factory.mktemp("rules"), files))
+    return la.rules_arrays(laws, ("39", "06"), toy.FULL.price_parities)
+
+
+# 2023 Tax Table, Instructions for Form 1040: each row taxes the middle of a $50 range.
+@pytest.mark.parametrize(
+    ("income", "single", "married", "head"),
+    [
+        (22_275, 2_453, 2_233, 2_359),
+        (50_025, 6_313, 5_563, 5_689),
+        (75_025, 11_813, 8_563, 10_207),
+        (99_975, 17_394, 12_610, 15_788),
+    ],
+)
+def test_income_tax_matches_the_printed_table(
+    federal: RulesArrays, income: float, single: int, married: int, head: int
+) -> None:
+    filing = np.arange(3)
+    tax = schedule_tax(
+        np.full(3, income), federal.federal_start[filing], federal.federal_rate[filing]
+    )
+    np.testing.assert_allclose(tax, [single, married, head], atol=0.51)
+
+
+# 2023 Earned Income Credit Table, Publication 596, for 0, 1, 2 and 3 children.
+@pytest.mark.parametrize(
+    ("income", "alone", "married"),
+    [
+        (20_025, (0, 3_995, 6_604, 7_430), (320, 3_995, 6_604, 7_430)),
+        (23_225, (0, 3_729, 6_253, 7_079), (75, 3_995, 6_604, 7_430)),
+        (45_025, (0, 245, 1_662, 2_488), (0, 1_294, 3_044, 3_869)),
+    ],
+)
+def test_earned_income_credit_matches_the_printed_table(
+    federal: RulesArrays, income: float, alone: tuple[int, ...], married: tuple[int, ...]
+) -> None:
+    children, pay = np.arange(4), np.full(4, float(income))
+    for filing, expected in ((Filing.SINGLE, alone), (Filing.MARRIED, married)):
+        credit = earned_income_credit(children, pay, pay, np.full(4, int(filing)), federal)
+        np.testing.assert_allclose(credit, expected, atol=0.51)
+
+
+def test_retirement_formula(federal: RulesArrays) -> None:
+    """90% of the first $1,115, 32% up to $6,721 and 15% above, cut by 30% at 62."""
+    pay = np.array([1_115.0, 6_721.0, 8_000.0])
+    full = [1_003.5, 1_003.5 + 1_793.92, 1_003.5 + 1_793.92 + 191.85]
+    np.testing.assert_allclose(pension(pay, federal), np.array(full) * 0.7)
 
 
 def test_committed_law_files_are_valid_and_cited() -> None:

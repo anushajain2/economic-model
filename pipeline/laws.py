@@ -26,11 +26,34 @@ class LawError(ValueError):
     """A law file is missing, incomplete or not what it says it is."""
 
 
+class Document(Record):
+    """An official document as it was read. The fingerprint is of that copy."""
+
+    title: NonEmpty
+    publisher: NonEmpty
+    url: Annotated[str, Field(pattern=r"^https://\S+$")]
+    read_on: date
+    sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class Place(Record):
+    """Where in a document an amount is stated."""
+
+    document: NonEmpty
+    at: NonEmpty  # section, table and page
+    worked_out: str = ""  # the sum, when the document doesn't state the amount itself
+
+
+Places = Annotated[tuple[Place, ...], Field(min_length=1)]
+
+
 class Law(Record):
-    """What every law file carries."""
+    """What every law file carries. Each amount in it has an entry in `sources`."""
 
     effective: date
     citation: NonEmpty
+    documents: dict[str, Document] = Field(default_factory=dict)
+    sources: dict[str, Places] = Field(default_factory=dict)
     placeholder: bool = False
     notes: str = ""
 
@@ -40,6 +63,31 @@ class Law(Record):
         if empty and not self.placeholder:
             raise ValueError(f"{', '.join(empty)} must be filled in")
         return self
+
+    @model_validator(mode="after")
+    def _check_sourced(self) -> Self:
+        amounts = self.amounts()
+        if missing := [name for name in amounts if name not in self.sources]:
+            raise ValueError(f"no source for {', '.join(missing)}")
+        if extra := [name for name in self.sources if name not in amounts]:
+            raise ValueError(f"{', '.join(extra)} isn't an amount in this file")
+        used = {place.document for places in self.sources.values() for place in places}
+        if unknown := sorted(used - set(self.documents)):
+            raise ValueError(f"no document called {', '.join(unknown)}")
+        if spare := sorted(set(self.documents) - used):
+            raise ValueError(f"nothing comes from {', '.join(spare)}")
+        return self
+
+    def amounts(self) -> list[str]:
+        """Names of what the file states, with the parts of a credit or tax named one by one."""
+        names: list[str] = []
+        for name in type(self).model_fields:
+            value = getattr(self, name)
+            if name in Law.model_fields or name in ("family", "state") or value is None:
+                continue
+            parts = isinstance(value, Record) and not isinstance(value, ByFiling)
+            names += [f"{name}.{one}" for one in type(value).model_fields] if parts else [name]
+        return names
 
 
 class Bracket(Record):

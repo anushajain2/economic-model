@@ -5,7 +5,8 @@
       "files": [
         {
           "name": "ai_price_lists.yaml",
-          "sha256": "4ddde25ea982e1a8ee3d8d35c416d1b74991341b933f6e0cbf199877466469bb"
+          "sha256": "4ddde25ea982e1a8ee3d8d35c416d1b74991341b933f6e0cbf199877466469bb",
+          "url": null
         }
       ],
       "id": "ai_price_lists",
@@ -22,11 +23,13 @@
       "files": [
         {
           "name": "AllTablesIO.zip",
-          "sha256": "ab316fa88157f8a96270334b1a6afa664fcf39a6c94f9c8e4ad061d930e81918"
+          "sha256": "ab316fa88157f8a96270334b1a6afa664fcf39a6c94f9c8e4ad061d930e81918",
+          "url": "https://apps.bea.gov/industry/iTables%20Static%20Files/AllTablesIO.zip"
         },
         {
           "name": "ImportMatrices_Before_Redefinitions_SUM_1997-2023.xlsx",
-          "sha256": "ee0f6920ba66989b41a9cf2f3c2eb579a799c6cfd36c7f82d45d6040163e7aaa"
+          "sha256": "ee0f6920ba66989b41a9cf2f3c2eb579a799c6cfd36c7f82d45d6040163e7aaa",
+          "url": "https://apps.bea.gov/industry/xls/io-annual/ImportMatrices_Before_Redefinitions_SUM_1997-2023.xlsx"
         }
       ],
       "id": "bea_io_summary",
@@ -43,15 +46,18 @@
       "files": [
         {
           "name": "NipaDataA.txt",
-          "sha256": "ee5f1db60c96fa17784a6efe7c728f57a993187318b2989bea2fd296fd7f5b3c"
+          "sha256": "ee5f1db60c96fa17784a6efe7c728f57a993187318b2989bea2fd296fd7f5b3c",
+          "url": "https://apps.bea.gov/national/Release/TXT/NipaDataA.txt"
         },
         {
           "name": "SeriesRegister.txt",
-          "sha256": "ca115f99e36952117ab91fdecc1b1a602296d6d70ee05ab5efec0a76d093c0d0"
+          "sha256": "ca115f99e36952117ab91fdecc1b1a602296d6d70ee05ab5efec0a76d093c0d0",
+          "url": "https://apps.bea.gov/national/Release/TXT/SeriesRegister.txt"
         },
         {
           "name": "TablesRegister.txt",
-          "sha256": "b157006a64691e479f8dc37a9268c2bdcc8ce19db44df14354a0e9ebe38b2c8f"
+          "sha256": "b157006a64691e479f8dc37a9268c2bdcc8ce19db44df14354a0e9ebe38b2c8f",
+          "url": "https://apps.bea.gov/national/Release/TXT/TablesRegister.txt"
         }
       ],
       "id": "bea_nipa",
@@ -68,11 +74,13 @@
       "files": [
         {
           "name": "NipaDataM.txt",
-          "sha256": "318a83d894410ed88c063bec65f8b6ef7cda922a697996576236d92dc22d7096"
+          "sha256": "318a83d894410ed88c063bec65f8b6ef7cda922a697996576236d92dc22d7096",
+          "url": "https://apps.bea.gov/national/Release/TXT/NipaDataM.txt"
         },
         {
           "name": "SeriesRegister.txt",
-          "sha256": "ca115f99e36952117ab91fdecc1b1a602296d6d70ee05ab5efec0a76d093c0d0"
+          "sha256": "ca115f99e36952117ab91fdecc1b1a602296d6d70ee05ab5efec0a76d093c0d0",
+          "url": "https://apps.bea.gov/national/Release/TXT/SeriesRegister.txt"
         }
       ],
       "id": "bea_nipa_monthly",
@@ -89,7 +97,8 @@
       "files": [
         {
           "name": "PCEBridge_Summary.xlsx",
-          "sha256": "8dbeefacd0746caedab3dbbd1bdd1ce04c587b2a165f073152a191d77d6faf6c"
+          "sha256": "8dbeefacd0746caedab3dbbd1bdd1ce04c587b2a165f073152a191d77d6faf6c",
+          "url": "https://apps.bea.gov/industry/release/xlsx/PCEBridge_Summary.xlsx"
         }
       ],
       "id": "bea_pce_bridge",
@@ -106,7 +115,8 @@
       "files": [
         {
           "name": "PARPP.zip",
-          "sha256": "46e0d608b3927433435f818c61d3f82d1a638838f12a0ba6894d2096df5ca3a8"
+          "sha256": "46e0d608b3927433435f818c61d3f82d1a638838f12a0ba6894d2096df5ca3a8",
+          "url": "https://apps.bea.gov/regional/zip/PARPP.zip"
         }
       ],
       "id": "bea_rpp",
@@ -123,7 +133,8 @@
       "files": [
         {
           "name": "intrvw20.zip",
-          "sha256": "de226eaf9b18eb4721e8aca385c94101b8061a74decc5b9f52667c29cf01ba8a"
+          "sha256": "de226eaf9b18eb4721e8aca385c94101b8061a74decc5b9f52667c29cf01ba8a",
+          "url": "https://www.bls.gov/cex/pumd/data/comma/intrvw20.zip"
         }
       ],
       "id": "bls_ce_payments",
@@ -140,11 +151,13 @@
       "files": [
         {
           "name": "diary23.zip",
-          "sha256": "d9990b92f4cc6546e3d6d7a1354300ef953ffca412d90cdb41c75372f90b94d6"
+          "sha256": "d9990b92f4cc6546e3d6d7a1354300ef953ffca412d90cdb41c75372f90b94d6",
+          "url": "https://www.bls.gov/cex/pumd/data/csv/diary23.zip"
         },
         {
           "name": "intrvw23.zip",
-          "sha256": "97e9a17edeee28e77a3fd5a7d874e5f4b9034222be204e25b0d902f4c82235ac"
+          "sha256": "97e9a17edeee28e77a3fd5a7d874e5f4b9034222be204e25b0d902f4c82235ac",
+          "url": "https://www.bls.gov/cex/pumd/data/csv/intrvw23.zip"
         }
       ],
       "id": "bls_ce_pumd",
@@ -161,11 +174,13 @@
       "files": [
         {
           "name": "ce.data.0.AllCESSeries",
-          "sha256": "9208e4a7e0aebbc8a0df78e08cfe401def9833811c8c175e944656e60a48bae3"
+          "sha256": "9208e4a7e0aebbc8a0df78e08cfe401def9833811c8c175e944656e60a48bae3",
+          "url": "https://download.bls.gov/pub/time.series/ce/ce.data.0.AllCESSeries"
         },
         {
           "name": "ce.industry",
-          "sha256": "9ad5e0a5426fcbe71d98510e04256bc08fc0e0758427fd4b0c26d8b6358290f2"
+          "sha256": "9ad5e0a5426fcbe71d98510e04256bc08fc0e0758427fd4b0c26d8b6358290f2",
+          "url": "https://download.bls.gov/pub/time.series/ce/ce.industry"
         }
       ],
       "id": "bls_ces",
@@ -182,7 +197,8 @@
       "files": [
         {
           "name": "cu.data.0.Current",
-          "sha256": "75152436290ad27404da08e0c2194d8fdd1ff2d1fad522a9c189a3d6c891a0bb"
+          "sha256": "75152436290ad27404da08e0c2194d8fdd1ff2d1fad522a9c189a3d6c891a0bb",
+          "url": "https://download.bls.gov/pub/time.series/cu/cu.data.0.Current"
         }
       ],
       "id": "bls_cpi",
@@ -199,7 +215,8 @@
       "files": [
         {
           "name": "jt.data.1.AllItems",
-          "sha256": "e83c17f5f9d4597345485c41afb5704187e93531e26c74740b80c3f12a0f3670"
+          "sha256": "e83c17f5f9d4597345485c41afb5704187e93531e26c74740b80c3f12a0f3670",
+          "url": "https://download.bls.gov/pub/time.series/jt/jt.data.1.AllItems"
         }
       ],
       "id": "bls_jolts",
@@ -216,7 +233,8 @@
       "files": [
         {
           "name": "2023-33.zip",
-          "sha256": "ae90a2ce9fcdf9031e76fa3a68835d1e1d89d8341fd37029da8fe069b68a72f0"
+          "sha256": "ae90a2ce9fcdf9031e76fa3a68835d1e1d89d8341fd37029da8fe069b68a72f0",
+          "url": "https://www.bls.gov/emp/projections-archive/2023-33.zip"
         }
       ],
       "id": "bls_nem",
@@ -233,7 +251,8 @@
       "files": [
         {
           "name": "oesm23all.zip",
-          "sha256": "9e0d5a320c7189b449708d4223c89bf7e8be1a6dd28613e1f1972d3b5dd60f2b"
+          "sha256": "9e0d5a320c7189b449708d4223c89bf7e8be1a6dd28613e1f1972d3b5dd60f2b",
+          "url": "https://www.bls.gov/oes/special-requests/oesm23all.zip"
         }
       ],
       "id": "bls_oews",
@@ -250,7 +269,8 @@
       "files": [
         {
           "name": "pc.data.0.Current",
-          "sha256": "e58f6c7d8f71193101dea4795505e949cbab165fdd595eededac3679686af31c"
+          "sha256": "e58f6c7d8f71193101dea4795505e949cbab165fdd595eededac3679686af31c",
+          "url": "https://download.bls.gov/pub/time.series/pc/pc.data.0.Current"
         }
       ],
       "id": "bls_ppi",
@@ -267,11 +287,13 @@
       "files": [
         {
           "name": "csv_hus.zip",
-          "sha256": "32c4331bd0fa969c11a056a854a87bcc167a1f95e7bcd51ab2dce596d81d1bb0"
+          "sha256": "32c4331bd0fa969c11a056a854a87bcc167a1f95e7bcd51ab2dce596d81d1bb0",
+          "url": "https://www2.census.gov/programs-surveys/acs/data/pums/2023/1-Year/csv_hus.zip"
         },
         {
           "name": "csv_pus.zip",
-          "sha256": "98b6ecb14b4830d1f2b54c265a5bd997828415c2dab14e17369c40e98b78d9d4"
+          "sha256": "98b6ecb14b4830d1f2b54c265a5bd997828415c2dab14e17369c40e98b78d9d4",
+          "url": "https://www2.census.gov/programs-surveys/acs/data/pums/2023/1-Year/csv_pus.zip"
         }
       ],
       "id": "census_acs_pums",
@@ -288,7 +310,8 @@
       "files": [
         {
           "name": "AI%20Core%20Questions.xlsx",
-          "sha256": "e058a098af64427b0cf0c1455435023aeb9a84142a55175d322687e61a3da3ce"
+          "sha256": "e058a098af64427b0cf0c1455435023aeb9a84142a55175d322687e61a3da3ce",
+          "url": "https://www.census.gov/hfp/btos/downloads/AI%20Core%20Questions.xlsx"
         }
       ],
       "id": "census_btos",
@@ -305,7 +328,8 @@
       "files": [
         {
           "name": "EC2200SIZECONCEN.zip",
-          "sha256": "36d2e51cfb82adc9187c6f0a8fdfcd29ce0d3418e6b4d00e085d0c609e24ce30"
+          "sha256": "36d2e51cfb82adc9187c6f0a8fdfcd29ce0d3418e6b4d00e085d0c609e24ce30",
+          "url": "https://www2.census.gov/programs-surveys/economic-census/data/2022/sector00/EC2200SIZECONCEN.zip"
         }
       ],
       "id": "census_concentration",
@@ -322,7 +346,8 @@
       "files": [
         {
           "name": "asecpub24csv.zip",
-          "sha256": "cdb39cdac34bef99dd0940ab28e306f692404c2eea44d85dfd634214872a0a09"
+          "sha256": "cdb39cdac34bef99dd0940ab28e306f692404c2eea44d85dfd634214872a0a09",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2024/march/asecpub24csv.zip"
         }
       ],
       "id": "census_cps_asec",
@@ -339,147 +364,183 @@
       "files": [
         {
           "name": "apr21pub.csv",
-          "sha256": "acb9ce34c476dfebe903a5e3d0a66d09603a3d34e4b5c8ac2a929b1ed8bb06da"
+          "sha256": "acb9ce34c476dfebe903a5e3d0a66d09603a3d34e4b5c8ac2a929b1ed8bb06da",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/apr21pub.csv"
         },
         {
           "name": "apr22pub.csv",
-          "sha256": "f703c842b0247a051d827f856fe6a611df86fe452cf5d6b2a0a578dda5e33fab"
+          "sha256": "f703c842b0247a051d827f856fe6a611df86fe452cf5d6b2a0a578dda5e33fab",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/apr22pub.csv"
         },
         {
           "name": "apr23pub.csv",
-          "sha256": "6c7d16f8181d3331409f76df31dec5ad478eef8e857da76cd1e2f7a717129ac9"
+          "sha256": "6c7d16f8181d3331409f76df31dec5ad478eef8e857da76cd1e2f7a717129ac9",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/apr23pub.csv"
         },
         {
           "name": "aug21pub.csv",
-          "sha256": "473cd2cd6d2a8d70b9ed479d745da22fd5abccf781eedff41cd96ba69e838ffb"
+          "sha256": "473cd2cd6d2a8d70b9ed479d745da22fd5abccf781eedff41cd96ba69e838ffb",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/aug21pub.csv"
         },
         {
           "name": "aug22pub.csv",
-          "sha256": "e6a7d64249debea9c1f0df8389985c9151bd1fdb147f2890afe8880552f2eef8"
+          "sha256": "e6a7d64249debea9c1f0df8389985c9151bd1fdb147f2890afe8880552f2eef8",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/aug22pub.csv"
         },
         {
           "name": "aug23pub.csv",
-          "sha256": "95a6a7f1153a2266be5f249f29d8aac8cc073f9ec2d0af7e2f584a556b3399f2"
+          "sha256": "95a6a7f1153a2266be5f249f29d8aac8cc073f9ec2d0af7e2f584a556b3399f2",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/aug23pub.csv"
         },
         {
           "name": "dec21pub.csv",
-          "sha256": "6dd7965dd22429981d857a245025d4968df37e5e045c752d5104dc47a5d71706"
+          "sha256": "6dd7965dd22429981d857a245025d4968df37e5e045c752d5104dc47a5d71706",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/dec21pub.csv"
         },
         {
           "name": "dec22pub.csv",
-          "sha256": "1e1e7e287f74bdeb80726814a7b4bc980a8092499d54eb653e0e867caeee5aa4"
+          "sha256": "1e1e7e287f74bdeb80726814a7b4bc980a8092499d54eb653e0e867caeee5aa4",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/dec22pub.csv"
         },
         {
           "name": "dec23pub.csv",
-          "sha256": "2566d280aea7d910cebab630153b3ca35521b1a7de6dcf8f0d906e2c91de3655"
+          "sha256": "2566d280aea7d910cebab630153b3ca35521b1a7de6dcf8f0d906e2c91de3655",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/dec23pub.csv"
         },
         {
           "name": "feb21pub.csv",
-          "sha256": "ea0f8be8cc87be81ed3bd95f926752f08f2dadffb78bbff913ec3518ef578a15"
+          "sha256": "ea0f8be8cc87be81ed3bd95f926752f08f2dadffb78bbff913ec3518ef578a15",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/feb21pub.csv"
         },
         {
           "name": "feb22pub.csv",
-          "sha256": "0688168eacc988232dc41cf6580ca10a04b9981c885aba261776482b59d49ed7"
+          "sha256": "0688168eacc988232dc41cf6580ca10a04b9981c885aba261776482b59d49ed7",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/feb22pub.csv"
         },
         {
           "name": "feb23pub.csv",
-          "sha256": "8bcc0d3e7a36c816bb458c3afaafb75882a09febf6cf9004e7e4654eec491622"
+          "sha256": "8bcc0d3e7a36c816bb458c3afaafb75882a09febf6cf9004e7e4654eec491622",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/feb23pub.csv"
         },
         {
           "name": "jan21pub.csv",
-          "sha256": "037adbb3d4c3510aea375d00fe1c9b2cc0700ec5f703c413e45ae20510ff8b26"
+          "sha256": "037adbb3d4c3510aea375d00fe1c9b2cc0700ec5f703c413e45ae20510ff8b26",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/jan21pub.csv"
         },
         {
           "name": "jan22pub.csv",
-          "sha256": "bea6297cb4e30a9c6b96d3d59ca981dbf48a8aa076a35d6c4bd4b28a9d240865"
+          "sha256": "bea6297cb4e30a9c6b96d3d59ca981dbf48a8aa076a35d6c4bd4b28a9d240865",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/jan22pub.csv"
         },
         {
           "name": "jan23pub.csv",
-          "sha256": "2147f0bf105e084be13f65664a6198c3733efb24d16ef403d3cb416ea137a5e2"
+          "sha256": "2147f0bf105e084be13f65664a6198c3733efb24d16ef403d3cb416ea137a5e2",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/jan23pub.csv"
         },
         {
           "name": "jul21pub.csv",
-          "sha256": "4d47e2c2059ff5a49163079e47a3fb03d27cb1e8a3dbaae02acbaa15e49bc471"
+          "sha256": "4d47e2c2059ff5a49163079e47a3fb03d27cb1e8a3dbaae02acbaa15e49bc471",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/jul21pub.csv"
         },
         {
           "name": "jul22pub.csv",
-          "sha256": "7604ea768bc8810adcd89ddbdeaea16af6b048abc52eaed2d45b9802fa04f61b"
+          "sha256": "7604ea768bc8810adcd89ddbdeaea16af6b048abc52eaed2d45b9802fa04f61b",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/jul22pub.csv"
         },
         {
           "name": "jul23pub.csv",
-          "sha256": "e2e86a17a266b8a22bb8e11553a319991bd1f0b5a566531687efa3fa69fc1ff8"
+          "sha256": "e2e86a17a266b8a22bb8e11553a319991bd1f0b5a566531687efa3fa69fc1ff8",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/jul23pub.csv"
         },
         {
           "name": "jun21pub.csv",
-          "sha256": "2fa435433b4d5cdfdff451279359cc418aa6b40a4ae964c9c37b1dcaf5e0c721"
+          "sha256": "2fa435433b4d5cdfdff451279359cc418aa6b40a4ae964c9c37b1dcaf5e0c721",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/jun21pub.csv"
         },
         {
           "name": "jun22pub.csv",
-          "sha256": "9a35679d222734d74744535205bf63cc56e8af2f0b0ed21a1594c25a0c939057"
+          "sha256": "9a35679d222734d74744535205bf63cc56e8af2f0b0ed21a1594c25a0c939057",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/jun22pub.csv"
         },
         {
           "name": "jun23pub.csv",
-          "sha256": "5034f9d139ef701dab68c47108e284d25b56be0f90cbf104565d3fef59a817be"
+          "sha256": "5034f9d139ef701dab68c47108e284d25b56be0f90cbf104565d3fef59a817be",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/jun23pub.csv"
         },
         {
           "name": "mar21pub.csv",
-          "sha256": "fe42425a1268d4fc0f10b5a9a8babb10a8daad6f01515908004ccec3015152e0"
+          "sha256": "fe42425a1268d4fc0f10b5a9a8babb10a8daad6f01515908004ccec3015152e0",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/mar21pub.csv"
         },
         {
           "name": "mar22pub.csv",
-          "sha256": "44a5f736a1167e40aa84c04454907e8d80a5271c8db8331536c8f24388ffa6e0"
+          "sha256": "44a5f736a1167e40aa84c04454907e8d80a5271c8db8331536c8f24388ffa6e0",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/mar22pub.csv"
         },
         {
           "name": "mar23pub.csv",
-          "sha256": "9fe3cef04404e70dc26a2eead8c8ba27c0e57b99c7b96049a3750371f3f93b7f"
+          "sha256": "9fe3cef04404e70dc26a2eead8c8ba27c0e57b99c7b96049a3750371f3f93b7f",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/mar23pub.csv"
         },
         {
           "name": "may21pub.csv",
-          "sha256": "d55824af6d8b7d052e18c22508b0f28e6d1a896bdb2755995ebe4d0995ad8309"
+          "sha256": "d55824af6d8b7d052e18c22508b0f28e6d1a896bdb2755995ebe4d0995ad8309",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/may21pub.csv"
         },
         {
           "name": "may22pub.csv",
-          "sha256": "6c326fece985e43e038be49d412e6fed57ace2d8bab489fe38f9cc56e74ba465"
+          "sha256": "6c326fece985e43e038be49d412e6fed57ace2d8bab489fe38f9cc56e74ba465",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/may22pub.csv"
         },
         {
           "name": "may23pub.csv",
-          "sha256": "959604fb41d16d0fc8e0bf69afd3811dcc48a830c48e56d340c8ca0f01e68fbb"
+          "sha256": "959604fb41d16d0fc8e0bf69afd3811dcc48a830c48e56d340c8ca0f01e68fbb",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/may23pub.csv"
         },
         {
           "name": "nov21pub.csv",
-          "sha256": "97f809beaa8230b4d38c25332f92a543b13559dfff1174814519c453c775e73d"
+          "sha256": "97f809beaa8230b4d38c25332f92a543b13559dfff1174814519c453c775e73d",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/nov21pub.csv"
         },
         {
           "name": "nov22pub.csv",
-          "sha256": "05e4d726715fd6f251b9d3b712fcb34075f241e8916b80f8c96af839d857432b"
+          "sha256": "05e4d726715fd6f251b9d3b712fcb34075f241e8916b80f8c96af839d857432b",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/nov22pub.csv"
         },
         {
           "name": "nov23pub.csv",
-          "sha256": "3d52a93e7cdbfa9bac36ae947a3098aa1d971c165a030da8a700303a36e9c862"
+          "sha256": "3d52a93e7cdbfa9bac36ae947a3098aa1d971c165a030da8a700303a36e9c862",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/nov23pub.csv"
         },
         {
           "name": "oct21pub.csv",
-          "sha256": "ca3259ccd626645367e5f3e56d83a2115c369c096ed06d7fb153edae6dc8d384"
+          "sha256": "ca3259ccd626645367e5f3e56d83a2115c369c096ed06d7fb153edae6dc8d384",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/oct21pub.csv"
         },
         {
           "name": "oct22pub.csv",
-          "sha256": "3bb40ae9d932cdf15d77b8317ad6d9085c16ea0b9c80e9ff3b36b5400a174ae2"
+          "sha256": "3bb40ae9d932cdf15d77b8317ad6d9085c16ea0b9c80e9ff3b36b5400a174ae2",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/oct22pub.csv"
         },
         {
           "name": "oct23pub.csv",
-          "sha256": "e63cb87b2be51d3fd5d9c4e65ea628c9904fd81bd26c79afcbea9c77eea1c22c"
+          "sha256": "e63cb87b2be51d3fd5d9c4e65ea628c9904fd81bd26c79afcbea9c77eea1c22c",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/oct23pub.csv"
         },
         {
           "name": "sep21pub.csv",
-          "sha256": "b1199c9b8e089b6975cd6472f3f70bbda8836038d37c0dc852999a0b9c3c83c6"
+          "sha256": "b1199c9b8e089b6975cd6472f3f70bbda8836038d37c0dc852999a0b9c3c83c6",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2021/basic/sep21pub.csv"
         },
         {
           "name": "sep22pub.csv",
-          "sha256": "6609949ab65916a53c3fce8303996263cd6d983f7e3e3bfa6119b3ec51791c7b"
+          "sha256": "6609949ab65916a53c3fce8303996263cd6d983f7e3e3bfa6119b3ec51791c7b",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/sep22pub.csv"
         },
         {
           "name": "sep23pub.csv",
-          "sha256": "8c0b99458f068d2ae67dec7aa990b1c78103c8ca42dd9144edd9558f3eee20df"
+          "sha256": "8c0b99458f068d2ae67dec7aa990b1c78103c8ca42dd9144edd9558f3eee20df",
+          "url": "https://www2.census.gov/programs-surveys/cps/datasets/2023/basic/sep23pub.csv"
         }
       ],
       "id": "census_cps_basic",
@@ -496,7 +557,8 @@
       "files": [
         {
           "name": "pu2024_csv.zip",
-          "sha256": "3a78b26988c76c02b9e206f72507390fb6ec9dac7974ec31aa90abc9d9809764"
+          "sha256": "3a78b26988c76c02b9e206f72507390fb6ec9dac7974ec31aa90abc9d9809764",
+          "url": "https://www2.census.gov/programs-surveys/sipp/data/datasets/2024/pu2024_csv.zip"
         }
       ],
       "id": "census_sipp",
@@ -513,7 +575,8 @@
       "files": [
         {
           "name": "us_state_naics_detailedsizes_2022.xlsx",
-          "sha256": "99703cffe77245788d73375f00519a61b676a32e55b1409fa6eeadfd4d148291"
+          "sha256": "99703cffe77245788d73375f00519a61b676a32e55b1409fa6eeadfd4d148291",
+          "url": "https://www2.census.gov/programs-surveys/susb/tables/2022/us_state_naics_detailedsizes_2022.xlsx"
         }
       ],
       "id": "census_susb",
@@ -530,7 +593,8 @@
       "files": [
         {
           "name": "summary",
-          "sha256": "9fd3d170d9b2bef887b177c6ed3b700232e1e7d59c51842e43a1488f01303b23"
+          "sha256": "9fd3d170d9b2bef887b177c6ed3b700232e1e7d59c51842e43a1488f01303b23",
+          "url": "https://api.fdic.gov/banks/summary?filters=YEAR:%5B%221999%22%20TO%20%222008%22%5D&fields=YEAR,STNAME,CB_SI,BRANCHES&limit=10000&format=json"
         }
       ],
       "id": "fdic_branches",
@@ -547,7 +611,8 @@
       "files": [
         {
           "name": "z1_csv_files.zip",
-          "sha256": "a0a65e28e010c795004c9cd798e354a5b54aa290bdd142939e1a135e7a7a8f4d"
+          "sha256": "a0a65e28e010c795004c9cd798e354a5b54aa290bdd142939e1a135e7a7a8f4d",
+          "url": "https://www.federalreserve.gov/releases/z1/20250911/z1_csv_files.zip"
         }
       ],
       "id": "fed_financial_accounts",
@@ -564,11 +629,13 @@
       "files": [
         {
           "name": "scf2022s.zip",
-          "sha256": "409e6811df895766d50b2f597c10b1b3c5813e7d3e0e45d910ad26c0cb07f4eb"
+          "sha256": "409e6811df895766d50b2f597c10b1b3c5813e7d3e0e45d910ad26c0cb07f4eb",
+          "url": "https://www.federalreserve.gov/econres/files/scf2022s.zip"
         },
         {
           "name": "scfp2022excel.zip",
-          "sha256": "5f73e38bc9260cb0a4aa132fb62db460644c357a4f2a4ea3a6ba81e89c0115f4"
+          "sha256": "5f73e38bc9260cb0a4aa132fb62db460644c357a4f2a4ea3a6ba81e89c0115f4",
+          "url": "https://www.federalreserve.gov/econres/files/scfp2022excel.zip"
         }
       ],
       "id": "fed_scf",
@@ -585,11 +652,13 @@
       "files": [
         {
           "name": "oes99nat.zip",
-          "sha256": "a27c92a19a0e2fc73f37520798046de5884d441e2c9be8c5a2a717b7ef7dca08"
+          "sha256": "a27c92a19a0e2fc73f37520798046de5884d441e2c9be8c5a2a717b7ef7dca08",
+          "url": "https://www.bls.gov/oes/special-requests/oes99nat.zip"
         },
         {
           "name": "oesm08nat.zip",
-          "sha256": "76a8967b13828b665dc1a9fc1d94197f3695d7af74e10b4124d69d7533700fc9"
+          "sha256": "76a8967b13828b665dc1a9fc1d94197f3695d7af74e10b4124d69d7533700fc9",
+          "url": "https://www.bls.gov/oes/special-requests/oesm08nat.zip"
         }
       ],
       "id": "historical_tellers",
@@ -606,7 +675,8 @@
       "files": [
         {
           "name": "db_29_0_text.zip",
-          "sha256": "ebf4237f614f9d34ad83edd837da3eac19dec280998bfeea5b73f740fab34777"
+          "sha256": "ebf4237f614f9d34ad83edd837da3eac19dec280998bfeea5b73f740fab34777",
+          "url": "https://www.onetcenter.org/dl_files/database/db_29_0_text.zip"
         }
       ],
       "id": "onet_db",
@@ -623,11 +693,13 @@
       "files": [
         {
           "name": "06.yaml",
-          "sha256": "583e8a2b3c57f9904d81aad8c8576a9ce36b172fe33b2cc359fb96de04611363"
+          "sha256": "583e8a2b3c57f9904d81aad8c8576a9ce36b172fe33b2cc359fb96de04611363",
+          "url": null
         },
         {
           "name": "39.yaml",
-          "sha256": "568289af389e0e0116620102d900ffc2ce262d4bfeda4f3efd8844e7e924e6ae"
+          "sha256": "568289af389e0e0116620102d900ffc2ce262d4bfeda4f3efd8844e7e924e6ae",
+          "url": null
         }
       ],
       "id": "rules_licensing",
@@ -644,11 +716,13 @@
       "files": [
         {
           "name": "06.yaml",
-          "sha256": "0da84f7614a472218fe4f9f628485e2f86f2ba6b891804b5f933dbf6633fb32b"
+          "sha256": "0da84f7614a472218fe4f9f628485e2f86f2ba6b891804b5f933dbf6633fb32b",
+          "url": null
         },
         {
           "name": "39.yaml",
-          "sha256": "9f29ef27fb451c86747f84401e39bccde35fac42375214d36360bddbcea7f3f1"
+          "sha256": "9f29ef27fb451c86747f84401e39bccde35fac42375214d36360bddbcea7f3f1",
+          "url": null
         }
       ],
       "id": "rules_pay",
@@ -665,7 +739,8 @@
       "files": [
         {
           "name": "ssa.yaml",
-          "sha256": "da903b89b4c80d465df22709ed967d3485292cc05ab607f198508038cf9296dc"
+          "sha256": "1525fd4aa24f5fff2b5c73e4bd90800c318294a208f60e4cb37c9a1cc1934f60",
+          "url": null
         }
       ],
       "id": "rules_ssa",
@@ -682,15 +757,18 @@
       "files": [
         {
           "name": "federal.yaml",
-          "sha256": "5d69e5b0c416f35704f0ce4bdb387f8fc901c144dd6b3bb3ddcd21782d833306"
+          "sha256": "fe38f2ebce5263eebf6dc87a65702107621c5115d9232925384d0b49540933db",
+          "url": null
         },
         {
           "name": "state_06.yaml",
-          "sha256": "19b5bda89c714c1d08156630152690d6308713645cdfda435f4b02538887374d"
+          "sha256": "19b5bda89c714c1d08156630152690d6308713645cdfda435f4b02538887374d",
+          "url": null
         },
         {
           "name": "state_39.yaml",
-          "sha256": "73a7bc0a71ab5ceb68a9b7bee0e45c3e69e60eb41746ccfb13226ef1f2d319d3"
+          "sha256": "73a7bc0a71ab5ceb68a9b7bee0e45c3e69e60eb41746ccfb13226ef1f2d319d3",
+          "url": null
         }
       ],
       "id": "rules_tax",
@@ -707,11 +785,13 @@
       "files": [
         {
           "name": "06.yaml",
-          "sha256": "de1de5f2e5af2f1014c311cdb8584389d152e53d478bef7b74c61a8e7a0ef3c7"
+          "sha256": "de1de5f2e5af2f1014c311cdb8584389d152e53d478bef7b74c61a8e7a0ef3c7",
+          "url": null
         },
         {
           "name": "39.yaml",
-          "sha256": "fcaf731dd4c47bb457d8990a3c56b533ec7730777aa1d9efb8fea09e9c65b83c"
+          "sha256": "fcaf731dd4c47bb457d8990a3c56b533ec7730777aa1d9efb8fea09e9c65b83c",
+          "url": null
         }
       ],
       "id": "rules_ui",

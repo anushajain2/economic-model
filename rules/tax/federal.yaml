@@ -1,11 +1,138 @@
-# Not usable yet: fill every empty value from the law, then delete the placeholder line.
+# Federal income, payroll and company tax for 2023. `sources` says where each amount is stated,
+# and `documents` says where to find each document and which copy was read.
 family: federal_tax
-placeholder: true
 effective: "2023-01-01"
-citation: "To be added: sections of the Internal Revenue Code and the yearly inflation notice"
-brackets: null # single, married and head: lists of {start, rate} from lowest income up
-standard_deduction: null # single, married and head
-child_credit: null # amount, refundable, earnings_floor, earnings_rate, fade_start, fade_rate
-earned_income_credit: null # rate, earnings, fade_start, fade_rate for 0, 1, 2 and 3+ children
-payroll: null # social_security_rate, social_security_cap, medicare_rate, with the employer's share
-corporate_rate: null
+citation: "Internal Revenue Code, sections 1, 11, 24, 32, 63, 3101 and 3111, with the amounts for 2023 in Revenue Procedure 2022-38"
+notes: >-
+  Left out: the extra 0.9% Medicare tax on high pay, the $500 credit for other dependents, the
+  larger standard deduction for people who are 65 or older or blind, lower rates on capital gains,
+  and the limit on investment income for the earned income credit. The law cuts the child credit
+  in steps of $50 for each $1,000 or part of it; here it falls smoothly. Families with three or
+  more children can use a second formula for the refundable child credit, which is also left out.
+
+brackets: # taxable income, after the standard deduction
+  single:
+    - { start: 0, rate: 0.10 }
+    - { start: 11000, rate: 0.12 }
+    - { start: 44725, rate: 0.22 }
+    - { start: 95375, rate: 0.24 }
+    - { start: 182100, rate: 0.32 }
+    - { start: 231250, rate: 0.35 }
+    - { start: 578125, rate: 0.37 }
+  married:
+    - { start: 0, rate: 0.10 }
+    - { start: 22000, rate: 0.12 }
+    - { start: 89450, rate: 0.22 }
+    - { start: 190750, rate: 0.24 }
+    - { start: 364200, rate: 0.32 }
+    - { start: 462500, rate: 0.35 }
+    - { start: 693750, rate: 0.37 }
+  head:
+    - { start: 0, rate: 0.10 }
+    - { start: 15700, rate: 0.12 }
+    - { start: 59850, rate: 0.22 }
+    - { start: 95350, rate: 0.24 }
+    - { start: 182100, rate: 0.32 }
+    - { start: 231250, rate: 0.35 }
+    - { start: 578100, rate: 0.37 }
+standard_deduction: { single: 13850, married: 27700, head: 20800 }
+child_credit:
+  amount: 2000
+  refundable: 1600
+  earnings_floor: 2500
+  earnings_rate: 0.15
+  fade_start: { single: 200000, married: 400000, head: 200000 }
+  fade_rate: 0.05
+earned_income_credit: # for 0, 1, 2 and 3 or more children
+  rate: [0.0765, 0.34, 0.40, 0.45]
+  earnings: [7840, 11750, 16510, 16510]
+  fade_start:
+    single: [9800, 21560, 21560, 21560]
+    married: [16370, 28120, 28120, 28120]
+    head: [9800, 21560, 21560, 21560]
+  fade_rate: [0.0765, 0.1598, 0.2106, 0.2106]
+payroll: # both shares
+  social_security_rate: 0.124
+  social_security_cap: 160200
+  medicare_rate: 0.029
+corporate_rate: 0.21
+
+sources:
+  brackets:
+    - { document: amounts_2023, at: "Section 3.01, Table 1 (married, PDF pages 5-6), Table 2 (heads of households, page 6) and Table 3 (single, pages 6-7)" }
+  standard_deduction:
+    - { document: amounts_2023, at: "Section 3.15(1), PDF page 13" }
+  child_credit.amount:
+    - { document: code_24, at: "Section 24(h)(2), PDF page 2" }
+  child_credit.refundable:
+    - { document: amounts_2023, at: "Section 3.05, PDF page 9" }
+  child_credit.earnings_floor:
+    - { document: code_24, at: "Section 24(h)(6), PDF page 2" }
+  child_credit.earnings_rate:
+    - { document: code_24, at: "Section 24(d)(1)(B)(i), PDF page 1" }
+  child_credit.fade_start:
+    - { document: code_24, at: "Section 24(h)(3), PDF page 2" }
+  child_credit.fade_rate:
+    - { document: code_24, at: "Section 24(b)(1), PDF page 1", worked_out: "$50 for each $1,000 is 5%" }
+  earned_income_credit.rate:
+    - { document: code_32, at: "Section 32(b)(1), credit percentage, PDF page 1" }
+  earned_income_credit.earnings:
+    - { document: amounts_2023, at: "Section 3.06(1), earned income amount, PDF page 10" }
+  earned_income_credit.fade_start:
+    - { document: amounts_2023, at: "Section 3.06(1), threshold phaseout amounts, PDF page 10" }
+  earned_income_credit.fade_rate:
+    - { document: code_32, at: "Section 32(b)(1), phaseout percentage, PDF page 1" }
+  payroll.social_security_rate:
+    - { document: code_3101, at: "Section 3101(a), worker's share", worked_out: "6.2% + 6.2% = 12.4%" }
+    - { document: code_3111, at: "Section 3111(a), employer's share" }
+  payroll.social_security_cap:
+    - { document: social_security_2023, at: "OASDI Contribution and Benefit Base, 87 FR 64299 (PDF page 4)" }
+  payroll.medicare_rate:
+    - { document: code_3101, at: "Section 3101(b)(1), worker's share", worked_out: "1.45% + 1.45% = 2.9%" }
+    - { document: code_3111, at: "Section 3111(b), employer's share" }
+  corporate_rate:
+    - { document: code_11, at: "Section 11(b), PDF page 1" }
+
+documents:
+  amounts_2023:
+    title: "Revenue Procedure 2022-38"
+    publisher: "Internal Revenue Service"
+    url: https://www.irs.gov/pub/irs-drop/rp-22-38.pdf
+    read_on: 2026-12-18
+    sha256: 6c20f8a6c9a3bdf4251fcf50dbf2e2382abc8cbeb1e5e2d3eecdc38b2cbf6bbf
+  code_11:
+    title: "26 U.S.C. 11, Tax imposed (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partII-sec11.pdf
+    read_on: 2026-12-18
+    sha256: 51a8ee4dd14a58a066a1de0a51e3c6e341093c4cb71e035d789d973c6fea64ea
+  code_24:
+    title: "26 U.S.C. 24, Child tax credit (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec24.pdf
+    read_on: 2026-12-18
+    sha256: b121d96eeaa7e617144dca2623f87e9af4505826f38ecfb8fb823bb2e820cb18
+  code_32:
+    title: "26 U.S.C. 32, Earned income (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartC-sec32.pdf
+    read_on: 2026-12-18
+    sha256: a61841b0cb350a595a99f2d12cf652603d4a4f9b821bf4b85dff1dbb7e13f3a5
+  code_3101:
+    title: "26 U.S.C. 3101, Rate of tax on employees (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleC-chap21-subchapA-sec3101.pdf
+    read_on: 2026-12-18
+    sha256: d8df167a0985fd1ee342f4aca8dca1b34953fb585591839ed145128d64b8c661
+  code_3111:
+    title: "26 U.S.C. 3111, Rate of tax on employers (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleC-chap21-subchapB-sec3111.pdf
+    read_on: 2026-12-18
+    sha256: affa9f14b0cfd8a530833ed5772198e4d310f5929f32663b0fd7ecdf501e90b8
+  social_security_2023:
+    title: "Cost-of-Living Increase and Other Determinations for 2023, 87 FR 64296"
+    publisher: "Social Security Administration"
+    url: https://www.govinfo.gov/content/pkg/FR-2022-10-24/pdf/2022-23073.pdf
+    read_on: 2026-12-18
+    sha256: d2e4e3a734e6ceeaa8dd496b14686233d1abb15fd036eb7c198ab0baa84d925a
