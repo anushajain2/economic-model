@@ -107,6 +107,16 @@ def test_people_are_drawn_into_detailed_occupations() -> None:
     assert drawn[4000:].tolist() == ["", ""]
 
 
+def test_survey_codes_finer_than_the_job_tables() -> None:
+    """The job tables join home health and personal care aides, buyers, and some counsellors."""
+    published = ["13-1020", "21-1012", "21-1018", "31-1120", "31-1131"]
+    assert occ.candidates("311122", published) == ["31-1120"]
+    assert occ.candidates("131021", published) == ["13-1020"]
+    assert occ.candidates("211014", published) == ["21-1018"]
+    assert occ.candidates("211012", published) == ["21-1012"]
+    assert occ.candidates("311133", published) == []
+
+
 # --- spending ---
 
 
@@ -115,6 +125,30 @@ def test_every_survey_line_has_a_category_and_every_category_a_reason() -> None:
     assert set(found) == set(sp.categories())
     with pytest.raises(CrosswalkError, match="PENSION"):
         sp.spending_to_pce(pd.Series(["PENSION"]))
+
+
+def test_narrow_spending_lines_belong_to_one_category() -> None:
+    """Broad lines stay as they are, except one that two categories share."""
+    names = sp.bridge_names()
+    lines = pd.Series(["New motor vehicles", "Internet access", "Higher education", "Health care"])
+    broad = sp.broad_lines(lines)
+    assert broad.tolist() == [
+        "Motor vehicles and parts",
+        "Internet access",
+        "Higher education",
+        "Health care",
+    ]
+    owners = [[key for key, group in names.items() if name in group] for name in broad]
+    assert owners == [
+        ["vehicles"],
+        ["phone_internet_childcare"],
+        ["household_services"],
+        ["medical_care"],
+    ]
+    for name in set(sp.spending_lines().values()):
+        assert sum(name in group for group in names.values()) == 1, name
+    with pytest.raises(CrosswalkError, match="Moon trips"):
+        sp.broad_lines(pd.Series(["Moon trips"]))
 
 
 def test_categories_buy_from_industries_that_make_carry_and_sell_goods() -> None:

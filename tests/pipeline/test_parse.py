@@ -78,6 +78,7 @@ def test_series_lists(tmp_path: Path) -> None:
     file = tmp_path / "s.txt"
     file.write_text(
         "series_id\tyear\tperiod\tvalue\tnotes\nA1  \t2023\tM01\t 1.5\t\nA1  \t2023\tQ01\t 9\t\n"
+        "A1  \t2025\tM10\t -\t9\n"  # a month that was never collected
     )
     with file.open("rb") as opened:
         table = read_series(opened, "a list")
@@ -227,6 +228,20 @@ def test_spending_bridge(tmp_path: Path) -> None:
     assert found.iloc[0, 2:].tolist() == [20e6 / 4, 2e6 / 4, 4e6 / 4, 14e6 / 4]
 
 
+def test_spending_bridge_with_headings_on_two_rows(tmp_path: Path) -> None:
+    top = [None] * 4 + ["Producers' Value", "Transportation Costs", "Trade Margins", None, "All"]
+    below = ["NIPA Line", "PCE Category", "Commodity Code", "Commodity Description"]
+    row = [5, "New motor vehicles ", "3361MV", "Motor vehicles", 10, 1, 2, 7, 20]
+    with pd.ExcelWriter(tmp_path / "PCEBridge_Summary.xlsx") as book:
+        even([["Title"], top, [*below, None, None, "Wholesale", "Retail"], row]).to_excel(
+            book, sheet_name="2023", header=False, index=False
+        )
+    found = parse.parse_source("bea_pce_bridge", tmp_path)["spending_bridge"]
+    assert found.to_numpy().tolist() == [
+        ["Motor vehicles and parts", "3361MV", 10e6 / 4, 1e6 / 4, 2e6 / 4, 7e6 / 4]
+    ]
+
+
 def test_price_levels(tmp_path: Path) -> None:
     def row(place: str, name: str, measure: str, value: str) -> dict[str, str]:
         return {"GeoFIPS": place, "GeoName": name, "Description": measure, "2023": value}
@@ -265,13 +280,28 @@ def test_job_matrix_drops_everything_after_the_base_year() -> None:
 
     raw = pd.DataFrame(
         [
-            row("236100", "Line Item", "11-1011", "Line Item", 1.5),
-            row("236000", "Summary", "11-1011", "Line Item", 1.5),
-            row("236100", "Line Item", "00-0000", "Summary", 1.5),
+            row("TE1200", "Summary", "00-0000", "Summary", 8.0),
+            row("TE1100", "Line Item", "11-1011", "Line Item", 2.0),  # self-employed
+            row("230000", "Summary", "00-0000", "Summary", 4.0),  # 1 isn't shown by occupation
+            row("230000", "Summary", "11-1011", "Line Item", 3.0),
+            row("236100", "Line Item", "11-1011", "Line Item", 1.5),  # already in 230000
+            row("6110Y0", "Summary", "11-1011", "Line Item", 1.0),
+            row("5136A9", "Summary", "00-0000", "Summary", 3.0),
+            row("5136A9", "Summary", "11-1011", "Line Item", 3.0),
+            row("519000", "Line Item", "11-1011", "Line Item", 2.0),
         ]
     )
     found = bls_nem.base_year_jobs(raw)
-    assert found.to_numpy().tolist() == [["236100", "11-1011", 1500.0]]
+    jobs = found.set_index("industry")["jobs"].to_dict()
+    assert jobs == {
+        "230000": 4000.0,
+        "999200": 1000.0,  # public schools
+        "519000": 2000.0,
+        "513100": 1000.0,  # the rest of a subtotal that spans three industries
+    }
+    assert set(found["occupation"]) == {"11-1011"}
+    with pytest.raises(LayoutError, match="add up to"):
+        bls_nem.base_year_jobs(raw[raw["Industry code"] != "230000"])
     kept = drop_columns(raw, ["change"], 2023)
     assert not [name for name in kept if "2033" in name or "change" in name]
     with pytest.raises(LayoutError, match="2023 Employment"):

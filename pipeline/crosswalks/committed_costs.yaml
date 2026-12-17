@@ -1,6 +1,8 @@
 # What kind of spending each category is, and why. A category is "committed" if a household can't
 # cut it within a quarter without breaking a contract or losing a home, a job or its cover.
 # `accounts`: the national accounts' names for the spending a category covers.
+# `lines`: which narrower lines of an account that two categories share belong to this one.
+# Childcare is most of what households buy as social services.
 housing:
   group: housing
   accounts: [Housing and utilities]
@@ -12,6 +14,7 @@ insurance:
 phone_internet_childcare:
   group: other_committed
   accounts: [Other services]
+  lines: [Telecommunication services, Internet access, Social services and religious activities]
   why: Phone and internet run on contracts and are needed to find work. Childcare places are lost if given up.
 groceries:
   group: groceries
@@ -60,4 +63,14 @@ medical_care:
 household_services:
   group: other_flexible
   accounts: [Other services, Final consumption expenditures of nonprofit institutions serving households (NPISHs)]
+  lines:
+    - Postal and delivery services
+    - Higher education
+    - Nursery, elementary, and secondary schools
+    - Commercial and vocational schools
+    - Professional and other services
+    - Personal care and clothing services
+    - Household maintenance
+    - Foreign travel by U.S. residents
+    - "Less: Expenditures in the United States by nonresidents"
   why: Cleaning, repairs, personal care and courses can be reduced.

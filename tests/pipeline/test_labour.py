@@ -17,8 +17,8 @@ MATRIX = pd.DataFrame(
 
 
 def test_jobs_by_industry_and_occupation() -> None:
-    jobs = lab.jobs_by_occupation(MATRIX, IND, OCC, {"61": 0.75, "GSLG": 1.0})
-    assert jobs.tolist() == [[40.0, 0.0], [0.0, 25.0], [20.0, 75.0], [0.0, 0.0]]
+    jobs = lab.jobs_by_occupation(MATRIX, IND, OCC)
+    assert jobs.tolist() == [[40.0, 0.0], [0.0, 100.0], [20.0, 0.0], [0.0, 0.0]]
 
 
 def adults(**changes: object) -> pd.DataFrame:
@@ -35,9 +35,6 @@ def adults(**changes: object) -> pd.DataFrame:
 
 
 def test_public_workers() -> None:
-    assert lab.public_shares(adults()) == {"23": 0.0, "61": 0.75}
-    vets = adults(employer=[2, 1, 0, 1])
-    assert lab.public_shares(vets)["61"] == 1.0  # federal workers are counted elsewhere
     assert lab.bea_industry("6111", 1) == "GSLG"
     assert lab.bea_industry("6111", 0) == "61"
     assert lab.bea_industry("6221", 2) == "GFGN"
@@ -52,6 +49,11 @@ def test_jobs_counted_together_are_shared_by_pay() -> None:
     emp = np.array([[5.0, 0.0], [0.0, 0.0], [30.0, 10.0]])
     shared = lab.share_pooled(emp, np.array([9.0, 3.0, 1.0]), names)
     np.testing.assert_allclose(shared, [[5.0, 0.0], [22.5, 7.5], [7.5, 2.5]])
+
+
+def test_staff_of_rented_homes_are_counted_under_real_estate() -> None:
+    shared = lab.share_pooled(np.array([[6.0], [0.0]]), np.array([5.0, 1.0]), ["ORE", "HS"])
+    np.testing.assert_allclose(shared, [[5.0], [1.0]])
 
 
 def test_people_with_two_jobs_count_once() -> None:
@@ -142,3 +144,29 @@ def test_turnover_by_the_narrowest_group() -> None:
     np.testing.assert_allclose(lab.turnover(rates, IND, "openings"), 0.05)
     with pytest.raises(lab.LabourError, match="no national rate"):
         lab.turnover(rates, IND, "hires")
+
+
+def test_industries_outside_the_pay_survey_have_the_usual_benefits() -> None:
+    """Farms aren't surveyed. Here they pay far less than the same jobs pay elsewhere."""
+    names, jobs = ["111CA", "23", "61"], np.array([[10.0, 5.0], [40.0, 10.0], [5.0, 100.0]])
+    pay = PAY.assign(wage=PAY["wage"].fillna(8_000.0))
+    target = np.array([20e3, 700e3, 1_100e3])
+    found = lab.build_labour(jobs, pay, target, names, OCC)
+    cash, _ = lab.published_pay(pay, names, OCC)
+    bill = (jobs * cash).sum(axis=1)
+    assert bill[0] > target[0]
+    assert found.cash_share[0] == pytest.approx(bill[1:].sum() / target[1:].sum())
+    np.testing.assert_allclose(found.cash_share[1:], bill[1:] / target[1:])
+    np.testing.assert_allclose((jobs * found.wage).sum(axis=1), target)
+
+
+def test_part_time_work_lowers_cash_pay_but_not_what_employers_spend() -> None:
+    """The pay survey gives full-time pay. Overtime beyond 40 hours a week doesn't raise it."""
+    part = lab.paid_hours(adults(hours=[260.0, 260.0, 900.0, 0.0], employer=[0, 0, 0, 0]), IND)
+    assert part.tolist() == [1.0, 0.5, pytest.approx((1 * 0.5 + 3 * 0.5 + 2 * 1) / 6), part[2]]
+    emp = np.array([[40.0, 10.0], [5.0, 25.0], [20.0, 75.0], [0.0, 0.0]])
+    target = np.array([700_000.0, 300_000.0, 1_100_000.0, 0.0])
+    full = lab.build_labour(emp, PAY, target, IND, OCC)
+    short = lab.build_labour(emp, PAY, target, IND, OCC, part)
+    np.testing.assert_allclose(short.wage, full.wage)
+    np.testing.assert_allclose(short.cash_share[:3], (full.cash_share * part)[:3])

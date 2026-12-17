@@ -17,9 +17,10 @@ from pipeline.crosswalks.industries import (
     industry_of,
     naics_to_bea,
 )
-from pipeline.surveys import FEDERAL, PRIVATE, STATE_OR_LOCAL
+from pipeline.surveys import FEDERAL, PRIVATE
 
 CROSS_INDUSTRY = "000000"
+FULL_TIME_HOURS = 520.0  # a quarter of 40-hour weeks, which the pay survey assumes
 
 
 class LabourError(ValueError):
@@ -41,40 +42,16 @@ def jobs_by_occupation(
     matrix: pd.DataFrame,
     industries: Sequence[str],
     occupations: Sequence[str],
-    public_share: dict[str, float],
     reports: Path | None = None,
 ) -> FloatArray:
-    """Jobs by industry and occupation, [I, O].
-
-    public_share: share of each industry's workers employed by a state or local government. The
-    job matrix counts public schools and hospitals with private ones, but the industry tables
-    count them as government.
-    """
+    """Jobs by industry and occupation, [I, O]."""
     table = matched(naics_to_bea(matrix), "bea", "jobs", "jobs_by_industry", reports)
     table["known"] = table["occupation"].where(table["occupation"].isin(list(occupations)), "")
     table = matched(table, "known", "jobs", "jobs_by_occupation", reports)
     wide = table.pivot_table(index="bea", columns="occupation", values="jobs", aggfunc="sum")
     jobs = wide.reindex(index=list(industries), columns=list(occupations)).fillna(0.0)
-    for industry, share in sorted(public_share.items()):
-        if industry not in GOVERNMENT and industry in jobs.index:
-            moved = jobs.loc[industry] * share
-            jobs.loc["GSLG"] += moved
-            jobs.loc[industry] -= moved
     result: FloatArray = jobs.to_numpy(dtype=np.float64)
     return result
-
-
-def public_shares(adults: pd.DataFrame) -> dict[str, float]:
-    """Share of each industry's workers employed by a state or local government, from the survey.
-
-    Federal employees are left out: the job matrix already lists them on their own.
-    """
-    working = adults[(adults["status"] == Status.EMPLOYED) & (adults["employer"] != FEDERAL)]
-    industry = working["industry"].map(lambda code: industry_of(str(code)) or "")
-    weight = working["person_weight"]
-    public = (weight * (working["employer"] == STATE_OR_LOCAL)).groupby(industry).sum()
-    shares = public / weight.groupby(industry).sum()
-    return {str(name): float(share) for name, share in shares.items() if name}
 
 
 def share_pooled(
@@ -91,8 +68,8 @@ def share_pooled(
 
 
 def jobs_to_people(labour: "Labour", workers: float) -> "Labour":
-    """Count workers once each. Some hold two jobs, so there are fewer workers than jobs, and
-    each worker's pay covers all their jobs."""
+    """Count workers once each, with the same total pay. Some hold two jobs, and the jobs leave
+    out the self-employed."""
     share = workers / float(labour.emp.sum())
     return replace(labour, emp=labour.emp * share, wage=labour.wage / share)
 
@@ -168,12 +145,24 @@ def build_labour(
     compensation: FloatArray,
     industries: Sequence[str],
     occupations: Sequence[str],
+    hours: FloatArray | None = None,
 ) -> Labour:
-    """Jobs and pay that agree with industry compensation."""
+    """Jobs and pay that agree with industry compensation.
+
+    hours: paid hours by industry as a share of full-time hours, [I]. The pay survey gives
+    full-time pay, which is more than part-time workers take home.
+    """
     cash, filled = published_pay(pay, industries, occupations)
     wage, _, changes = balance_pay(emp, cash, compensation, industries, occupations)
     bill, total = (emp * cash).sum(axis=1), (emp * wage).sum(axis=1)
+    if hours is not None:
+        bill = bill * hours
     share = np.divide(bill, total, out=np.ones_like(bill), where=total > 0)
+    gaps = filled["industry"].value_counts().reindex(list(industries)).fillna(0).to_numpy()
+    # The pay survey leaves out farms, which pay less than the same jobs elsewhere. Their total
+    # is known, and is taken to include the usual share of benefits.
+    assumed = (gaps == len(occupations)) & (share > 1)
+    share[assumed] = bill[~assumed].sum() / total[~assumed].sum()
     if ((share <= 0) | (share > 1)).any():
         worst = industries[int(share.argmax())]
         raise LabourError(f"{worst}: wages are {share.max():.0%} of what employers pay")
@@ -230,6 +219,23 @@ def bea_industry(code: str, employer: int) -> str:
     if employer == PRIVATE or (industry in GOVERNMENT and industry != "GSLG"):
         return industry
     return "GFGN" if employer == FEDERAL else "GSLG"
+
+
+def paid_hours(adults: pd.DataFrame, industries: Sequence[str]) -> FloatArray:
+    """Paid hours per worker as a share of full-time hours, [I]. Nobody counts for more than 1.
+
+    Industries without workers in the survey get everyone's share.
+    """
+    working = adults[(adults["status"] == Status.EMPLOYED) & (adults["hours"] > 0)]
+    place = [
+        bea_industry(str(code), int(employer))
+        for code, employer in zip(working["industry"], working["employer"], strict=True)
+    ]
+    weight = working["person_weight"]
+    paid = weight * (working["hours"] / FULL_TIME_HOURS).clip(upper=1.0)
+    shares = paid.groupby(place).sum() / weight.groupby(place).sum()
+    everyone = float(paid.sum() / weight.sum())
+    return shares.reindex(list(industries)).fillna(everyone).to_numpy(dtype=np.float64)
 
 
 def usual_hours(adults: pd.DataFrame, occupations: Sequence[str]) -> FloatArray:

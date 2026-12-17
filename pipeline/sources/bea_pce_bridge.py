@@ -9,9 +9,8 @@ SOURCE = Source(
     title="Consumer spending by category and the goods and services it buys",
     publisher="Bureau of Economic Analysis",
     source_type=SourceType.STATISTICAL_TABLE,
-    urls=("https://apps.bea.gov/industry/release/zip/PCEBridge.zip",),
+    urls=("https://apps.bea.gov/industry/release/xlsx/PCEBridge_Summary.xlsx",),
     release="2026-09",
     by_hand=True,
-    notes="The address could not be confirmed. Save the summary-level bridge from the industry "
-    "underlying estimates page under this file name.",
+    notes="The version with 73 commodities.",
 )

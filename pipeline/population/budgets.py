@@ -7,7 +7,7 @@ import pandas as pd
 from ripple_engine.conventions import CategoryGroup, FloatArray, Tenure
 from ripple_engine.types import IntArray
 
-from pipeline.crosswalks.spending import accounts_names, categories, spending_to_pce
+from pipeline.crosswalks.spending import bridge_names, categories, spending_to_pce
 
 HOUSING, MEDICAL = "housing", "medical_care"
 
@@ -51,7 +51,7 @@ def national_spending(bridge: pd.DataFrame, reported: FloatArray) -> FloatArray:
     """
     parts = ["producers", "transport", "wholesale", "retail"]
     by_name = bridge.groupby("category")[parts].sum().sum(axis=1)
-    users = accounts_names().values()
+    users = bridge_names().values()
     total = np.zeros(len(users))
     for name, amount in by_name.items():
         uses = np.array([name in names for names in users])

@@ -31,6 +31,34 @@ def accounts_names() -> dict[str, tuple[str, ...]]:
     return {name: tuple(entry["accounts"]) for name, entry in table.items()}
 
 
+SHARED_LINE = "Other services"  # the account that two categories share
+
+
+def bridge_names() -> dict[str, tuple[str, ...]]:
+    """Everything the spending bridge may call each category: its accounts, and its own lines of
+    an account it shares."""
+    table = yaml.safe_load((FOLDER / "committed_costs.yaml").read_text())
+    return {name: (*entry["accounts"], *entry.get("lines", ())) for name, entry in table.items()}
+
+
+@cache
+def spending_lines() -> dict[str, str]:
+    """The account that each narrow line of consumer spending is part of. Lines of the account
+    that two categories share stand for themselves."""
+    table = pd.read_csv(FOLDER / "spending_lines.csv")
+    account = table["account"].where(table["account"] != SHARED_LINE, table["line"])
+    return dict(zip(table["line"], account, strict=True))
+
+
+def broad_lines(lines: pd.Series) -> pd.Series:
+    """The account of each line of the spending bridge. Accounts stay as they are."""
+    known = {name: name for group in bridge_names().values() for name in group}
+    known |= spending_lines()
+    if unknown := sorted(set(lines) - set(known)):
+        raise CrosswalkError(f"no account for the spending lines {', '.join(unknown)}")
+    return lines.map(known)
+
+
 def spending_to_pce(lines: pd.Series) -> pd.Series:
     """The category of each survey spending line."""
     table = pd.read_csv(FOLDER / "ce_to_pce.csv").set_index("line")["category"]
@@ -52,7 +80,7 @@ def pce_to_industry(
     """
     industries = commodity_shares.index
     rows = []
-    for names in accounts_names().values():
+    for names in bridge_names().values():
         part = bridge[bridge["category"].isin(names)]
         if part.empty:
             raise CrosswalkError(f"the spending bridge has nothing called {' or '.join(names)}")

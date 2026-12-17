@@ -149,7 +149,15 @@ def tables() -> dict[str, pd.DataFrame]:
             }
         ),
         "matrix_jobs": pd.DataFrame(
-            [{"industry": i, "occupation": j, "jobs": n} for (i, j), n in MATRIX.items()]
+            [
+                {"industry": place, "occupation": j, "jobs": n * share}
+                for (i, j), n in MATRIX.items()
+                for place, share in (
+                    [(i, 1 - PUBLIC_TEACHERS), ("999200", PUBLIC_TEACHERS)]
+                    if i == "611100"
+                    else [(i, 1.0)]
+                )
+            ]
         ),
         "wages_by_industry": pd.DataFrame(
             [

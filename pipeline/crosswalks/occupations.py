@@ -24,6 +24,10 @@ def onet_to_soc(table: pd.DataFrame, emp_by_onet: pd.Series) -> pd.DataFrame:
     return table.merge(added, on="onet_occupation", validate="m:1")
 
 
+# Counsellors that the job tables count together under another detailed code.
+_JOINED = {"211011": "21-1018", "211014": "21-1018"}
+
+
 def candidates(code: str, occupations: list[str]) -> list[str]:
     """Detailed occupations a survey code can stand for. X and Y stand for any digit, and the
     survey sometimes joins several occupations under a code that ends in zero."""
@@ -34,6 +38,9 @@ def candidates(code: str, occupations: list[str]) -> list[str]:
     exact = [one for one in occupations if pattern.fullmatch(one)]
     if exact:
         return exact
+    wider = _JOINED.get(text, f"{text[:2]}-{text[2:5]}0")
+    if wider in occupations:
+        return [wider]
     stem = text.rstrip("0XY")
     if len(stem) < 3:
         return []

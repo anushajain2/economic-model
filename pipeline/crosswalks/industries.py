@@ -54,7 +54,7 @@ INDUSTRIES: dict[str, tuple[str, ...]] = {
     "523": ("523",),
     "524": ("524",),
     "525": ("525",),
-    "HS": (),  # homes: nobody works here
+    "HS": (),  # homes: the few who work here are counted under real estate
     "ORE": ("531",),
     "532RL": ("532", "533"),
     "5411": ("5411",),
@@ -81,8 +81,9 @@ INDUSTRIES: dict[str, tuple[str, ...]] = {
 }  # fmt: skip
 GOVERNMENT = ("GFGD", "GFGN", "GFE", "GSLG", "GSLE")
 # Job counts don't tell these apart: defence from the rest of federal government, and state and
-# local enterprises, such as transit, from the rest. Their jobs are shared out by pay.
-POOLED = (("GFGN", "GFGD"), ("GSLG", "GSLE"))
+# local enterprises, such as transit, from the rest, and staff of rented homes from the rest of
+# real estate. Their jobs are shared out by pay.
+POOLED = (("GFGN", "GFGD"), ("GSLG", "GSLE"), ("ORE", "HS"))
 # Broad sectors by first two digits, for national totals that need plenty of survey records.
 _JOINED = {"21": "11", "45": "44", "49": "48", "53": "52", "55": "54", "56": "54", "62": "61",
            "72": "71"}  # fmt: skip

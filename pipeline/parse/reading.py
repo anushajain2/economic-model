@@ -14,7 +14,7 @@ import pandas as pd
 # A tidy column and the names it goes by in different editions of the raw file.
 Columns = Mapping[str, str | tuple[str, ...]]
 
-SUPPRESSED = ("*", "**", "#", "(D)", "(NA)", "(X)", "D", "S", "N", "X", "...", "---", "")
+SUPPRESSED = ("*", "**", "#", "(D)", "(NA)", "(X)", "D", "S", "N", "X", "...", "---", "-", "")
 
 
 class LayoutError(ValueError):

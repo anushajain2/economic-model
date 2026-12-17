@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 from ripple_engine.conventions import QUARTERS_PER_YEAR
 
+from pipeline.crosswalks.spending import broad_lines
 from pipeline.parse.reading import Columns, LayoutError, numbers, one_member, pick
 from pipeline.sources import BASE_YEAR
 
@@ -30,10 +31,13 @@ def parse(folder: Path) -> dict[str, pd.DataFrame]:
         raise LayoutError("the spending bridge has no column Commodity Code")
     top = int(heads.argmax())
     table = raw.iloc[top + 1 :].copy()
-    table.columns = pd.Index([str(cell).replace("\n", " ").strip() for cell in raw.iloc[top]])
+    heading = raw.iloc[top]
+    if top > 0:  # some headings stand one row higher
+        heading = heading.where(heading.notna(), raw.iloc[top - 1])
+    table.columns = pd.Index([str(cell).replace("\n", " ").strip() for cell in heading])
     names: Columns = {"category": ("PCE Category", "NIPA Category"), "commodity": "Commodity Code"}
     found = pick(table, {**names, **_PARTS}, "the spending bridge").dropna(subset=["commodity"])
-    found["category"] = found["category"].astype(str).str.strip()
+    found["category"] = broad_lines(found["category"].astype(str).str.strip())
     found["commodity"] = found["commodity"].astype(str).str.strip()
     for part in _PARTS:
         found[part] = numbers(found[part]).fillna(0.0) * MILLION / QUARTERS_PER_YEAR

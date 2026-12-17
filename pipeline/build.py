@@ -89,12 +89,15 @@ def build_base(
     occupations = tuple(sorted(set(tables["matrix_jobs"]["occupation"])))
     check_sorted(list(occupations))
     adults = tables["survey_adults"]
-    counted = lab.jobs_by_occupation(
-        tables["matrix_jobs"], industries, occupations, lab.public_shares(adults), reports
-    )
+    counted = lab.jobs_by_occupation(tables["matrix_jobs"], industries, occupations, reports)
     counted = lab.share_pooled(counted, compensation, industries)
     paid = lab.build_labour(
-        counted, tables["wages_by_industry"], compensation, industries, occupations
+        counted,
+        tables["wages_by_industry"],
+        compensation,
+        industries,
+        occupations,
+        lab.paid_hours(adults, industries),
     )
     employed = adults["status"] == 0
     workers = float(adults.loc[employed, "person_weight"].sum())
