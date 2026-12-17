@@ -1,0 +1,727 @@
+{
+  "sources": [
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "ai_price_lists.yaml",
+          "sha256": "4ddde25ea982e1a8ee3d8d35c416d1b74991341b933f6e0cbf199877466469bb"
+        }
+      ],
+      "id": "ai_price_lists",
+      "licence": "Facts from public price pages",
+      "publisher": "AI providers",
+      "release": "2026-12",
+      "retrieved": null,
+      "source_type": "price_list",
+      "title": "Prices posted by AI providers",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "AllTablesIO.zip",
+          "sha256": "ab316fa88157f8a96270334b1a6afa664fcf39a6c94f9c8e4ad061d930e81918"
+        },
+        {
+          "name": "ImportMatrices_Before_Redefinitions_SUM_1997-2023.xlsx",
+          "sha256": "ee0f6920ba66989b41a9cf2f3c2eb579a799c6cfd36c7f82d45d6040163e7aaa"
+        }
+      ],
+      "id": "bea_io_summary",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Economic Analysis",
+      "release": "2024-09",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_table",
+      "title": "Make, use and import tables by industry",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "NipaDataA.txt",
+          "sha256": "ee5f1db60c96fa17784a6efe7c728f57a993187318b2989bea2fd296fd7f5b3c"
+        },
+        {
+          "name": "SeriesRegister.txt",
+          "sha256": "ca115f99e36952117ab91fdecc1b1a602296d6d70ee05ab5efec0a76d093c0d0"
+        },
+        {
+          "name": "TablesRegister.txt",
+          "sha256": "b157006a64691e479f8dc37a9268c2bdcc8ce19db44df14354a0e9ebe38b2c8f"
+        }
+      ],
+      "id": "bea_nipa",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Economic Analysis",
+      "release": "2026-11",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_table",
+      "title": "National income and product accounts, annual",
+      "uncited": []
+    },
+    {
+      "checks_only": true,
+      "files": [
+        {
+          "name": "NipaDataM.txt",
+          "sha256": "318a83d894410ed88c063bec65f8b6ef7cda922a697996576236d92dc22d7096"
+        },
+        {
+          "name": "SeriesRegister.txt",
+          "sha256": "ca115f99e36952117ab91fdecc1b1a602296d6d70ee05ab5efec0a76d093c0d0"
+        }
+      ],
+      "id": "bea_nipa_monthly",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Economic Analysis",
+      "release": "2026-11",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_table",
+      "title": "National accounts: consumer spending by kind, monthly",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "PCEBridge_Summary.xlsx",
+          "sha256": "8dbeefacd0746caedab3dbbd1bdd1ce04c587b2a165f073152a191d77d6faf6c"
+        }
+      ],
+      "id": "bea_pce_bridge",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Economic Analysis",
+      "release": "2026-09",
+      "retrieved": "2026-12-17",
+      "source_type": "statistical_table",
+      "title": "Consumer spending by category and the goods and services it buys",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "PARPP.zip",
+          "sha256": "46e0d608b3927433435f818c61d3f82d1a638838f12a0ba6894d2096df5ca3a8"
+        }
+      ],
+      "id": "bea_rpp",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Economic Analysis",
+      "release": "2026-12",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_table",
+      "title": "Price levels in the metropolitan and other parts of each state",
+      "uncited": []
+    },
+    {
+      "checks_only": true,
+      "files": [
+        {
+          "name": "intrvw20.zip",
+          "sha256": "de226eaf9b18eb4721e8aca385c94101b8061a74decc5b9f52667c29cf01ba8a"
+        }
+      ],
+      "id": "bls_ce_payments",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Labor Statistics",
+      "release": "2020",
+      "retrieved": "2026-12-17",
+      "source_type": "statistical_microdata",
+      "title": "Consumer Expenditure Survey public-use records for 2020",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "diary23.zip",
+          "sha256": "d9990b92f4cc6546e3d6d7a1354300ef953ffca412d90cdb41c75372f90b94d6"
+        },
+        {
+          "name": "intrvw23.zip",
+          "sha256": "97e9a17edeee28e77a3fd5a7d874e5f4b9034222be204e25b0d902f4c82235ac"
+        }
+      ],
+      "id": "bls_ce_pumd",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Labor Statistics",
+      "release": "2023",
+      "retrieved": "2026-12-17",
+      "source_type": "statistical_microdata",
+      "title": "Consumer Expenditure Survey public-use records",
+      "uncited": []
+    },
+    {
+      "checks_only": true,
+      "files": [
+        {
+          "name": "ce.data.0.AllCESSeries",
+          "sha256": "9208e4a7e0aebbc8a0df78e08cfe401def9833811c8c175e944656e60a48bae3"
+        },
+        {
+          "name": "ce.industry",
+          "sha256": "9ad5e0a5426fcbe71d98510e04256bc08fc0e0758427fd4b0c26d8b6358290f2"
+        }
+      ],
+      "id": "bls_ces",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Labor Statistics",
+      "release": "2026-12",
+      "retrieved": "2026-12-18",
+      "source_type": "statistical_table",
+      "title": "Jobs by industry, monthly",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "cu.data.0.Current",
+          "sha256": "75152436290ad27404da08e0c2194d8fdd1ff2d1fad522a9c189a3d6c891a0bb"
+        }
+      ],
+      "id": "bls_cpi",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Labor Statistics",
+      "release": "2026-12",
+      "retrieved": "2026-12-18",
+      "source_type": "statistical_table",
+      "title": "Consumer prices by category, monthly",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "jt.data.1.AllItems",
+          "sha256": "e83c17f5f9d4597345485c41afb5704187e93531e26c74740b80c3f12a0f3670"
+        }
+      ],
+      "id": "bls_jolts",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Labor Statistics",
+      "release": "2026-12",
+      "retrieved": "2026-12-17",
+      "source_type": "statistical_table",
+      "title": "Job openings and labor turnover",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "2023-33.zip",
+          "sha256": "ae90a2ce9fcdf9031e76fa3a68835d1e1d89d8341fd37029da8fe069b68a72f0"
+        }
+      ],
+      "id": "bls_nem",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Labor Statistics",
+      "release": "2023",
+      "retrieved": "2026-12-17",
+      "source_type": "statistical_table",
+      "title": "Employment by industry and occupation",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "oesm23all.zip",
+          "sha256": "9e0d5a320c7189b449708d4223c89bf7e8be1a6dd28613e1f1972d3b5dd60f2b"
+        }
+      ],
+      "id": "bls_oews",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Labor Statistics",
+      "release": "2023-05",
+      "retrieved": "2026-12-17",
+      "source_type": "statistical_table",
+      "title": "Occupational employment and wages, by industry and state",
+      "uncited": []
+    },
+    {
+      "checks_only": true,
+      "files": [
+        {
+          "name": "pc.data.0.Current",
+          "sha256": "e58f6c7d8f71193101dea4795505e949cbab165fdd595eededac3679686af31c"
+        }
+      ],
+      "id": "bls_ppi",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Labor Statistics",
+      "release": "2026-12",
+      "retrieved": "2026-12-18",
+      "source_type": "statistical_table",
+      "title": "Producer prices by industry, monthly",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "csv_hus.zip",
+          "sha256": "32c4331bd0fa969c11a056a854a87bcc167a1f95e7bcd51ab2dce596d81d1bb0"
+        },
+        {
+          "name": "csv_pus.zip",
+          "sha256": "98b6ecb14b4830d1f2b54c265a5bd997828415c2dab14e17369c40e98b78d9d4"
+        }
+      ],
+      "id": "census_acs_pums",
+      "licence": "US government work, public domain",
+      "publisher": "Census Bureau",
+      "release": "2023",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_microdata",
+      "title": "American Community Survey public-use records, one year",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "AI%20Core%20Questions.xlsx",
+          "sha256": "e058a098af64427b0cf0c1455435023aeb9a84142a55175d322687e61a3da3ce"
+        }
+      ],
+      "id": "census_btos",
+      "licence": "US government work, public domain",
+      "publisher": "Census Bureau",
+      "release": "2025-10",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_table",
+      "title": "Business Trends and Outlook Survey answers about AI by sector",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "EC2200SIZECONCEN.zip",
+          "sha256": "36d2e51cfb82adc9187c6f0a8fdfcd29ce0d3418e6b4d00e085d0c609e24ce30"
+        }
+      ],
+      "id": "census_concentration",
+      "licence": "US government work, public domain",
+      "publisher": "Census Bureau",
+      "release": "2022",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_table",
+      "title": "Share of sales made by the largest companies, by industry",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "asecpub24csv.zip",
+          "sha256": "cdb39cdac34bef99dd0940ab28e306f692404c2eea44d85dfd634214872a0a09"
+        }
+      ],
+      "id": "census_cps_asec",
+      "licence": "US government work, public domain",
+      "publisher": "Census Bureau",
+      "release": "2024-03",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_microdata",
+      "title": "Current Population Survey annual supplement",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "apr21pub.csv",
+          "sha256": "acb9ce34c476dfebe903a5e3d0a66d09603a3d34e4b5c8ac2a929b1ed8bb06da"
+        },
+        {
+          "name": "apr22pub.csv",
+          "sha256": "f703c842b0247a051d827f856fe6a611df86fe452cf5d6b2a0a578dda5e33fab"
+        },
+        {
+          "name": "apr23pub.csv",
+          "sha256": "6c7d16f8181d3331409f76df31dec5ad478eef8e857da76cd1e2f7a717129ac9"
+        },
+        {
+          "name": "aug21pub.csv",
+          "sha256": "473cd2cd6d2a8d70b9ed479d745da22fd5abccf781eedff41cd96ba69e838ffb"
+        },
+        {
+          "name": "aug22pub.csv",
+          "sha256": "e6a7d64249debea9c1f0df8389985c9151bd1fdb147f2890afe8880552f2eef8"
+        },
+        {
+          "name": "aug23pub.csv",
+          "sha256": "95a6a7f1153a2266be5f249f29d8aac8cc073f9ec2d0af7e2f584a556b3399f2"
+        },
+        {
+          "name": "dec21pub.csv",
+          "sha256": "6dd7965dd22429981d857a245025d4968df37e5e045c752d5104dc47a5d71706"
+        },
+        {
+          "name": "dec22pub.csv",
+          "sha256": "1e1e7e287f74bdeb80726814a7b4bc980a8092499d54eb653e0e867caeee5aa4"
+        },
+        {
+          "name": "dec23pub.csv",
+          "sha256": "2566d280aea7d910cebab630153b3ca35521b1a7de6dcf8f0d906e2c91de3655"
+        },
+        {
+          "name": "feb21pub.csv",
+          "sha256": "ea0f8be8cc87be81ed3bd95f926752f08f2dadffb78bbff913ec3518ef578a15"
+        },
+        {
+          "name": "feb22pub.csv",
+          "sha256": "0688168eacc988232dc41cf6580ca10a04b9981c885aba261776482b59d49ed7"
+        },
+        {
+          "name": "feb23pub.csv",
+          "sha256": "8bcc0d3e7a36c816bb458c3afaafb75882a09febf6cf9004e7e4654eec491622"
+        },
+        {
+          "name": "jan21pub.csv",
+          "sha256": "037adbb3d4c3510aea375d00fe1c9b2cc0700ec5f703c413e45ae20510ff8b26"
+        },
+        {
+          "name": "jan22pub.csv",
+          "sha256": "bea6297cb4e30a9c6b96d3d59ca981dbf48a8aa076a35d6c4bd4b28a9d240865"
+        },
+        {
+          "name": "jan23pub.csv",
+          "sha256": "2147f0bf105e084be13f65664a6198c3733efb24d16ef403d3cb416ea137a5e2"
+        },
+        {
+          "name": "jul21pub.csv",
+          "sha256": "4d47e2c2059ff5a49163079e47a3fb03d27cb1e8a3dbaae02acbaa15e49bc471"
+        },
+        {
+          "name": "jul22pub.csv",
+          "sha256": "7604ea768bc8810adcd89ddbdeaea16af6b048abc52eaed2d45b9802fa04f61b"
+        },
+        {
+          "name": "jul23pub.csv",
+          "sha256": "e2e86a17a266b8a22bb8e11553a319991bd1f0b5a566531687efa3fa69fc1ff8"
+        },
+        {
+          "name": "jun21pub.csv",
+          "sha256": "2fa435433b4d5cdfdff451279359cc418aa6b40a4ae964c9c37b1dcaf5e0c721"
+        },
+        {
+          "name": "jun22pub.csv",
+          "sha256": "9a35679d222734d74744535205bf63cc56e8af2f0b0ed21a1594c25a0c939057"
+        },
+        {
+          "name": "jun23pub.csv",
+          "sha256": "5034f9d139ef701dab68c47108e284d25b56be0f90cbf104565d3fef59a817be"
+        },
+        {
+          "name": "mar21pub.csv",
+          "sha256": "fe42425a1268d4fc0f10b5a9a8babb10a8daad6f01515908004ccec3015152e0"
+        },
+        {
+          "name": "mar22pub.csv",
+          "sha256": "44a5f736a1167e40aa84c04454907e8d80a5271c8db8331536c8f24388ffa6e0"
+        },
+        {
+          "name": "mar23pub.csv",
+          "sha256": "9fe3cef04404e70dc26a2eead8c8ba27c0e57b99c7b96049a3750371f3f93b7f"
+        },
+        {
+          "name": "may21pub.csv",
+          "sha256": "d55824af6d8b7d052e18c22508b0f28e6d1a896bdb2755995ebe4d0995ad8309"
+        },
+        {
+          "name": "may22pub.csv",
+          "sha256": "6c326fece985e43e038be49d412e6fed57ace2d8bab489fe38f9cc56e74ba465"
+        },
+        {
+          "name": "may23pub.csv",
+          "sha256": "959604fb41d16d0fc8e0bf69afd3811dcc48a830c48e56d340c8ca0f01e68fbb"
+        },
+        {
+          "name": "nov21pub.csv",
+          "sha256": "97f809beaa8230b4d38c25332f92a543b13559dfff1174814519c453c775e73d"
+        },
+        {
+          "name": "nov22pub.csv",
+          "sha256": "05e4d726715fd6f251b9d3b712fcb34075f241e8916b80f8c96af839d857432b"
+        },
+        {
+          "name": "nov23pub.csv",
+          "sha256": "3d52a93e7cdbfa9bac36ae947a3098aa1d971c165a030da8a700303a36e9c862"
+        },
+        {
+          "name": "oct21pub.csv",
+          "sha256": "ca3259ccd626645367e5f3e56d83a2115c369c096ed06d7fb153edae6dc8d384"
+        },
+        {
+          "name": "oct22pub.csv",
+          "sha256": "3bb40ae9d932cdf15d77b8317ad6d9085c16ea0b9c80e9ff3b36b5400a174ae2"
+        },
+        {
+          "name": "oct23pub.csv",
+          "sha256": "e63cb87b2be51d3fd5d9c4e65ea628c9904fd81bd26c79afcbea9c77eea1c22c"
+        },
+        {
+          "name": "sep21pub.csv",
+          "sha256": "b1199c9b8e089b6975cd6472f3f70bbda8836038d37c0dc852999a0b9c3c83c6"
+        },
+        {
+          "name": "sep22pub.csv",
+          "sha256": "6609949ab65916a53c3fce8303996263cd6d983f7e3e3bfa6119b3ec51791c7b"
+        },
+        {
+          "name": "sep23pub.csv",
+          "sha256": "8c0b99458f068d2ae67dec7aa990b1c78103c8ca42dd9144edd9558f3eee20df"
+        }
+      ],
+      "id": "census_cps_basic",
+      "licence": "US government work, public domain",
+      "publisher": "Census Bureau",
+      "release": "2021-2023",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_microdata",
+      "title": "Current Population Survey monthly records",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "pu2024_csv.zip",
+          "sha256": "3a78b26988c76c02b9e206f72507390fb6ec9dac7974ec31aa90abc9d9809764"
+        }
+      ],
+      "id": "census_sipp",
+      "licence": "US government work, public domain",
+      "publisher": "Census Bureau",
+      "release": "2024",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_microdata",
+      "title": "Survey of Income and Program Participation",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "us_state_naics_detailedsizes_2022.xlsx",
+          "sha256": "99703cffe77245788d73375f00519a61b676a32e55b1409fa6eeadfd4d148291"
+        }
+      ],
+      "id": "census_susb",
+      "licence": "US government work, public domain",
+      "publisher": "Census Bureau",
+      "release": "2022",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_table",
+      "title": "Companies by size and industry",
+      "uncited": []
+    },
+    {
+      "checks_only": true,
+      "files": [
+        {
+          "name": "summary",
+          "sha256": "9fd3d170d9b2bef887b177c6ed3b700232e1e7d59c51842e43a1488f01303b23"
+        }
+      ],
+      "id": "fdic_branches",
+      "licence": "US government work, public domain",
+      "publisher": "Federal Deposit Insurance Corporation",
+      "release": "2026-12",
+      "retrieved": "2026-12-16",
+      "source_type": "administrative",
+      "title": "Bank branches by year",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "z1_csv_files.zip",
+          "sha256": "a0a65e28e010c795004c9cd798e354a5b54aa290bdd142939e1a135e7a7a8f4d"
+        }
+      ],
+      "id": "fed_financial_accounts",
+      "licence": "US government work, public domain",
+      "publisher": "Federal Reserve Board",
+      "release": "2025-09",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_table",
+      "title": "Financial Accounts of the United States",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "scf2022s.zip",
+          "sha256": "409e6811df895766d50b2f597c10b1b3c5813e7d3e0e45d910ad26c0cb07f4eb"
+        },
+        {
+          "name": "scfp2022excel.zip",
+          "sha256": "5f73e38bc9260cb0a4aa132fb62db460644c357a4f2a4ea3a6ba81e89c0115f4"
+        }
+      ],
+      "id": "fed_scf",
+      "licence": "US government work, public domain",
+      "publisher": "Federal Reserve Board",
+      "release": "2022",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_microdata",
+      "title": "Survey of Consumer Finances",
+      "uncited": []
+    },
+    {
+      "checks_only": true,
+      "files": [
+        {
+          "name": "oes99nat.zip",
+          "sha256": "a27c92a19a0e2fc73f37520798046de5884d441e2c9be8c5a2a717b7ef7dca08"
+        },
+        {
+          "name": "oesm08nat.zip",
+          "sha256": "76a8967b13828b665dc1a9fc1d94197f3695d7af74e10b4124d69d7533700fc9"
+        }
+      ],
+      "id": "historical_tellers",
+      "licence": "US government work, public domain",
+      "publisher": "Bureau of Labor Statistics",
+      "release": "2008-05",
+      "retrieved": "2026-12-17",
+      "source_type": "statistical_table",
+      "title": "Bank tellers by year",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "db_29_0_text.zip",
+          "sha256": "ebf4237f614f9d34ad83edd837da3eac19dec280998bfeea5b73f740fab34777"
+        }
+      ],
+      "id": "onet_db",
+      "licence": "Creative Commons Attribution 4.0: credit the US Department of Labor",
+      "publisher": "US Department of Labor",
+      "release": "29.0",
+      "retrieved": "2026-12-16",
+      "source_type": "statistical_table",
+      "title": "O*NET occupational database",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "06.yaml",
+          "sha256": "583e8a2b3c57f9904d81aad8c8576a9ce36b172fe33b2cc359fb96de04611363"
+        },
+        {
+          "name": "39.yaml",
+          "sha256": "568289af389e0e0116620102d900ffc2ce262d4bfeda4f3efd8844e7e924e6ae"
+        }
+      ],
+      "id": "rules_licensing",
+      "licence": "US government work, public domain",
+      "publisher": "State licensing boards",
+      "release": "2023",
+      "retrieved": null,
+      "source_type": "law",
+      "title": "Occupations that need a licence, by state",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "06.yaml",
+          "sha256": "0da84f7614a472218fe4f9f628485e2f86f2ba6b891804b5f933dbf6633fb32b"
+        },
+        {
+          "name": "39.yaml",
+          "sha256": "9f29ef27fb451c86747f84401e39bccde35fac42375214d36360bddbcea7f3f1"
+        }
+      ],
+      "id": "rules_pay",
+      "licence": "US government work, public domain",
+      "publisher": "US Department of Labor and state legislatures",
+      "release": "2023",
+      "retrieved": null,
+      "source_type": "law",
+      "title": "Minimum wage by state",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "ssa.yaml",
+          "sha256": "da903b89b4c80d465df22709ed967d3485292cc05ab607f198508038cf9296dc"
+        }
+      ],
+      "id": "rules_ssa",
+      "licence": "US government work, public domain",
+      "publisher": "Social Security Administration",
+      "release": "2023",
+      "retrieved": null,
+      "source_type": "law",
+      "title": "Social Security retirement benefit rules",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "federal.yaml",
+          "sha256": "5d69e5b0c416f35704f0ce4bdb387f8fc901c144dd6b3bb3ddcd21782d833306"
+        },
+        {
+          "name": "state_06.yaml",
+          "sha256": "19b5bda89c714c1d08156630152690d6308713645cdfda435f4b02538887374d"
+        },
+        {
+          "name": "state_39.yaml",
+          "sha256": "73a7bc0a71ab5ceb68a9b7bee0e45c3e69e60eb41746ccfb13226ef1f2d319d3"
+        }
+      ],
+      "id": "rules_tax",
+      "licence": "US government work, public domain",
+      "publisher": "Internal Revenue Service and state revenue departments",
+      "release": "2023",
+      "retrieved": null,
+      "source_type": "law",
+      "title": "Federal and state income and payroll tax rules",
+      "uncited": []
+    },
+    {
+      "checks_only": false,
+      "files": [
+        {
+          "name": "06.yaml",
+          "sha256": "de1de5f2e5af2f1014c311cdb8584389d152e53d478bef7b74c61a8e7a0ef3c7"
+        },
+        {
+          "name": "39.yaml",
+          "sha256": "fcaf731dd4c47bb457d8990a3c56b533ec7730777aa1d9efb8fea09e9c65b83c"
+        }
+      ],
+      "id": "rules_ui",
+      "licence": "US government work, public domain",
+      "publisher": "State legislatures",
+      "release": "2023",
+      "retrieved": null,
+      "source_type": "law",
+      "title": "Unemployment benefit rules by state",
+      "uncited": []
+    }
+  ]
+}
