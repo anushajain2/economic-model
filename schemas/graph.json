@@ -2474,16 +2474,16 @@
   },
   {
    "id": "parameter.dividends.foreign_share",
-   "label": "Share of dividends paid to owners abroad",
+   "label": "Share of what companies and businesses pay their owners that goes abroad",
    "unit": null,
    "kind": "data",
-   "formula_words": "Share of dividends paid to owners abroad",
+   "formula_words": "Share of what companies and businesses pay their owners that goes abroad",
    "formula_tex": null,
    "inputs": [],
    "start": [],
    "leaf": {
     "kind": "data",
-    "ref": "Shares of US companies owned abroad at the end of 2023, from the Federal Reserve's Financial Accounts, table L.224. The range covers each year from 2013 to 2024",
+    "ref": "Dividends paid abroad in 2023, out of those and everything paid to owners at home, including profit of people who run their own business: national accounts tables 1.10, 2.1 and 7.10. The range uses the lowest and highest share of US company shares owned abroad in 2013 to 2024, from the Federal Reserve's Financial Accounts, table L.224, in place of the share of dividends",
     "url": null
    }
   },

@@ -36,12 +36,17 @@ def require(checks: Sequence[CrossCheck]) -> None:
         raise CrossCheckError("; ".join(lines))
 
 
+def _shown(value: float) -> str:
+    """Amounts as whole numbers, and shares with three decimals."""
+    return f"{value:,.0f}" if abs(value) > 1 else f"{value:.3f}"
+
+
 def report(checks: Sequence[CrossCheck], changes: pd.DataFrame, filled: pd.DataFrame) -> str:
     """The report as plain Markdown, the same for the same inputs."""
     lines = ["# How the published tables were made to agree", "", "## Cross-checks", ""]
     lines += ["| Total | Ours | Published | Gap | Allowed |", "| --- | --- | --- | --- | --- |"]
     lines += [
-        f"| {c.name} | {c.ours:,.0f} | {c.published:,.0f} | {c.gap:.2%}"
+        f"| {c.name} | {_shown(c.ours)} | {_shown(c.published)} | {c.gap:.2%}"
         f"{'' if c.passed else ' (failed)'} | {c.tolerance:.1%} |"
         for c in checks
     ]

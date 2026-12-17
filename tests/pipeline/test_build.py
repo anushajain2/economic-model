@@ -23,6 +23,7 @@ from tests.pipeline.test_laws import toy_files, write
 
 TABLES = country.tables()
 PARAMS = {
+    "dividends.foreign_share": 0.18 / (0.18 + 0.9 * 0.82 + 1),
     "tax.corporate_rate": 0.21,
     "adoption.ready_small": 0.5,
     "adoption.ready_medium": 0.8,

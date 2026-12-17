@@ -178,6 +178,12 @@ def build_base(
             incomes.owned_abroad(tables["share_ownership"]),
             0.1,
         ),
+        CrossCheck(
+            "Share of payouts going abroad: the model's setting against the accounts",
+            params["dividends.foreign_share"],
+            totals.owners.foreign_share,
+            0.02,
+        ),
         # Ours leave out tax on capital gains, and have no deductions for mortgages or gifts.
         CrossCheck(
             "Federal income tax before credits paid out, against the national total",
