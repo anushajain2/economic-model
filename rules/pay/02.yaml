@@ -1,0 +1,19 @@
+# Lowest hourly pay allowed in Alaska on 1 January 2023. Local rates are left out.
+family: minimum_wage
+state: "02" # Alaska
+effective: "2023-01-01"
+citation: "Alaska minimum wage law, as listed by the US Department of Labor"
+hourly: 10.85
+
+sources:
+  hourly:
+    - document: dol_history
+      at: "Last table, 2023 column, row Alaska"
+
+documents:
+  dol_history:
+    title: "Changes in Basic Minimum Wages in Non-Farm Employment Under State Law: Selected Years 1968 to 2024"
+    publisher: "US Department of Labor, Wage and Hour Division"
+    url: https://www.dol.gov/agencies/whd/state/minimum-wage/history
+    read_on: 2026-12-18
+    sha256: 3521885c2f61333a8280dc33bd28905596c971aa8e4fa841b1b4634714feedca

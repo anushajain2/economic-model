@@ -1,7 +1,20 @@
-# Not usable yet: fill every empty value from the law, then delete the placeholder line.
+# Lowest hourly pay allowed in Ohio on 1 January 2023. Local rates are left out.
 family: minimum_wage
-placeholder: true
 state: "39" # Ohio
 effective: "2023-01-01"
-citation: "To be added: section of the Ohio minimum wage law"
-hourly: null
+citation: "Ohio minimum wage law, as listed by the US Department of Labor"
+notes: "The rate for all but the smallest employers."
+hourly: 10.10
+
+sources:
+  hourly:
+    - document: dol_history
+      at: "Last table, 2023 column, row Ohio"
+
+documents:
+  dol_history:
+    title: "Changes in Basic Minimum Wages in Non-Farm Employment Under State Law: Selected Years 1968 to 2024"
+    publisher: "US Department of Labor, Wage and Hour Division"
+    url: https://www.dol.gov/agencies/whd/state/minimum-wage/history
+    read_on: 2026-12-18
+    sha256: 3521885c2f61333a8280dc33bd28905596c971aa8e4fa841b1b4634714feedca

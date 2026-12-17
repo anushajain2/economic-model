@@ -1,0 +1,21 @@
+# Lowest hourly pay allowed in Florida on 1 January 2023. Local rates are left out.
+family: minimum_wage
+state: "12" # Florida
+effective: "2023-01-01"
+citation: "Florida Constitution, Article X, section 24"
+notes: "It rose to $12.00 on September 30, 2023."
+hourly: 11.00
+
+sources:
+  hourly:
+    - document: state_notice_FL
+      at: "Article X, section 24(c)"
+      worked_out: "$10 from September 30, 2021 + $1 on September 30, 2022 = $11"
+
+documents:
+  state_notice_FL:
+    title: "The Florida Constitution"
+    publisher: "The Florida Senate"
+    url: https://www.flsenate.gov/Laws/Constitution
+    read_on: 2026-12-18
+    sha256: 024f585be2f2ccab337c30442303becb34be516c54b0b9eec05ad7a5027d0298

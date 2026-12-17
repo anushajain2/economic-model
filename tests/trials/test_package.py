@@ -1,7 +1,6 @@
 """Limits, reasoned estimates and the numbers the model reads."""
 
 import math
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -10,13 +9,10 @@ from ripple_engine.conventions import ActivityStatus
 from ripple_engine.types import SparseMatrix
 
 from pipeline.build import BaseYearData
-from pipeline.laws import Licensing, read_laws
 from pipeline.parse.onet_db import CONTEXT
 from pipeline.tasks import TaskTable
-from tests.fixtures import country
 from tests.fixtures.fake_ai import FakeAI, gives
 from tests.pipeline.test_build import build
-from tests.pipeline.test_laws import toy_files, write
 from trials.aggregate import Measured
 from trials.limits import (
     LimitRules,
@@ -76,17 +72,16 @@ def test_jobs_without_ratings_borrow_from_their_closest_relatives() -> None:
         ratings(given, ["Sunshine"], JOBS)
 
 
-def test_licences_count_where_people_live(tmp_path: Path) -> None:
-    laws = [one for one in read_laws(write(tmp_path, toy_files())) if isinstance(one, Licensing)]
-    changed = [
-        one.model_copy(update={"occupations": ("25-2021",) if one.state == "06" else ()})
-        for one in laws
-    ]
-    found = licensed_share(changed, country.STATES, JOBS, np.array([300.0, 100.0]))
-    np.testing.assert_allclose(found, [0, 0.75, 0])
-    with pytest.raises(ValueError, match="no licensing law for 39"):
-        licensed_share(changed[:1] if changed[0].state == "06" else changed[1:],
-                       country.STATES, JOBS, np.ones(2))  # fmt: skip
+def test_share_of_each_job_that_needs_a_licence() -> None:
+    """One survey code covers two jobs. Jobs the survey doesn't show borrow from relatives."""
+    table = pd.DataFrame(
+        {"census": ["0010", "2300"], "workers": [100.0, 50.0], "licensed": [10.0, 40.0]}
+    )
+    codes = pd.DataFrame({"census": ["0010", "2300"], "standard": ["1110XX", "252021"]})
+    occupations = ("11-1011", "11-1021", "11-2021", "25-2021")
+    jobs = pd.Series([1.0, 3.0, 1.0, 5.0], index=occupations)
+    found = licensed_share(table, codes, occupations, jobs)
+    np.testing.assert_allclose(found, [0.1, 0.1, 0.1, 0.8])
 
 
 def small_tasks() -> TaskTable:

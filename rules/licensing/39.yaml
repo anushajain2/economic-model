@@ -1,7 +1,0 @@
-# Not usable yet: fill every empty value from the law, then delete the placeholder line.
-family: licensing
-placeholder: true
-state: "39" # Ohio
-effective: "2023-01-01"
-citation: "To be added: Ohio licensing boards"
-occupations: null # codes such as "00-0000"

@@ -57,7 +57,7 @@ def cache(tmp_path: Path) -> Path:
 
 def test_every_source_loads_and_points_at_files() -> None:
     sources = load_sources()
-    assert len(sources) == 31
+    assert len(sources) == 30
     for source in sources:
         kept_here = source.source_type in (SourceType.LAW, SourceType.PRICE_LIST)
         assert bool(source.urls) != kept_here, source.id
@@ -234,4 +234,4 @@ def test_law_command_lists_what_is_left(monkeypatch: pytest.MonkeyPatch, tmp_pat
     monkeypatch.setattr(cli, "say", said.append)
     assert cli.main(["laws"]) == 1
     assert "rules/ui/39.yaml" in said
-    assert said[-1] == f"{4 * 51 + 2} law files still to fill in"
+    assert said[-1] == f"{3 * 51 + 2} law files still to fill in"

@@ -1,0 +1,40 @@
+# Unemployment benefits in New Hampshire for new claims in January 2023, for someone paid the same all
+# year and without children. Money for dependents is left out.
+family: unemployment_benefit
+state: "33" # New Hampshire
+effective: "2023-01-01"
+citation: "New Hampshire unemployment insurance law, as compiled by the US Department of Labor"
+notes: "The law's schedule runs from 1.0% to 1.1% of a year's pay."
+share_of_weekly_wage: 0.535
+minimum_weekly: 32
+maximum_weekly: 427
+maximum_weeks: 26
+
+sources:
+  share_of_weekly_wage:
+    - document: comparison
+      at: "Table 3-5, row NH, page 3-12"
+      worked_out: "$427 for someone paid $41,500 a year, or $798.08 a week"
+  minimum_weekly:
+    - document: provisions
+      at: "Row NH, page 3"
+  maximum_weekly:
+    - document: provisions
+      at: "Row NH, page 3"
+  maximum_weeks:
+    - document: provisions
+      at: "Row NH, page 3"
+
+documents:
+  comparison:
+    title: "Comparison of State Unemployment Insurance Laws 2023, Chapter 3: Monetary Entitlement"
+    publisher: "US Department of Labor, Employment and Training Administration"
+    url: https://oui.doleta.gov/unemploy/pdf/uilawcompar/2023/monetary.pdf
+    read_on: 2026-12-18
+    sha256: 6a6f31f05d67cfdfa2a296e26a86ff178c94fb47482960b54d7e9ff11cf1c3e2
+  provisions:
+    title: "Significant Provisions of State Unemployment Insurance Laws, Effective January 2023"
+    publisher: "US Department of Labor, Employment and Training Administration"
+    url: https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/January2023.pdf
+    read_on: 2026-12-18
+    sha256: e296cfca87d7e7f7351d787e46fc1bc7e08287a62a6e9f212443ae04db5c7e5e

@@ -106,11 +106,6 @@ def toy_files(law: RulesArrays = toy.FULL) -> dict[str, dict[str, Any]]:
             "state": state,
             "hourly": float(law.min_wage[row]),
         }
-        files[f"licensing/{state}.yaml"] = {
-            "family": "licensing",
-            "state": state,
-            "occupations": ["00-0001"],
-        }
     return {place: sourced(content) for place, content in files.items()}
 
 

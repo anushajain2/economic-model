@@ -1,0 +1,20 @@
+# Lowest hourly pay allowed in New York on 1 January 2023. Local rates are left out.
+family: minimum_wage
+state: "36" # New York
+effective: "2023-01-01"
+citation: "New York minimum wage law, as published by the state"
+notes: "The rate outside New York City, Long Island and Westchester, where it was $15.00."
+hourly: 14.20
+
+sources:
+  hourly:
+    - document: state_notice_NY
+      at: "First paragraphs and the table: $14.20 from December 31, 2022 outside New York City, Long Island and Westchester"
+
+documents:
+  state_notice_NY:
+    title: "New York State Department of Labor announces next steps in $15 minimum hourly wage phase-in for counties upstate"
+    publisher: "New York State Department of Labor"
+    url: https://dol.ny.gov/system/files/documents/2022/09/new-york-state-department-of-labor-announces-next-steps-in-15-minimum-hourly-wage-phase-in-for-counties-upstate.pdf
+    read_on: 2026-12-18
+    sha256: 7e519f5e84becb3dfbb341064ab84cf3433257bc9a1b0a1b126ab818477c0d79

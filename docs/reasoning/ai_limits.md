@@ -8,7 +8,7 @@ Trials measure how much time AI saves on a piece of work done at a desk. Four th
 | --- | --- | --- | --- |
 | Hands or presence | Software saves no time | none | none |
 | Face to face | Saving falls by this share x how much the job deals with people in person | 0.8 | 0.6 to 1 |
-| Licensed sign-off | Saving falls by this share x the part of the job's workers who live where a licence is required | 0.3 | 0.15 to 0.5 |
+| Licensed sign-off | Saving falls by this share x the part of the job's workers who say their job requires a licence from a government | 0.3 | 0.15 to 0.5 |
 | Costly mistakes | Saving falls by this share x how serious mistakes are | 0.25 | 0.1 to 0.4 |
 
 ## Reasoning

@@ -16,9 +16,9 @@ from ripple_engine.types import ExposureArrays
 from pipeline.parse import save
 from pipeline.parse.onet_db import CONTEXT
 from pipeline.release import load_base, save_base
+from tests.fixtures import country
 from tests.fixtures.fake_ai import FakeAI, FakeBox, calls, gives, says
 from tests.pipeline.test_build import build
-from tests.pipeline.test_laws import toy_files, write
 from tests.trials.test_grading import DRAFT, VERDICT
 from trials import __main__ as steps
 from trials.archive import Archive
@@ -65,10 +65,10 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / "params" / "registry.yaml").write_bytes(
         (steps.ROOT / "params" / "registry.yaml").read_bytes()
     )
-    write(tmp_path / "rules", toy_files())
     rows = [(f"{job}.00", one, 3.0) for job in base.occupations for one in CONTEXT]
     table = pd.DataFrame(rows, columns=["onet_occupation", "element", "value"])
-    save({"work_context": table}, tmp_path / "tidy")
+    survey = {name: country.tables()[name] for name in ("licences", "occupation_codes")}
+    save({"work_context": table} | survey, tmp_path / "tidy")
     prices = [
         PostedPrice.model_validate(
             {"provider": one.provider, "version": one.version, "input": 2, "cached_input": 1,

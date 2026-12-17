@@ -1,0 +1,20 @@
+# Lowest hourly pay allowed in Oregon on 1 January 2023. Local rates are left out.
+family: minimum_wage
+state: "41" # Oregon
+effective: "2023-01-01"
+citation: "Oregon minimum wage law, as published by the state"
+notes: "The standard rate. It was $14.75 around Portland and $12.50 in nonurban counties."
+hourly: 13.50
+
+sources:
+  hourly:
+    - document: state_notice_OR
+      at: "Rate summary, July 1, 2022, standard rate"
+
+documents:
+  state_notice_OR:
+    title: "Minimum wage increase schedule"
+    publisher: "Oregon Bureau of Labor and Industries"
+    url: https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx
+    read_on: 2026-12-18
+    sha256: 37876681c3c7824152a3c985e8df4a1b9cc941fb528bb16cbc39e65246d859e6

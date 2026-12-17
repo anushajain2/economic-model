@@ -502,10 +502,27 @@ def test_moves_are_read_from_monthly_files(tmp_path: Path) -> None:
     for month, column, job in (("jan21", "peio1ocd", 10), ("feb21", "ptio1ocd", 20)):
         row = {"hrhhid2": "1", "pulineno": 1, "hryear4": 2021, "prtage": 40, "pesex": 1,
                "hrmonth": 1 if month == "jan21" else 2, "pemlr": 1, column: job, "puiodp1": 2,
-               "pwsswgt": 20_000, "hrhhid": "01"}  # fmt: skip
+               "pwsswgt": 20_000, "hrhhid": "01", "pecert1": 1, "pecert2": 1,
+               "pecert3": 1}  # fmt: skip
         write(tmp_path, f"{month}pub.csv", [row, row | {"pulineno": 2, "pwsswgt": -1}])
-    found = parse.parse_source("census_cps_basic", tmp_path)["occupation_moves"]
-    assert found.to_numpy().tolist() == [["0010", "0020", 2.0]]
+    tables = parse.parse_source("census_cps_basic", tmp_path)
+    assert tables["occupation_moves"].to_numpy().tolist() == [["0010", "0020", 2.0]]
+    assert tables["licences"]["licensed"].tolist() == [2.0, 2.0]
+
+
+def test_licences_are_counted_by_occupation() -> None:
+    """Only licences that a government issues and the job requires count, for people in work."""
+    heads = ["occupation", "work", "licence", "by_government", "for_job", "weight"]
+    rows = [
+        (10, 1, 1, 1, 1, 3.0),
+        (10, 2, 1, 1, 2, 1.0),  # the job doesn't need it
+        (10, 1, 1, 2, 1, 1.0),  # a private certificate
+        (10, 1, 2, -1, -1, 5.0),
+        (10, 3, 1, 1, 1, 9.0),  # out of work
+        (20, 1, 2, -1, -1, 4.0),
+    ]
+    found = census_cps_basic.licences(pd.DataFrame(rows, columns=heads))
+    assert found.to_numpy().tolist() == [["0010", 10.0, 3.0], ["0020", 4.0, 0.0]]
 
 
 # --- companies ---

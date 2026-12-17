@@ -1,0 +1,46 @@
+# Unemployment benefits in Idaho for new claims in January 2023, for someone paid the same all
+# year and without children. Money for dependents is left out.
+family: unemployment_benefit
+state: "16" # Idaho
+effective: "2023-01-01"
+citation: "Idaho unemployment insurance law, as compiled by the US Department of Labor"
+notes: "For someone paid the same all year while unemployment is 2.9% or less. Up to 26 weeks when it is higher."
+share_of_weekly_wage: 0.5
+minimum_weekly: 72
+maximum_weekly: 532
+maximum_weeks: 20
+
+sources:
+  share_of_weekly_wage:
+    - document: comparison
+      at: "Table 3-5, row ID, page 3-11"
+      worked_out: "1/26 of 13 weeks' pay is 50.00% of a week's pay"
+  minimum_weekly:
+    - document: provisions
+      at: "Row ID, page 2"
+  maximum_weekly:
+    - document: provisions
+      at: "Row ID, page 2"
+  maximum_weeks:
+    - document: idaho_guide
+      at: "Chart on page 21, highest ratio and lowest unemployment rate"
+
+documents:
+  comparison:
+    title: "Comparison of State Unemployment Insurance Laws 2023, Chapter 3: Monetary Entitlement"
+    publisher: "US Department of Labor, Employment and Training Administration"
+    url: https://oui.doleta.gov/unemploy/pdf/uilawcompar/2023/monetary.pdf
+    read_on: 2026-12-18
+    sha256: 6a6f31f05d67cfdfa2a296e26a86ff178c94fb47482960b54d7e9ff11cf1c3e2
+  provisions:
+    title: "Significant Provisions of State Unemployment Insurance Laws, Effective January 2023"
+    publisher: "US Department of Labor, Employment and Training Administration"
+    url: https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/January2023.pdf
+    read_on: 2026-12-18
+    sha256: e296cfca87d7e7f7351d787e46fc1bc7e08287a62a6e9f212443ae04db5c7e5e
+  idaho_guide:
+    title: "Unemployment Insurance Claimant Guide"
+    publisher: "Idaho Department of Labor"
+    url: https://www.labor.idaho.gov/wp-content/uploads/publications//UIClaimant_Booklet.pdf?v=122822
+    read_on: 2026-12-18
+    sha256: c80aacd25d2be0b8720c3cae6620a87d9e4857e2d0a7f74bb766b8a4343bfaaf

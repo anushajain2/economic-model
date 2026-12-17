@@ -1,0 +1,20 @@
+# Lowest hourly pay allowed in Connecticut on 1 January 2023. Local rates are left out.
+family: minimum_wage
+state: "09" # Connecticut
+effective: "2023-01-01"
+citation: "Connecticut minimum wage law, as published by the state"
+notes: "It rose to $15.00 on June 1, 2023."
+hourly: 14.00
+
+sources:
+  hourly:
+    - document: state_notice_CT
+      at: "Minimum wage in CT: $14.00 from July 1, 2022 to May 31, 2023"
+
+documents:
+  state_notice_CT:
+    title: "Wages and Workers' Compensation"
+    publisher: "Connecticut Department of Labor"
+    url: https://portal.ct.gov/dol/knowledge-base/articles/ct-jobs/wages-and-workers-compensation
+    read_on: 2026-12-18
+    sha256: da57c539b597e060bd120841cfc56acdf6065cad6fd9536c1d830a26aa08312f

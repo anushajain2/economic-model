@@ -9,8 +9,7 @@ import yaml
 from ripple_engine.conventions import FloatArray
 from ripple_engine.types import BoolArray, NonEmpty, Record, SparseMatrix
 
-from pipeline.crosswalks.occupations import onet_to_soc
-from pipeline.laws import Law, Licensing
+from pipeline.crosswalks.occupations import census_occ_to_soc, onet_to_soc
 from pipeline.tasks import TaskTable
 
 RULES = Path(__file__).parent / "limits.yaml"
@@ -55,15 +54,29 @@ def ratings(context: pd.DataFrame, names: Sequence[str], occupations: Sequence[s
 
 
 def licensed_share(
-    laws: Sequence[Law], states: Sequence[str], occupations: Sequence[str], jobs: FloatArray
+    licences: pd.DataFrame, codes: pd.DataFrame, occupations: Sequence[str], jobs: pd.Series
 ) -> FloatArray:
-    """Share of each occupation's workers who live where it needs a licence, [O]. jobs: [S]."""
-    needs = {law.state: set(law.occupations or ()) for law in laws if isinstance(law, Licensing)}
-    if missing := [state for state in states if state not in needs]:
-        raise ValueError(f"no licensing law for {', '.join(missing)}")
-    table = np.array([[job in needs[state] for job in occupations] for state in states])
-    share: FloatArray = (jobs / jobs.sum()) @ table
-    return share
+    """Share of each occupation's workers whose job requires a government licence, [O].
+
+    codes: the survey's own job codes and the standard ones. jobs: by occupation, to split codes
+    that cover several. Occupations the survey doesn't show get the share of those that share
+    the longest start of their code.
+    """
+    parts = census_occ_to_soc(licences["census"], codes, jobs).merge(licences, on="census")
+    parts["workers"] *= parts["share"]
+    parts["licensed"] *= parts["share"]
+    table = parts.groupby("occupation")[["workers", "licensed"]].sum()
+    table = table[table["workers"] > 0]
+    found = []
+    for code in occupations:
+        alike = table
+        for length in (7, 6, 5, 4, 2):
+            near = table[table.index.str[:length] == code[:length]]
+            if len(near):
+                alike = near
+                break
+        found.append(float(alike["licensed"].sum() / alike["workers"].sum()))
+    return np.array(found)
 
 
 def limit_discount(

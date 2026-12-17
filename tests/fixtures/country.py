@@ -234,6 +234,9 @@ def _work() -> dict[str, pd.DataFrame]:
         "occupation_moves": pd.DataFrame(
             {"before": ["0010", "0010"], "after": ["0010", "2300"], "people": [9.0, 1.0]}
         ),
+        "licences": pd.DataFrame(
+            {"census": ["0010", "2300"], "workers": [10.0, 10.0], "licensed": [0.0, 9.0]}
+        ),
         "occupation_codes": pd.DataFrame(
             {"census": ["0010", "2300", "6260"], "standard": [j.replace("-", "") for j in JOBS]}
         ),

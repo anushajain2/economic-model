@@ -1,0 +1,27 @@
+# Lowest hourly pay allowed in Idaho on 1 January 2023. Local rates are left out.
+family: minimum_wage
+state: "16" # Idaho
+effective: "2023-01-01"
+citation: "Fair Labor Standards Act, 29 U.S.C. 206(a)(1)(C)"
+hourly: 7.25
+
+sources:
+  hourly:
+    - document: code_206
+      at: "Section 206(a)(1)(C)"
+    - document: dol_history
+      at: "Last table, 2023 column, row Idaho"
+
+documents:
+  code_206:
+    title: "29 U.S.C. 206, Minimum wage (2023 edition)"
+    publisher: "Office of the Law Revision Counsel, US House of Representatives"
+    url: https://www.govinfo.gov/content/pkg/USCODE-2023-title29/pdf/USCODE-2023-title29-chap8-sec206.pdf
+    read_on: 2026-12-18
+    sha256: a5635c0640ca6af1aeb3d2a9b47b8a8fd96d756a4c276faf366a3a397f911fcf
+  dol_history:
+    title: "Changes in Basic Minimum Wages in Non-Farm Employment Under State Law: Selected Years 1968 to 2024"
+    publisher: "US Department of Labor, Wage and Hour Division"
+    url: https://www.dol.gov/agencies/whd/state/minimum-wage/history
+    read_on: 2026-12-18
+    sha256: 3521885c2f61333a8280dc33bd28905596c971aa8e4fa841b1b4634714feedca

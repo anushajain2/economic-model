@@ -1,0 +1,20 @@
+# Lowest hourly pay allowed in Nevada on 1 January 2023. Local rates are left out.
+family: minimum_wage
+state: "32" # Nevada
+effective: "2023-01-01"
+citation: "Nevada minimum wage law, as published by the state"
+notes: "Employers who offered health benefits could pay $9.50."
+hourly: 10.50
+
+sources:
+  hourly:
+    - document: state_notice_NV
+      at: "Rate for July 1, 2022 to June 30, 2023 without health benefits"
+
+documents:
+  state_notice_NV:
+    title: "Nevada's minimum wage and daily overtime rates to increase July 1, 2022"
+    publisher: "Nevada Department of Business and Industry"
+    url: https://www.business.nv.gov/news-media/press-releases/2022/labor/nevada-s-minimum-wage-and-daily-overtime-rates-to-increase-july-1-2022/
+    read_on: 2026-12-18
+    sha256: a43ac51dc339a4f2c63e69aaa792b84f8cdb5ebe76c674de88c7f29f7e71bba0

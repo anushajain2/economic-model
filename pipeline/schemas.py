@@ -138,6 +138,10 @@ SCHEMAS: dict[str, pa.DataFrameSchema] = {
         ["before", "after"],
         {"before": (TEXT, ANY), "after": (TEXT, ANY), "people": (NUMBER, POSITIVE)},
     ),
+    "licences": _table(
+        ["census"],
+        {"census": (TEXT, ANY), "workers": (NUMBER, POSITIVE), "licensed": (NUMBER, POSITIVE)},
+    ),
     "turnover": _table(
         ["industry", "measure"],
         {

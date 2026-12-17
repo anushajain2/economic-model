@@ -1,0 +1,20 @@
+# Lowest hourly pay allowed in District of Columbia on 1 January 2023. Local rates are left out.
+family: minimum_wage
+state: "11" # District of Columbia
+effective: "2023-01-01"
+citation: "District of Columbia minimum wage law, as published by the state"
+notes: "It rose to $17.00 on July 1, 2023."
+hourly: 16.10
+
+sources:
+  hourly:
+    - document: state_notice_DC
+      at: "First paragraph: the rate before July 1, 2023"
+
+documents:
+  state_notice_DC:
+    title: "Public notice: minimum wage increase, July 1, 2023"
+    publisher: "District of Columbia Department of Employment Services"
+    url: https://does.dc.gov/sites/default/files/dc/sites/does/publication/attachments/2023%20Minimum%20Wage%20Increase%20Notice%20FINAL.pdf
+    read_on: 2026-12-18
+    sha256: a11d2449ebc9cb581eefa4fb91d4e6c96f909cc11dd906dd1cfd305487dd9d02

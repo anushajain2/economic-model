@@ -1,4 +1,4 @@
-"""Which occupations people move between when they change jobs, from month to month."""
+"""Which occupations people move between when they change jobs, and which need a licence."""
 
 from pathlib import Path
 
@@ -18,9 +18,13 @@ _COLUMNS: Columns = {
     "occupation": ("PTIO1OCD", "PEIO1OCD"),
     "same_employer": "PUIODP1",
     "weight": "PWSSWGT",
+    "licence": "PECERT1",
+    "by_government": "PECERT2",
+    "for_job": "PECERT3",
 }
 AT_WORK, LOOKING = (1, 2), (3, 4)
 NEW_EMPLOYER = 2
+YES = 1
 MONTHS = 12
 WEIGHT_UNITS = 10_000  # the files write weights without their four decimals
 
@@ -31,7 +35,25 @@ def parse(folder: Path) -> dict[str, pd.DataFrame]:
         table = read_csv(file, _COLUMNS, name, text=("home", "home_2"))
         table["weight"] = table["weight"] / WEIGHT_UNITS
         parts.append(table[(table["occupation"] > 0) & (table["weight"] > 0)])
-    return {"occupation_moves": moves_between(pd.concat(parts, ignore_index=True))}
+    people = pd.concat(parts, ignore_index=True)
+    return {"occupation_moves": moves_between(people), "licences": licences(people)}
+
+
+def licences(people: pd.DataFrame) -> pd.DataFrame:
+    """Workers by occupation code, and those whose job requires a licence from a government.
+
+    Counts add up every month read, so only their ratio means something.
+    """
+    working = people[people["work"].isin(AT_WORK)]
+    needed = (working[["licence", "by_government", "for_job"]] == YES).all(axis=1)
+    found = pd.DataFrame(
+        {
+            "census": working["occupation"].astype(int).astype(str).str.zfill(4),
+            "workers": working["weight"].astype(float),
+            "licensed": working["weight"].where(needed, 0.0).astype(float),
+        }
+    )
+    return found.groupby("census", as_index=False).sum()
 
 
 def moves_between(people: pd.DataFrame) -> pd.DataFrame:

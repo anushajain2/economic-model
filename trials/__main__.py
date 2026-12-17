@@ -7,13 +7,13 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import yaml
 from ripple_engine.conventions import FloatArray, Level
 from ripple_engine.store import pack
 from ripple_engine.types import BoolArray, IntArray
 
 from pipeline.build import BaseYearData
-from pipeline.laws import read_laws
 from pipeline.parse import load
 from pipeline.registry import load_registry, values_at
 from pipeline.release import load_base
@@ -254,9 +254,12 @@ def results(dollars: float) -> int:
     measured = measure(graded, hours, len(systems), SEED)
     reasoned, near = _reason_all(base, measured.saving, physical, Wallet(dollars))
     saving, status, price = join(measured, reasoned, physical, near)
-    laws, jobs = read_laws(ROOT / "rules"), base.labour.emp_state.sum(axis=1)
-    context, rules = load(TIDY)["work_context"], read_rules()
-    licensed = licensed_share(laws, base.states, base.occupations, jobs)
+    tables, rules = load(TIDY), read_rules()
+    context = tables["work_context"]
+    jobs = pd.Series(base.labour.emp.sum(axis=0), index=base.occupations)
+    licensed = licensed_share(
+        tables["licences"], tables["occupation_codes"], base.occupations, jobs
+    )
     registry = load_registry(ROOT / "params" / "registry.yaml")
     discounts = [
         limit_discount(

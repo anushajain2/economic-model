@@ -192,14 +192,6 @@ class MinimumWage(Law):
     hourly: Dollars | None
 
 
-class Licensing(Law):
-    """Occupations that need a licence to sign off work."""
-
-    family: Literal["licensing"]
-    state: StateCode
-    occupations: tuple[Annotated[str, Field(pattern=r"^\d{2}-\d{4}$")], ...] | None
-
-
 # Where each kind of law lives, and the source that stands for it in the data manifest.
 FAMILIES: dict[type[Law], tuple[str, str]] = {
     FederalTax: ("tax/federal.yaml", "rules_tax"),
@@ -207,7 +199,6 @@ FAMILIES: dict[type[Law], tuple[str, str]] = {
     UnemploymentBenefit: ("ui/{state}.yaml", "rules_ui"),
     Retirement: ("ssa.yaml", "rules_ssa"),
     MinimumWage: ("pay/{state}.yaml", "rules_pay"),
-    Licensing: ("licensing/{state}.yaml", "rules_licensing"),
 }
 _BY_NAME = {get_args(family.model_fields["family"].annotation)[0]: family for family in FAMILIES}
 

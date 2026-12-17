@@ -1,0 +1,19 @@
+# Lowest hourly pay allowed in New Jersey on 1 January 2023. Local rates are left out.
+family: minimum_wage
+state: "34" # New Jersey
+effective: "2023-01-01"
+citation: "New Jersey minimum wage law, as listed by the US Department of Labor"
+hourly: 14.13
+
+sources:
+  hourly:
+    - document: dol_history
+      at: "Last table, 2023 column, row New Jersey"
+
+documents:
+  dol_history:
+    title: "Changes in Basic Minimum Wages in Non-Farm Employment Under State Law: Selected Years 1968 to 2024"
+    publisher: "US Department of Labor, Wage and Hour Division"
+    url: https://www.dol.gov/agencies/whd/state/minimum-wage/history
+    read_on: 2026-12-18
+    sha256: 3521885c2f61333a8280dc33bd28905596c971aa8e4fa841b1b4634714feedca
