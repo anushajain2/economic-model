@@ -76,6 +76,7 @@ def toy_snapshot(size: float = 1.0, copies: int = 1, rules: RulesArrays = law.SI
             import_share=toy.NO_IMPORTS,
             payout=np.full(3, to_households / (1 - FOREIGN_SHARE) / after_tax),
             corporate_share=np.full(3, CORPORATE_SHARE),
+            state_corporate_tax=np.zeros(3),
         ),
         "labour": LabourArrays(
             emp=jobs,

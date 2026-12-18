@@ -218,7 +218,10 @@ class EconomyArrays(ArrayBundle):
     final_demand: FloatArray = array("I", len(FinalDemand), unit=Unit.DOLLARS_PER_QUARTER)
     import_share: FloatArray = array("I", unit=Unit.FRACTION)
     payout: FloatArray = array("I", unit=Unit.FRACTION)  # of profit after tax
-    corporate_share: FloatArray = array("I", unit=Unit.FRACTION)  # of profit, made by corporations
+    # Share of profit taxed at the federal corporate rate, and state and local corporate tax per
+    # dollar of profit. Both are set so the base year pays the corporate tax it actually paid.
+    corporate_share: FloatArray = array("I", unit=Unit.FRACTION)
+    state_corporate_tax: FloatArray = array("I", unit=Unit.FRACTION)
 
 
 @dataclass(frozen=True, eq=False)

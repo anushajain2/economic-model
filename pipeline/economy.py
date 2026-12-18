@@ -5,7 +5,8 @@ commodity in the share of it that it makes, which turns them into industry-by-in
 and leaves every total as it was.
 """
 
-from collections.abc import Sequence
+import itertools
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -48,7 +49,6 @@ NATIONAL = {
     "compensation": ("A4002C", "compensation of employees"),
     "wages": ("A4102C", "wages and salaries"),
     "spending": ("DPCERC", "personal consumption"),
-    "corporate_profits": ("A053RC", "profits"),  # before tax
     # What owners are paid (tables 7.10 and 7.14).
     "net_dividends": ("A449RC", "dividends"),  # of companies here, less what they receive
     "dividends_abroad": ("B3376C", "dividends"),  # received by the rest of the world
@@ -82,7 +82,39 @@ NATIONAL = {
     # Income tax (tables 3.2 and 3.3).
     "federal_tax": ("A074RC", "personal current taxes"),
     "state_tax": ("W071RC", "personal current taxes"),
+    # Corporate income tax paid to governments here (tables 3.2 and 3.3).
+    "federal_corporate_tax": ("B075RC", "corporations"),
+    "state_corporate_tax": ("B102RC", "corporations"),
 }
+
+# Corporate income tax by the industry of the company (table 6.18D), a word each published label
+# must contain, and the industries each line covers.
+CORPORATE_TAX: dict[str, tuple[str, tuple[str, ...]]] = {
+    "N3103C": ("agriculture", ("111CA", "113FF")),
+    "N3106C": ("mining", ("211", "212", "213")),
+    "N3110C": ("utilities", ("22",)),
+    "N3111C": ("construction", ("23",)),
+    "N3113C": (
+        "durable",
+        ("321", "327", "331", "332", "333", "334", "335", "3361MV", "3364OT", "337", "339"),
+    ),
+    "N3125C": ("nondurable", ("311FT", "313TT", "315AL", "322", "323", "324", "325", "326")),
+    "N3134C": ("wholesale", ("42",)),
+    "N3137C": ("retail", ("441", "445", "452", "4A0")),
+    "N3138C": ("transportation", ("481", "482", "483", "484", "485", "486", "487OS", "493")),
+    "N3147C": ("information", ("511", "512", "513", "514")),
+    "N3191C": ("finance", ("521CI", "523", "524", "525")),
+    "N3158C": ("real estate", ("ORE", "532RL")),
+    "N3161C": ("professional", ("5411", "5415", "5412OP")),
+    "N3168C": ("administrative", ("561", "562")),
+    "N3171C": ("educational", ("61",)),
+    "N3172C": ("health", ("621", "622", "623", "624")),
+    "N3177C": ("arts", ("711AS", "713")),
+    "N3180C": ("accommodation", ("721", "722")),
+    "N3183C": ("other services", ("81",)),
+}
+# Holding companies own companies in every industry, so their tax is spread over all of them.
+HOLDING_COMPANIES = ("N3165C", "management", ("55",))
 
 
 # National accounts series of everything employers spend on their workers, and of the wages and
@@ -312,13 +344,33 @@ def shrink_exports_passed_through(economy: Economy) -> Economy:
 def national(tables: dict[str, pd.DataFrame], name: str, year: int) -> float:
     """One of the `NATIONAL` totals, in dollars a quarter."""
     series, word = NATIONAL[name]
+    return _series(tables, series, word, name.replace("_", " "), year)
+
+
+def _series(tables: dict[str, pd.DataFrame], series: str, word: str, name: str, year: int) -> float:
     table = tables["national_accounts"]
     row = table[(table["series"] == series) & (table["year"] == year)]
     if len(row) != 1:
         raise EconomyError(f"the national accounts have no {series} for {year}")
     if word not in row["label"].iloc[0].lower():
-        raise EconomyError(f"{series} is {row['label'].iloc[0]!r}, not {name.replace('_', ' ')}")
+        raise EconomyError(f"{series} is {row['label'].iloc[0]!r}, not {name}")
     return float(row["value"].iloc[0])
+
+
+def corporate_tax_by_group(
+    tables: dict[str, pd.DataFrame], industries: Sequence[str], year: int
+) -> tuple[dict[tuple[str, ...], float], tuple[tuple[str, ...], float]]:
+    """Corporate income tax of each group of `industries` in `CORPORATE_TAX`, and of holding
+    companies with their industry. Dollars a quarter, including tax paid abroad."""
+    groups = {
+        tuple(code for code in members if code in industries): _series(
+            tables, series, word, word, year
+        )
+        for series, (word, members) in CORPORATE_TAX.items()
+        if set(members) & set(industries)
+    }
+    series, word, members = HOLDING_COMPANIES
+    return groups, (members, _series(tables, series, word, "holding companies", year))
 
 
 def wage_share(tables: dict[str, pd.DataFrame], industries: Sequence[str], year: int) -> FloatArray:
@@ -335,29 +387,67 @@ def wage_share(tables: dict[str, pd.DataFrame], industries: Sequence[str], year:
     return shares
 
 
-def ownership(
-    economy: Economy, profits: float, paid_out: float, corporate_rate: float
+def corporate_taxes(
+    economy: Economy,
+    groups: Mapping[tuple[str, ...], float],
+    holding: tuple[tuple[str, ...], float],
+    paid: tuple[float, float],
+    corporate_rate: float,
 ) -> tuple[FloatArray, FloatArray]:
-    """Shares of each industry's operating surplus that are taxed as company profit, and of
-    the rest after tax that owners receive. [I] each.
+    """Share of each industry's operating surplus taxed at the federal corporate rate, and state
+    and local corporate tax per dollar of it. [I] each.
 
-    profits: company profits before tax. paid_out: dividends and business owners' income.
-    Homes and government have neither. Elsewhere one national share applies, because the
-    accounts don't split profit and pay-outs by these industries.
+    groups: corporate tax of each group of industries; within a group, each industry pays the
+    same per dollar of surplus. holding: the industry of holding companies and their tax, which
+    is spread over all private industries. paid: (federal, state and local) tax actually paid;
+    the groups are scaled to their sum, which leaves out tax paid abroad. Homes and government
+    pay none.
     """
     surplus = np.maximum(economy.va[:, ValueAdded.OPERATING_SURPLUS], 0)
     private = ~np.isin(np.array(economy.industries), ["HS", *GOVERNMENT])
-    base = float(surplus[private].sum())
-    if not 0 < profits <= base:
-        raise EconomyError(f"profits of {profits:,.0f} don't fit a surplus of {base:,.0f}")
-    corporate = np.where(private, profits / base, 0.0)
-    after_tax = float((surplus * (1 - corporate_rate * corporate))[private].sum())
+    tax = np.zeros(len(economy.industries))
+    for members, amount in groups.items():
+        rows = np.isin(np.array(economy.industries), members)
+        base = float(surplus[rows].sum())
+        if not base > 0 or amount < 0:
+            raise EconomyError(f"{', '.join(members)}: tax of {amount:,.0f} has no profit to tax")
+        tax[rows] += amount * surplus[rows] / base
+    covered = [*itertools.chain(*groups, holding[0])]
+    missing = private & ~np.isin(np.array(economy.industries), covered)
+    if missing.any():
+        raise EconomyError(f"{economy.industries[int(missing.argmax())]} is in no tax group")
+    tax[private] += holding[1] * surplus[private] / float(surplus[private].sum())
+    federal, state = paid
+    tax *= (federal + state) / float(tax.sum())
+    per_dollar = np.divide(tax, surplus, out=np.zeros_like(tax), where=surplus > 0)
+    corporate = per_dollar * federal / (federal + state) / corporate_rate
+    if (corporate > 1).any():
+        worst = economy.industries[int(corporate.argmax())]
+        raise EconomyError(f"{worst}: more federal corporate tax than its surplus allows")
+    return corporate, per_dollar * state / (federal + state)
+
+
+def payout_share(
+    economy: Economy, taxed: tuple[FloatArray, FloatArray], paid_out: float, corporate_rate: float
+) -> FloatArray:
+    """Share of each industry's operating surplus after corporate tax that owners receive, [I].
+
+    taxed: the two shares from `corporate_taxes`. paid_out: dividends and business owners'
+    income. Homes and government have none. Elsewhere one national share applies, because the
+    accounts don't split pay-outs by these industries.
+    """
+    surplus = np.maximum(economy.va[:, ValueAdded.OPERATING_SURPLUS], 0)
+    private = ~np.isin(np.array(economy.industries), ["HS", *GOVERNMENT])
+    corporate, state = taxed
+    after_tax = float((surplus * (1 - corporate_rate * corporate - state))[private].sum())
     if not 0 <= paid_out <= after_tax:
         raise EconomyError(f"{paid_out:,.0f} paid to owners is more than the {after_tax:,.0f} left")
-    return corporate, np.where(private, paid_out / after_tax, 0.0)
+    return np.where(private, paid_out / after_tax, 0.0)
 
 
-def economy_arrays(economy: Economy, corporate: FloatArray, payout: FloatArray) -> EconomyArrays:
+def economy_arrays(
+    economy: Economy, taxed: tuple[FloatArray, FloatArray], payout: FloatArray
+) -> EconomyArrays:
     """What the engine reads: inputs per dollar of output, [supplier, buyer]."""
     share = import_share_of_demand(economy)
     if ((share < -BALANCE_TOLERANCE) | (share > 1 + BALANCE_TOLERANCE)).any():
@@ -371,5 +461,6 @@ def economy_arrays(economy: Economy, corporate: FloatArray, payout: FloatArray) 
         final_demand=economy.final_demand,
         import_share=np.clip(share, 0, 1),
         payout=payout,
-        corporate_share=corporate,
+        corporate_share=taxed[0],
+        state_corporate_tax=taxed[1],
     )

@@ -285,7 +285,8 @@ def investment(u: Used) -> Any:
     bought = u.data("economy.final_demand")[:, 1]
     surplus = u.data("economy.va")[:, ValueAdded.OPERATING_SURPLUS]
     share, rate = u.data("economy.corporate_share"), u.parameter("tax.corporate_rate")
-    less_profit = share * u.setting("policy.corporate_tax") / (1 - share * rate)
+    state = u.data("economy.state_corporate_tax")
+    less_profit = share * u.setting("policy.corporate_tax") / (1 - share * rate - state)
     response = u.data("policies.company")[:, CompanyChoice.TAX_RESPONSE, 1]
     kept = 1 - (surplus * response * less_profit).sum() / surplus.sum()
     extra = u.now("investment.ai.industry").sum(axis=1)
@@ -394,8 +395,9 @@ def ai_per_output(u: Used) -> Any:
 
 def corporate_tax(u: Used) -> Any:
     rate = u.parameter("tax.corporate_rate") + u.setting("policy.corporate_tax")
-    taxed = np.maximum(u.before("profits.industry"), 0) * u.data("economy.corporate_share")
-    return rate * taxed
+    profit = np.maximum(u.before("profits.industry"), 0)
+    share, state = u.data("economy.corporate_share"), u.data("economy.state_corporate_tax")
+    return (rate * share + state) * profit
 
 
 def dividends(u: Used) -> Any:

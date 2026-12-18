@@ -151,7 +151,7 @@ def test_engine_arrays_reproduce_output() -> None:
     )
     given["io_use"] = pd.concat([given["io_use"], more])
     economy = e.settle_rounding(e.build_economy(given, NAMES))
-    arrays = e.economy_arrays(economy, np.zeros(3), np.zeros(3))
+    arrays = e.economy_arrays(economy, (np.zeros(3), np.zeros(3)), np.zeros(3))
     use = arrays.final_demand
     at_home = use[:, [0, 1, 2, 5]].sum(axis=1)
     demand = (1 - arrays.import_share) * at_home + use[:, FinalDemand.EXPORTS]
@@ -172,16 +172,49 @@ def test_goods_passing_through_are_taken_out_of_exports() -> None:
     np.testing.assert_allclose(fixed.final_demand.sum(axis=1), final.sum(axis=1))
 
 
-def test_profit_shares_add_up_to_the_national_accounts() -> None:
+def test_corporate_tax_shares_match_the_tax_paid() -> None:
     economy = e.build_economy(tables(), NAMES)
     surplus = economy.va[:, 1]
-    corporate, payout = e.ownership(economy, 90.0, 60.0, 0.2)
-    assert corporate @ surplus == pytest.approx(90)
-    assert payout @ (surplus * (1 - 0.2 * corporate)) == pytest.approx(60)
-    with pytest.raises(e.EconomyError, match="don't fit"):
-        e.ownership(economy, 900.0, 60.0, 0.2)
+    groups, holding = {("Farm", "Factory"): 15.0}, (("Services",), 3.0)
+    # 14 of the 18 was paid here, 10.5 of it to the federal government.
+    corporate, state = e.corporate_taxes(economy, groups, holding, (10.5, 3.5), 0.2)
+    assert 0.2 * corporate @ surplus == pytest.approx(10.5)
+    assert state @ surplus == pytest.approx(3.5)
+    # Farm and Factory are one group; Services pays only its part of the holding companies' tax.
+    assert corporate[0] == pytest.approx(corporate[1])
+    assert state[2] == pytest.approx(3 / surplus.sum() * 3.5 / 18)
+    np.testing.assert_allclose(corporate, 15 * state)
+    with pytest.raises(e.EconomyError, match="Factory is in no tax group"):
+        e.corporate_taxes(economy, {("Farm",): 15.0}, holding, (10.5, 3.5), 0.2)
+    with pytest.raises(e.EconomyError, match="more federal corporate tax"):
+        e.corporate_taxes(economy, groups, holding, (2_100.0, 7.0), 0.2)
+
+
+def test_owners_get_what_the_national_accounts_say_they_were_paid() -> None:
+    economy = e.build_economy(tables(), NAMES)
+    surplus = economy.va[:, 1]
+    taxed = (np.full(3, 0.5), np.full(3, 0.02))
+    payout = e.payout_share(economy, taxed, 60.0, 0.2)
+    assert payout @ (surplus * (1 - 0.2 * 0.5 - 0.02)) == pytest.approx(60)
     with pytest.raises(e.EconomyError, match="more than"):
-        e.ownership(economy, 90.0, 900.0, 0.2)
+        e.payout_share(economy, taxed, 900.0, 0.2)
+
+
+def test_corporate_tax_by_group_of_industries() -> None:
+    rows = [
+        ("N3111C", "Construction", 2023, 5.0),
+        ("N3111C", "Construction", 2022, 50.0),
+        ("N3161C", "Professional, scientific, and technical services", 2023, 3.0),
+        ("N3165C", "Management of companies and enterprises", 2023, 2.0),
+    ]
+    accounts = pd.DataFrame(rows, columns=["series", "label", "year", "value"])
+    found = e.corporate_tax_by_group({"national_accounts": accounts}, ["23", "5415"], 2023)
+    groups, holding = found
+    assert groups == {("23",): 5.0, ("5415",): 3.0}
+    assert holding == (("55",), 2.0)
+    renamed = accounts.replace("Construction", "Something else")
+    with pytest.raises(e.EconomyError, match="not construction"):
+        e.corporate_tax_by_group({"national_accounts": renamed}, ["23"], 2023)
 
 
 def test_national_totals() -> None:

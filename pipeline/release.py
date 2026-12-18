@@ -43,6 +43,7 @@ SOURCES: dict[str, tuple[str, ...]] = {
     "economy": ("bea_io_summary",),
     "economy.payout": ("bea_io_summary", "bea_nipa"),
     "economy.corporate_share": ("bea_io_summary", "bea_nipa"),
+    "economy.state_corporate_tax": ("bea_io_summary", "bea_nipa"),
     "labour": ("bls_nem", "bls_oews", "bea_io_summary", _SURVEY),
     "labour.cash_share": ("bea_nipa",),
     "labour.quit_rate": ("bls_jolts",),

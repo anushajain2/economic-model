@@ -390,10 +390,10 @@
   },
   {
    "id": "data.economy.corporate_share",
-   "label": "Share of each industry's profit made by corporations",
+   "label": "Share of each industry's profit taxed at the federal rate",
    "unit": "fraction",
    "kind": "data",
-   "formula_words": "Share of each industry's profit made by corporations",
+   "formula_words": "Share of each industry's profit taxed at the federal rate",
    "formula_tex": null,
    "inputs": [],
    "start": [],
@@ -445,6 +445,21 @@
    "leaf": {
     "kind": "data",
     "ref": "economy.payout",
+    "url": null
+   }
+  },
+  {
+   "id": "data.economy.state_corporate_tax",
+   "label": "State and local corporate tax per dollar of profit",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "State and local corporate tax per dollar of profit",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "economy.state_corporate_tax",
     "url": null
    }
   },
@@ -1827,6 +1842,7 @@
     "investment.ai.industry.*",
     "scenario.policy.corporate_tax",
     "data.economy.corporate_share",
+    "data.economy.state_corporate_tax",
     "data.policies.company",
     "data.economy.va",
     "parameter.tax.corporate_rate"
@@ -1895,6 +1911,7 @@
     "profits.industry.*@previous",
     "data.economy.payout",
     "data.economy.corporate_share",
+    "data.economy.state_corporate_tax",
     "parameter.tax.corporate_rate",
     "scenario.policy.corporate_tax"
    ],
@@ -2277,6 +2294,7 @@
     "parameter.tax.corporate_rate",
     "scenario.policy.corporate_tax",
     "data.economy.corporate_share",
+    "data.economy.state_corporate_tax",
     "data.policies.company",
     "data.economy.va"
    ],
@@ -3362,11 +3380,12 @@
    "label": "Corporate tax",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "Each industry's profit last quarter, times the share made by corporations, times the tax rate; losses aren't taxed",
-   "formula_tex": "T = \\tau_c \\sum_i s_i \\max(\\Pi_{i,t-1}, 0)",
+   "formula_words": "Each industry's profit last quarter, times the share taxed at the federal rate times that rate, plus state and local tax per dollar of profit; losses aren't taxed",
+   "formula_tex": "T = \\sum_i (\\tau_c s_i + \\sigma_i) \\max(\\Pi_{i,t-1}, 0)",
    "inputs": [
     "profits.industry.*@previous",
     "data.economy.corporate_share",
+    "data.economy.state_corporate_tax",
     "parameter.tax.corporate_rate",
     "scenario.policy.corporate_tax"
    ],
@@ -3530,6 +3549,7 @@
     "parameter.tax.corporate_rate",
     "scenario.policy.corporate_tax",
     "data.economy.corporate_share",
+    "data.economy.state_corporate_tax",
     "data.policies.company",
     "data.economy.va"
    ],

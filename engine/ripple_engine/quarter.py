@@ -144,9 +144,9 @@ def pay_incomes(
     pay = households.wage_income(persons, raise_rate, params["work.gig_pay_ratio"])
     gig_pay = float((weight * pay)[persons.status == Status.GIG_PART_TIME].sum())
     by_size = economy.output / float(economy.output.sum())
-    share = snapshot.economy.corporate_share
-    tax = government.corporate_tax(economy.profits, share, setup.corporate_rate)
-    normal_tax = government.corporate_tax(economy.profits, share, setup.base_corporate_rate)
+    share, local = snapshot.economy.corporate_share, snapshot.economy.state_corporate_tax
+    tax = government.corporate_tax(economy.profits, share, setup.corporate_rate, local)
+    normal_tax = government.corporate_tax(economy.profits, share, setup.base_corporate_rate, local)
     after_tax = economy.profits - tax
     paid, retained = firms.payouts(after_tax, snapshot.economy.payout)
     if not channels.dividends and normal is not None:

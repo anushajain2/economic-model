@@ -315,6 +315,14 @@ def test_corporate_tax_comes_before_dividends() -> None:
     assert payouts(profit - tax, np.array([0.4, 0.4]))[0].tolist() == [340.0, 0.0]
 
 
+def test_the_federal_rate_leaves_state_corporate_tax_alone() -> None:
+    profit = np.array([1_000.0, -200.0])
+    share, state = np.full(2, 0.5), np.full(2, 0.04)
+    low, high = (g.corporate_tax(profit, share, rate, state) for rate in (0.2, 0.3))
+    np.testing.assert_allclose(low, [140.0, 0.0])
+    np.testing.assert_allclose(high - low, [50.0, 0.0])
+
+
 def test_a_billion_shared_among_two_million_adults_is_500_each() -> None:
     adults = records.people(4)
     weights = np.full(4, 500_000.0)

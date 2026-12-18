@@ -257,9 +257,15 @@ def income_taxes(
     )
 
 
-def corporate_tax(profit: FloatArray, corporate_share: FloatArray, rate: float) -> FloatArray:
-    """rate x corporate share x max(profit, 0), [I]. A loss pays no tax and earns no refund."""
-    tax: FloatArray = rate * corporate_share * np.maximum(profit, 0)
+def corporate_tax(
+    profit: FloatArray, corporate_share: FloatArray, rate: float, state: FloatArray | float = 0.0
+) -> FloatArray:
+    """(rate x corporate share + state) x max(profit, 0), [I].
+
+    rate: the federal rate. state: state and local tax per dollar of profit, which the federal
+    rate doesn't change. A loss pays no tax and earns no refund.
+    """
+    tax: FloatArray = (rate * corporate_share + state) * np.maximum(profit, 0)
     return tax
 
 

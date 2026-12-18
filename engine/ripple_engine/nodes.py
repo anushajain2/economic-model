@@ -56,6 +56,7 @@ _CORPORATE_RATE = ("parameter.tax.corporate_rate", "scenario.policy.corporate_ta
 _INVESTMENT_TAX = (
     *_CORPORATE_RATE,
     "data.economy.corporate_share",
+    "data.economy.state_corporate_tax",
     "data.policies.company",
     "data.economy.va",
 )
@@ -437,6 +438,7 @@ TOTALS = (
             "profits.industry.*@previous",
             "data.economy.payout",
             "data.economy.corporate_share",
+            "data.economy.state_corporate_tax",
             *_CORPORATE_RATE,
         ),
     ),
@@ -783,12 +785,13 @@ TOTALS = (
         "taxes.corporate.total",
         "Corporate tax",
         _MONEY,
-        "Each industry's profit last quarter, times the share made by corporations, times the "
-        "tax rate; losses aren't taxed",
-        r"T = \tau_c \sum_i s_i \max(\Pi_{i,t-1}, 0)",
+        "Each industry's profit last quarter, times the share taxed at the federal rate times "
+        "that rate, plus state and local tax per dollar of profit; losses aren't taxed",
+        r"T = \sum_i (\tau_c s_i + \sigma_i) \max(\Pi_{i,t-1}, 0)",
         inputs=(
             "profits.industry.*@previous",
             "data.economy.corporate_share",
+            "data.economy.state_corporate_tax",
             *_CORPORATE_RATE,
         ),
     ),
@@ -1074,7 +1077,8 @@ _DATA = {
     "economy.final_demand": "Who bought each industry's output in the base year",
     "economy.import_share": "Imported share of each product in the base year",
     "economy.payout": "Share of after-tax profit each industry pays out",
-    "economy.corporate_share": "Share of each industry's profit made by corporations",
+    "economy.corporate_share": "Share of each industry's profit taxed at the federal rate",
+    "economy.state_corporate_tax": "State and local corporate tax per dollar of profit",
     "labour.emp": "Jobs by industry and occupation in the base year",
     "labour.emp_state": "Jobs by state and industry in the base year",
     "labour.hours": "Usual hours in each job",

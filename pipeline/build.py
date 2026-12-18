@@ -83,12 +83,11 @@ def build_base(
         {name: eco.national(tables, name, incomes.REPORT_YEAR) for name in incomes.EARLIER},
         incomes.tax_returns(tables["wealth_homes"], float(tables["survey_homes"]["weight"].sum())),
     )
-    corporate, payout = eco.ownership(
-        economy,
-        national["corporate_profits"],
-        totals.owners.paid_out,
-        corporate_rate(laws, params["tax.corporate_rate"]),
-    )
+    rate = corporate_rate(laws, params["tax.corporate_rate"])
+    by_group, holding = eco.corporate_tax_by_group(tables, industries, BASE_YEAR)
+    to_governments = (national["federal_corporate_tax"], national["state_corporate_tax"])
+    taxed = eco.corporate_taxes(economy, by_group, holding, to_governments, rate)
+    payout = eco.payout_share(economy, taxed, totals.owners.paid_out, rate)
     compensation = economy.va[:, 0]
 
     # Jobs and pay.
@@ -208,7 +207,7 @@ def build_base(
         job_titles=tk.job_titles(tables["job_titles"], occupations),
         occupation_groups=groups,
         states=tuple(states),
-        economy=eco.economy_arrays(economy, corporate, payout),
+        economy=eco.economy_arrays(economy, taxed, payout),
         labour=labour,
         households=population.arrays,
         rules=rules,

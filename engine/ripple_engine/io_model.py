@@ -197,6 +197,7 @@ def household_demand(
         "investment.ai.industry.*",
         "scenario.policy.corporate_tax",
         "data.economy.corporate_share",
+        "data.economy.state_corporate_tax",
         "data.policies.company",
         "data.economy.va",
         "parameter.tax.corporate_rate",

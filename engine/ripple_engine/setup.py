@@ -97,7 +97,8 @@ def prepare(
     types = households.type_table(snapshot.policies, data, rank, labour.occupation_group)
 
     profit = base_profits(snapshot, base, persons)
-    after_tax = profit - corporate_tax(profit, economy.corporate_share, base_rate)
+    local = economy.state_corporate_tax
+    after_tax = profit - corporate_tax(profit, economy.corporate_share, base_rate, local)
     paid, _ = firms.payouts(after_tax, economy.payout)
     base_dividends = households.dividend_income(
         float(paid.sum()), params["dividends.foreign_share"], data.hh_equity_share, data.hh_weight
@@ -115,7 +116,7 @@ def prepare(
     plan = households.combine_policies(situations, rows, snapshot.policies)
 
     share = economy.corporate_share
-    less_profit = share * (rate - base_rate) / (1 - share * base_rate)
+    less_profit = share * (rate - base_rate) / (1 - share * base_rate - local)
     weight = np.maximum(profit, 0)
     lost = float((weight * companies.tax_response * less_profit).sum() / max(weight.sum(), 1))
     bought = economy.final_demand[:, FinalDemand.INVESTMENT]
