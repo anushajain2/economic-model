@@ -11,6 +11,7 @@ from ripple_engine.conventions import (
     FinalDemand,
     FloatArray,
     Sector,
+    Status,
     Unit,
 )
 from ripple_engine.io_model import (
@@ -49,12 +50,14 @@ class EconomyState(ArrayBundle):
 
 @dataclass(frozen=True, eq=False)
 class LabourState(ArrayBundle):
-    """Job openings, job-seekers, local pay, and jobs in new kinds of work created so far."""
+    """Job openings, job-seekers, local pay, jobs in new kinds of work created so far, and the
+    staff companies wanted."""
 
     vacancies: FloatArray = array("S", "O", unit=Unit.COUNT)
     seekers: FloatArray = array("S", "O", unit=Unit.COUNT)
     wage: FloatArray = array("S", "O", unit=Unit.DOLLARS_PER_QUARTER)
     new_jobs: FloatArray = array("O", unit=Unit.COUNT)
+    wanted: FloatArray = array("I", "O", unit=Unit.COUNT)
 
 
 @dataclass(frozen=True)
@@ -153,6 +156,11 @@ def initial_state(
     government and the rest of the world start at zero, so they show changes since then.
     """
     households = _initial_households(snapshot, situations)
+    persons = initial_persons(snapshot)
+    working = persons.status == Status.EMPLOYED
+    staff = np.zeros_like(snapshot.labour.emp)
+    cells = (persons.industry[working], persons.occupation[working])
+    np.add.at(staff, cells, base.person_weight[working])
     stocks = opening_stocks(households, snapshot.households.hh_weight, 0.0, 0.0, 0.0)
     ledger = Ledger(quarter=-1)
     zeros = np.zeros_like(base.output)
@@ -172,9 +180,10 @@ def initial_state(
             seekers=np.zeros_like(snapshot.labour.wage_state),
             wage=snapshot.labour.wage_state,
             new_jobs=np.zeros_like(snapshot.labour.hours),
+            wanted=staff * (1 + snapshot.labour.vacancy_rate[:, None]),
         ),
         households=households,
-        persons=initial_persons(snapshot),
+        persons=persons,
         government=government_state(ledger, stocks.government_debt),
         accounts=AccountsState(stocks, ledger),
     )

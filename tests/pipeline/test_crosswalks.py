@@ -155,6 +155,23 @@ def test_narrow_spending_lines_belong_to_one_category() -> None:
         sp.broad_lines(pd.Series(["Moon trips"]))
 
 
+def test_the_bridge_is_balanced_to_what_households_bought_from_each_industry() -> None:
+    """Category totals stay; industry totals become the table's, scaled to the same total; a
+    category never starts buying from an industry it didn't."""
+    shares = np.array([[0.5, 0.5, 0.0], [0.0, 0.5, 0.5]])
+    by_category = np.array([100.0, 100.0])
+    by_industry = np.array([30.0, 100.0, 70.0]) * 1.01
+    found = sp.balance_to_industries(shares, by_category, by_industry)
+    np.testing.assert_allclose(found.sum(axis=1), 1.0)
+    np.testing.assert_allclose(by_category @ found, [30.0, 100.0, 70.0])
+    np.testing.assert_allclose(found, [[0.3, 0.7, 0.0], [0.0, 0.3, 0.7]])
+    np.testing.assert_allclose(
+        sp.balance_to_industries(found, by_category, by_category @ found), found
+    )
+    with pytest.raises(CrosswalkError, match="industries \\[2\\]"):
+        sp.balance_to_industries(shares[:, [0, 1, 1]] * [1, 1, 0], by_category, by_industry)
+
+
 def test_categories_buy_from_industries_that_make_carry_and_sell_goods() -> None:
     industries = ["315AL", "42", "441", "445", "484", "481", "53"]
     shares = pd.DataFrame(np.eye(7), index=industries, columns=industries)

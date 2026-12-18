@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from ripple_engine.conventions import AreaType, FloatArray
+from ripple_engine.conventions import AreaType, FinalDemand, FloatArray
 from ripple_engine.types import (
     BridgeArrays,
     EconomyArrays,
@@ -22,7 +22,7 @@ from pipeline import labour as lab
 from pipeline import tasks as tk
 from pipeline.crosswalks.industries import INDUSTRIES, covering, naics_to_bea
 from pipeline.crosswalks.occupations import check_sorted, draw_occupations
-from pipeline.crosswalks.spending import categories, pce_to_industry
+from pipeline.crosswalks.spending import balance_to_industries, categories, pce_to_industry
 from pipeline.laws import FederalTax, Law, rules_arrays
 from pipeline.parse.census_btos import EVERYONE
 from pipeline.population.package import SIZE, Jobs, build_population, check_arrays
@@ -149,6 +149,20 @@ def build_base(
         hours=lab.usual_hours(named, occupations),
     )
 
+    homes = population.arrays
+    budgets = homes.hh_housing_cost + homes.hh_committed_other + homes.hh_flexible_budget
+    by_category = homes.hh_weight @ (budgets[:, None] * homes.hh_budget_shares)
+    bought = economy.final_demand[:, FinalDemand.CONSUMPTION]
+    bridge = balance_to_industries(
+        pce_to_industry(
+            tables["spending_bridge"],
+            economy.commodity_shares,
+            pd.Series(economy.output, index=list(industries)),
+        ),
+        by_category,
+        bought,
+    )
+
     checks = [
         CrossCheck("Value added against GDP", float(raw.va.sum()), national["gdp"], 0.005),
         CrossCheck(
@@ -200,6 +214,12 @@ def build_base(
             national["state_tax"],
             0.1,
         ),
+        CrossCheck(
+            "Household spending against their purchases in the input-output table",
+            float(by_category.sum()),
+            float(bought.sum()),
+            0.005,
+        ),
     ]
     require(checks)
     titles = tables["occupations"].set_index("occupation")["title"]
@@ -222,11 +242,7 @@ def build_base(
             rehire_pay_drop=tk.pay_drop(tables["pay_after_spells"]),
         ),
         bridge=BridgeArrays(
-            pce_to_industry=pce_to_industry(
-                tables["spending_bridge"],
-                economy.commodity_shares,
-                pd.Series(economy.output, index=list(industries)),
-            ),
+            pce_to_industry=bridge,
             category_group=np.array([int(group) for group in categories().values()]),
         ),
         tasks=tk.build_tasks(tables, occupations, jobs_table),

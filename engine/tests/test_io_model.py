@@ -110,6 +110,16 @@ def test_demand_gap() -> None:
     np.testing.assert_array_equal(openings, [[0.0, 2.0, 0.0]])
 
 
+def test_only_a_fall_in_demand_costs_jobs() -> None:
+    """Groups of 10 needing 8: no fall, a fall of 1 and a fall of 5. Then 12 people where 10
+    were needed and now 7: the fall of 3 goes, the 2 hired beyond need stay for now."""
+    employed = np.array([[10.0, 10.0, 10.0, 12.0]])
+    needed = np.array([[8.0, 8.0, 8.0, 7.0]])
+    before = np.array([[8.0, 9.0, 13.0, 10.0]])
+    found = io.demand_layoffs(employed, needed, before)
+    np.testing.assert_array_equal(found, [[0.0, 1.0, 2.0, 3.0]])
+
+
 # --- AI purchases ---
 
 

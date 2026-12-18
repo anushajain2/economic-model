@@ -15,6 +15,8 @@ FOLDER = Path(__file__).parent
 TRANSPORT = ("481", "482", "483", "484", "486", "487OS", "493")
 WHOLESALE = ("42",)
 RETAIL = ("441", "445", "452", "4A0")
+BALANCING_ROUNDS = 10_000
+BALANCED = 1e-10  # largest relative error left in a balanced table
 
 
 @cache
@@ -103,3 +105,30 @@ def pce_to_industry(
     table = np.maximum(np.array(rows), 0.0)
     shares: FloatArray = table / table.sum(axis=1, keepdims=True)
     return shares
+
+
+def balance_to_industries(
+    shares: FloatArray, by_category: FloatArray, by_industry: FloatArray
+) -> FloatArray:
+    """The bridge adjusted so the base year's spending buys what the input-output table says
+    households bought from each industry, [K, I]. Rows sum to 1.
+
+    shares: the bridge. by_category: base-year spending, [K]. by_industry: household purchases in
+    the input-output table, [I], scaled to the same total, as the two sources differ slightly.
+    Each category's dollars and each industry's sales are scaled in turn until both match
+    (biproportional balancing); a category never buys from an industry it didn't before.
+    """
+    target = by_industry * by_category.sum() / by_industry.sum()
+    table = by_category[:, None] * shares
+    if unreached := np.flatnonzero((target > 0) & (table.sum(axis=0) <= 0)).tolist():
+        raise CrosswalkError(f"no spending category buys from industries {unreached}")
+    for _ in range(BALANCING_ROUNDS):
+        sold = table.sum(axis=0)
+        table *= np.divide(target, sold, out=np.zeros_like(sold), where=sold > 0)
+        spent = table.sum(axis=1)
+        table *= np.divide(by_category, spent, out=np.zeros_like(spent), where=spent > 0)[:, None]
+        off = np.abs(table.sum(axis=0) - target) > BALANCED * target.max()
+        if not off.any():
+            balanced: FloatArray = table / table.sum(axis=1, keepdims=True)
+            return balanced
+    raise CrosswalkError("spending can't be shared among industries as the national accounts are")

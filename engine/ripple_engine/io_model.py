@@ -284,6 +284,15 @@ def demand_gap(needed: FloatArray, employed: FloatArray) -> tuple[FloatArray, Fl
     return np.maximum(employed - needed, 0), np.maximum(needed - employed, 0)
 
 
+def demand_layoffs(employed: FloatArray, needed: FloatArray, before: FloatArray) -> FloatArray:
+    """min(max(employed - needed, 0), max(needed before - needed, 0)), people let go, [I, O].
+
+    Only a fall in the staff needed costs jobs. Anyone hired beyond need is let go as others
+    leave: hiring whole survey records can overshoot a small group of jobs.
+    """
+    return np.minimum(demand_gap(needed, employed)[0], np.maximum(before - needed, 0))
+
+
 # --- AI purchases ---
 
 

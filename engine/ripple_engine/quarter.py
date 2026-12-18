@@ -455,7 +455,7 @@ def run_job_market(
     wanted = io.staff_needed(per_output, redeploying, output, setup.base.output)
     wanted = wanted * (1 + params["jobs.subsidy_response"] * cheaper)
     wanted = wanted + setup.new_job_mix * new_jobs
-    extra, _ = io.demand_gap(wanted, staff - plan.layoffs - plan.freezes)
+    extra = io.demand_layoffs(staff - plan.layoffs - plan.freezes, wanted, state.labour.wanted)
     laid_off = firms.select_layoffs(plan.layoffs + extra, persons, weight, draws)
     drawn = streams.matching.random((MATCHING_DRAWS + 1, n))
     luck, claim_luck = drawn[:MATCHING_DRAWS], drawn[MATCHING_DRAWS]
@@ -502,7 +502,7 @@ def run_job_market(
     )
     return JobMarket(
         persons,
-        LabourState(vacancies, seekers, wage, new_jobs),
+        LabourState(vacancies, seekers, wage, new_jobs, wanted),
         by_industry,
         openings,
         efficiency,
