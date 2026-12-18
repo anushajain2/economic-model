@@ -41,6 +41,7 @@ from pipeline.download import saved_files
 from pipeline.parse import load
 from pipeline.registry import load_registry
 from pipeline.release import SOURCES, assemble, load_base
+from trials.keys import KEYS_FILE, load_keys
 from trials.models import Usage
 from trials.prices import cost, price_on, read_prices
 from trials.runner.adapters.base import Adapter
@@ -308,4 +309,5 @@ def main(arguments: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    load_keys(ROOT / KEYS_FILE)
     sys.exit(main())

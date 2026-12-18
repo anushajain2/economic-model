@@ -24,6 +24,7 @@ from trials.grading.agreement import agreement, to_review
 from trials.grading.app import Grading
 from trials.grading.llm_grader import grade, pick_grader
 from trials.grading.queue import Queue, build_queue, people_grade
+from trials.keys import KEYS_FILE, load_keys
 from trials.limits import licensed_share, limit_discount, read_rules, under
 from trials.local_app import serve
 from trials.models import HumanBaseline, System
@@ -358,4 +359,5 @@ def main(arguments: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    load_keys(ROOT / KEYS_FILE)
     sys.exit(main())
