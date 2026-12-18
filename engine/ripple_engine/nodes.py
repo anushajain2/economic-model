@@ -74,7 +74,7 @@ _JOB_SEARCH = (
     "data.transitions.rehire_pay_drop",
     "data.policies.reservation",
     "data.labour.emp_state",
-    "data.labour.quit_rate",
+    "data.labour.leave_rate",
     "assumption.steady_baseline",
     "parameter.matching.elasticity",
     "parameter.work.gig_pay_ratio",
@@ -466,6 +466,7 @@ TOTALS = (
             "scenario.new_work_per_job_automated",
             "data.labour.vacancy_rate",
             "data.labour.quit_rate",
+            "data.labour.leave_rate",
             *_COMPANY_POLICY,
         ),
     ),
@@ -1079,7 +1080,10 @@ _DATA = {
     "labour.hours": "Usual hours in each job",
     "labour.wage": "Pay by industry and occupation in the base year",
     "labour.wage_state": "Pay by state and occupation in the base year",
-    "labour.quit_rate": "Share of each industry's workers who leave in a normal quarter",
+    "labour.quit_rate": "Share of each industry's workers who quit in a normal quarter, most "
+    "of them straight into another job",
+    "labour.leave_rate": "Share of each industry's workers who leave work and look for another "
+    "job in a normal quarter",
     "labour.vacancy_rate": "Unfilled openings per job in a normal quarter",
     "labour.cash_share": "Share of pay that is wages and salary",
     "households.hh_weight": "How many real households each simulated one stands for",

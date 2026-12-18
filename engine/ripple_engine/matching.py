@@ -19,17 +19,17 @@ _BISECTIONS = np.finfo(np.float64).nmant
 
 
 def normal_churn(
-    persons: PersonState, weights: FloatArray, quit_rate: FloatArray, draws: FloatArray
+    persons: PersonState, weights: FloatArray, leave_rate: FloatArray, draws: FloatArray
 ) -> BoolArray:
-    """Who leaves their job for ordinary reasons this quarter, [P].
+    """Who leaves work for ordinary reasons this quarter and looks for another job, [P].
 
     Each industry loses its normal share of workers, picked at random. draws: [2, P], the same
-    in every scenario, so mostly the same people leave. quit_rate: per quarter, [I].
+    in every scenario, so mostly the same people leave. leave_rate: per quarter, [I].
     """
     cell = np.where(persons.status == Status.EMPLOYED, persons.industry, NO_INDEX)
     working = cell >= 0
-    staff = np.bincount(cell[working], weights=weights[working], minlength=quit_rate.size)
-    return choose_people(cell, staff * quit_rate, weights, draws[0], draws[1])
+    staff = np.bincount(cell[working], weights=weights[working], minlength=leave_rate.size)
+    return choose_people(cell, staff * leave_rate, weights, draws[0], draws[1])
 
 
 def openings_by_cell(openings: FloatArray, emp_state: FloatArray) -> FloatArray:

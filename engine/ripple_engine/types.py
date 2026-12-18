@@ -227,7 +227,9 @@ class LabourArrays(ArrayBundle):
 
     Pay is everything an employer spends on a worker, so it adds up to industry compensation.
     `cash_share` is the part paid in wages and salaries, which taxes and benefits are based on.
-    `vacancy_rate` is unfilled openings at the end of a normal quarter, per job.
+    `vacancy_rate` is unfilled openings at the end of a normal quarter, per job. `quit_rate`
+    counts everyone who quits, most of them straight into another job; `leave_rate` counts those
+    who leave work, by quitting or losing their job, and look for another.
     """
 
     emp: FloatArray = array("I", "O", unit=Unit.COUNT)
@@ -235,6 +237,7 @@ class LabourArrays(ArrayBundle):
     emp_state: FloatArray = array("S", "I", unit=Unit.COUNT)
     wage_state: FloatArray = array("S", "O", unit=Unit.DOLLARS_PER_QUARTER)
     quit_rate: FloatArray = array("I", unit=Unit.FRACTION)
+    leave_rate: FloatArray = array("I", unit=Unit.FRACTION)
     vacancy_rate: FloatArray = array("I", unit=Unit.FRACTION)
     cash_share: FloatArray = array("I", unit=Unit.FRACTION)
     occupation_group: IntArray = array("O", unit=Unit.CODE, kind=Kind.INT)

@@ -131,6 +131,24 @@ def test_state_pay_keeps_the_national_level() -> None:
     assert table[1, 1] == pytest.approx(9_000 * 12 / 11)  # not published
 
 
+def test_leaving_work_by_the_survey_group_of_each_industry() -> None:
+    """Monthly shares become a quarter's chance; government jobs use all public employees."""
+    survey = pd.DataFrame(
+        {
+            "year": [2023, 2023, 2023, 2023, 2022],
+            "industry": [3, 10, 13, 8, 3],
+            "public": [False, False, True, False, False],
+            "workers": [100.0, 400.0, 50.0, 0.0, 100.0],
+            "to_search": [2.0, 2.0, 0.5, 0.0, 9.0],
+        }
+    )
+    found = lab.leaving_work(survey, IND, 2023)
+    monthly = [0.02, 0.005, 0.01, 4.5 / 550]  # HS is real estate: nobody counted, so overall
+    np.testing.assert_allclose(found, [1 - (1 - m) ** 3 for m in monthly])
+    with pytest.raises(lab.LabourError, match="2021"):
+        lab.leaving_work(survey, IND, 2021)
+
+
 def test_turnover_by_the_narrowest_group() -> None:
     rates = pd.DataFrame(
         {

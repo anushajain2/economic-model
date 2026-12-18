@@ -140,6 +140,7 @@ def build_base(
         emp_state=lab.state_jobs(adults, tables["survey_homes"], states, people.emp, industries),
         wage_state=population.wage_state,
         quit_rate=lab.turnover(tables["turnover"], industries, "quits"),
+        leave_rate=lab.leaving_work(tables["leaving_work"], industries, BASE_YEAR),
         vacancy_rate=lab.turnover(tables["turnover"], industries, "openings"),
         cash_share=people.cash_share,
         occupation_group=np.array([groups.index(code[:2]) for code in occupations]),

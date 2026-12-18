@@ -46,6 +46,7 @@ SOURCES: dict[str, tuple[str, ...]] = {
     "labour": ("bls_nem", "bls_oews", "bea_io_summary", _SURVEY),
     "labour.cash_share": ("bea_nipa",),
     "labour.quit_rate": ("bls_jolts",),
+    "labour.leave_rate": ("census_cps_basic",),
     "labour.vacancy_rate": ("bls_jolts",),
     "labour.hours": (_SURVEY,),
     "labour.occupation_group": ("bls_oews",),

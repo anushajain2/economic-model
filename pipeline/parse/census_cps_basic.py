@@ -1,4 +1,5 @@
-"""Which occupations people move between when they change jobs, and which need a licence."""
+"""Which occupations people move between when they change jobs, which need a licence, and how
+many workers leave work to look for another job."""
 
 from pathlib import Path
 
@@ -18,12 +19,15 @@ _COLUMNS: Columns = {
     "occupation": ("PTIO1OCD", "PEIO1OCD"),
     "same_employer": "PUIODP1",
     "weight": "PWSSWGT",
+    "industry": "PRMJIND1",
+    "employer": "PEIO1COW",
     "licence": "PECERT1",
     "by_government": "PECERT2",
     "for_job": "PECERT3",
 }
 AT_WORK, LOOKING = (1, 2), (3, 4)
 NEW_EMPLOYER = 2
+GOVERNMENT_EMPLOYERS = (1, 2, 3)  # federal, state and local
 YES = 1
 MONTHS = 12
 WEIGHT_UNITS = 10_000  # the files write weights without their four decimals
@@ -34,9 +38,47 @@ def parse(folder: Path) -> dict[str, pd.DataFrame]:
     for name, file in open_members(folder, "*pub.csv").items():
         table = read_csv(file, _COLUMNS, name, text=("home", "home_2"))
         table["weight"] = table["weight"] / WEIGHT_UNITS
-        parts.append(table[(table["occupation"] > 0) & (table["weight"] > 0)])
-    people = pd.concat(parts, ignore_index=True)
-    return {"occupation_moves": moves_between(people), "licences": licences(people)}
+        parts.append(table[table["weight"] > 0])
+    everyone = pd.concat(parts, ignore_index=True)
+    people = everyone[everyone["occupation"] > 0]
+    return {
+        "occupation_moves": moves_between(people),
+        "licences": licences(people),
+        "leaving_work": leaving_work(everyone),
+    }
+
+
+def _next_month(people: pd.DataFrame) -> pd.DataFrame:
+    """Each person seen in two months in a row, with the second month's answers as `*_next`.
+
+    Sex and age must agree, because a home's line number can pass to someone else.
+    """
+    person = ["home", "home_2", "line"]
+    people = people.assign(when=people["year"] * MONTHS + people["month"])
+    later = people.assign(when=people["when"] - 1)
+    pairs = people.merge(later, on=[*person, "when"], suffixes=("", "_next"))
+    aged = pairs["age_next"] - pairs["age"]
+    return pairs[(pairs["sex"] == pairs["sex_next"]) & aged.between(0, 1)]
+
+
+def leaving_work(people: pd.DataFrame) -> pd.DataFrame:
+    """Weighted workers, and those of them looking for work a month later, [year, industry group,
+    public]. Industry groups are the survey's major groups (its column PRMJIND1); public means a
+    government employer. Moves straight to another job, and out of the workforce, aren't counted.
+    """
+    pairs = _next_month(people)
+    working = pairs[pairs["work"].isin(AT_WORK)]
+    weight = working["weight"].astype(float)
+    found = pd.DataFrame(
+        {
+            "year": working["year"].astype(int),
+            "industry": working["industry"].astype(int),
+            "public": working["employer"].isin(GOVERNMENT_EMPLOYERS),
+            "workers": weight,
+            "to_search": weight.where(working["work_next"].isin(LOOKING), 0.0),
+        }
+    )
+    return found.groupby(["year", "industry", "public"], as_index=False).sum()
 
 
 def licences(people: pd.DataFrame) -> pd.DataFrame:
@@ -60,22 +102,16 @@ def moves_between(people: pd.DataFrame) -> pd.DataFrame:
     """Weighted moves by old and new occupation code, staying in one's occupation included.
 
     A move is someone who was looking for work one month and had a job the next, or who had a
-    new employer. Only people seen in two months in a row count, and sex and age must agree,
-    because a home's line number can pass to someone else.
+    new employer. Only people seen in two months in a row count.
     """
-    person = ["home", "home_2", "line"]
-    people = people.assign(when=people["year"] * MONTHS + people["month"])
-    later = people.assign(when=people["when"] - 1)
-    pairs = people.merge(later, on=[*person, "when"], suffixes=("", "_next"))
-    aged = pairs["age_next"] - pairs["age"]
-    same = (pairs["sex"] == pairs["sex_next"]) & aged.between(0, 1)
+    pairs = _next_month(people)
     found_work = pairs["work"].isin(LOOKING) & pairs["work_next"].isin(AT_WORK)
     changed = (
         pairs["work"].isin(AT_WORK)
         & pairs["work_next"].isin(AT_WORK)
         & (pairs["same_employer_next"] == NEW_EMPLOYER)
     )
-    moves = pairs[same & (found_work | changed)]
+    moves = pairs[found_work | changed]
     found = pd.DataFrame(
         {
             "before": moves["occupation"].astype(int).astype(str).str.zfill(4),

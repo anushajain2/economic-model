@@ -121,6 +121,22 @@ def sector_of(industry: str) -> str:
     return "manufacturing" if prefix[0] == "3" else _JOINED.get(prefix, prefix)
 
 
+# The monthly population survey's major industry groups (its column PRMJIND1), by the first two
+# digits of the industry code. Utilities go with transport, as the survey groups them.
+# fmt: off
+_SURVEY_GROUPS = {"11": 1, "21": 2, "23": 3, "31": 4, "32": 4, "33": 4, "42": 5, "44": 5,
+                  "45": 5, "22": 6, "48": 6, "49": 6, "51": 7, "52": 8, "53": 8, "54": 9,
+                  "55": 9, "56": 9, "61": 10, "62": 10, "71": 11, "72": 11, "81": 12, "92": 13}
+# fmt: on
+
+
+def survey_group(industry: str) -> int | None:
+    """The monthly survey's major group of a private industry; None for government."""
+    if industry in GOVERNMENT:
+        return None
+    return _SURVEY_GROUPS[(INDUSTRIES[industry] or ("531",))[0][:2]]
+
+
 def covering(industry: str, published: list[str]) -> str | None:
     """The narrowest published code that contains an industry, for tables with few industries.
 

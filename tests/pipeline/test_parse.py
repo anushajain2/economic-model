@@ -497,17 +497,60 @@ def test_moves_between_jobs() -> None:
     assert found.to_numpy().tolist() == [["0010", "0020", 4.0]]
 
 
+def test_people_who_leave_work_to_look_for_another_job() -> None:
+    """Counted in the month they had a job, by its industry group, and apart for government."""
+
+    def seen(month: int, line: int, **changes: object) -> dict[str, object]:
+        return {
+            "home": "1",
+            "home_2": "1",
+            "line": line,
+            "year": 2023,
+            "month": month,
+            "age": 40,
+            "sex": 1,
+            "work": 1,
+            "industry": 3,
+            "employer": 4,
+            "weight": 2.0,
+        } | changes
+
+    people = pd.DataFrame(
+        [
+            seen(1, 1),
+            seen(2, 1, work=4),  # lost or left the job and is looking
+            seen(1, 2, weight=6.0),
+            seen(2, 2),  # still at work
+            seen(12, 3, year=2022),
+            seen(1, 3, year=2023, work=3),  # counted in 2022, the month of the job
+            seen(1, 4, employer=3),
+            seen(2, 4, work=5),  # a local government worker who stopped working altogether
+            seen(1, 5, work=3),
+            seen(2, 5),  # found work, which isn't leaving it
+            seen(1, 6),
+            seen(2, 6, work=4, sex=2),  # someone else
+        ]
+    )
+    found = census_cps_basic.leaving_work(people)
+    assert found.to_numpy().tolist() == [
+        [2022, 3, False, 2.0, 2.0],
+        [2023, 3, False, 8.0, 2.0],
+        [2023, 3, True, 2.0, 0.0],
+    ]
+
+
 def test_moves_are_read_from_monthly_files(tmp_path: Path) -> None:
     """The column of the occupation has two names, and weights are in ten-thousandths."""
     for month, column, job in (("jan21", "peio1ocd", 10), ("feb21", "ptio1ocd", 20)):
         row = {"hrhhid2": "1", "pulineno": 1, "hryear4": 2021, "prtage": 40, "pesex": 1,
                "hrmonth": 1 if month == "jan21" else 2, "pemlr": 1, column: job, "puiodp1": 2,
                "pwsswgt": 20_000, "hrhhid": "01", "pecert1": 1, "pecert2": 1,
-               "pecert3": 1}  # fmt: skip
+               "pecert3": 1, "prmjind1": 7, "peio1cow": 4}  # fmt: skip
         write(tmp_path, f"{month}pub.csv", [row, row | {"pulineno": 2, "pwsswgt": -1}])
     tables = parse.parse_source("census_cps_basic", tmp_path)
     assert tables["occupation_moves"].to_numpy().tolist() == [["0010", "0020", 2.0]]
     assert tables["licences"]["licensed"].tolist() == [2.0, 2.0]
+    assert tables["leaving_work"].to_numpy().tolist() == [[2021, 7, False, 2.0, 0.0]]
 
 
 def test_licences_are_counted_by_occupation() -> None:

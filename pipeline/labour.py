@@ -16,6 +16,7 @@ from pipeline.crosswalks.industries import (
     covering,
     industry_of,
     naics_to_bea,
+    survey_group,
 )
 from pipeline.surveys import FEDERAL, PRIVATE
 
@@ -203,6 +204,31 @@ def usual_hours(adults: pd.DataFrame, occupations: Sequence[str]) -> FloatArray:
         working["occupation"]
     ).sum()
     return by_job.reindex(list(occupations)).fillna(everyone).to_numpy(dtype=np.float64)
+
+
+def leaving_work(survey: pd.DataFrame, industries: Sequence[str], year: int) -> FloatArray:
+    """Chance that a worker leaves work and looks for another job within a quarter, [I].
+
+    From the monthly survey's group for each private industry, and from all public employees for
+    government; all workers where a group has none. Quits straight into another job aren't
+    included, since nobody becomes a job-seeker. A quarter is three monthly chances.
+    """
+    rows = survey[survey["year"] == year]
+    if rows.empty:
+        raise LabourError(f"nobody is counted leaving work in {year}")
+    totals = rows[["workers", "to_search"]].sum()
+    everyone = float(totals["to_search"] / totals["workers"])
+    private = rows[~rows["public"]].groupby("industry")[["workers", "to_search"]].sum()
+    public = rows[rows["public"]][["workers", "to_search"]].sum()
+    found = []
+    for industry in industries:
+        group = survey_group(industry)
+        counted = public if group is None else private.reindex([group]).fillna(0).iloc[0]
+        workers = float(counted["workers"])
+        found.append(float(counted["to_search"]) / workers if workers > 0 else everyone)
+    monthly = np.array(found)
+    result: FloatArray = 1 - (1 - monthly) ** MONTHS_PER_QUARTER
+    return result
 
 
 def turnover(rates: pd.DataFrame, industries: Sequence[str], measure: str) -> FloatArray:

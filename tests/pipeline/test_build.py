@@ -140,6 +140,7 @@ def test_other_parts_of_the_base_year(base: bd.BaseYearData) -> None:
     assert base.occupation_groups == ("11", "25", "47")
     assert base.occupation_titles[1] == "Teachers"
     np.testing.assert_allclose(base.labour.quit_rate, 0.06)
+    np.testing.assert_allclose(base.labour.leave_rate, 1 - (1 - 0.01) ** 3)
     np.testing.assert_allclose(base.rules.price_parities, [[1.12] * 3, [0.92] * 3])
     np.testing.assert_allclose(
         base.kappa[0],

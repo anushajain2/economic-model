@@ -242,6 +242,10 @@ def _work() -> dict[str, pd.DataFrame]:
              "title": ["Head", "Boss", "Ghost"]}
         ),
         "related_occupations": pd.DataFrame({"before": onet[:1], "after": onet[1:2]}),
+        "leaving_work": pd.DataFrame(
+            {"year": 2023, "industry": [5, 10], "public": [False, True],
+             "workers": [100.0, 50.0], "to_search": [1.0, 0.5]}
+        ),
         "occupation_moves": pd.DataFrame(
             {"before": ["0010", "0010"], "after": ["0010", "2300"], "people": [9.0, 1.0]}
         ),

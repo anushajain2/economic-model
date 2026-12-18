@@ -142,6 +142,16 @@ SCHEMAS: dict[str, pa.DataFrameSchema] = {
         ["census"],
         {"census": (TEXT, ANY), "workers": (NUMBER, POSITIVE), "licensed": (NUMBER, POSITIVE)},
     ),
+    "leaving_work": _table(
+        ["year", "industry", "public"],
+        {
+            "year": (WHOLE, ANY),
+            "industry": (WHOLE, POSITIVE),
+            "public": ("bool", ANY),
+            "workers": (NUMBER, POSITIVE),
+            "to_search": (NUMBER, POSITIVE),
+        },
+    ),
     "turnover": _table(
         ["industry", "measure"],
         {

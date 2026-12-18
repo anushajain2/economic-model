@@ -83,6 +83,7 @@ def toy_snapshot(size: float = 1.0, copies: int = 1, rules: RulesArrays = law.SI
             emp_state=np.outer(people.STATE_SHARES, jobs.sum(axis=1)),
             wage_state=np.tile(quarterly_wage, (2, 1)),
             quit_rate=np.full(3, 0.05),
+            leave_rate=np.full(3, 0.05),
             vacancy_rate=np.array([0.03, 0.04, 0.05]),
             cash_share=CASH_SHARES,
             occupation_group=np.array([0, 1]),

@@ -458,7 +458,7 @@ def run_job_market(
     extra, _ = io.demand_gap(wanted, staff - plan.layoffs - plan.freezes)
     laid_off = firms.select_layoffs(plan.layoffs + extra, persons, weight, draws)
     luck = streams.matching.random((MATCHING_DRAWS, n))
-    quits = matching.normal_churn(persons, weight, labour.quit_rate, luck[:CHURN_DRAWS])
+    quits = matching.normal_churn(persons, weight, labour.leave_rate, luck[:CHURN_DRAWS])
     persons = _leave(persons, laid_off, quits & ~laid_off, setup)
 
     # Openings, and who gets them.
