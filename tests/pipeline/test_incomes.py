@@ -131,8 +131,9 @@ def test_benefits_go_to_the_people_who_get_them() -> None:
     found = p.benefit_income(people(), np.array([0, 1, 1]), np.array([10.0, 10.0]), totals)
     assert found.medical.tolist() == [25, 5]
     assert found.social_security.tolist() == [40, 0]
-    assert found.other.tolist() == [3, pytest.approx(2 + 3 + 17)]
-    assert found.total.sum() * 10 == pytest.approx(950)
+    # Unemployment benefit is paid as claims, so it isn't here.
+    assert found.other.tolist() == [3, pytest.approx(3 + 17)]
+    assert found.total.sum() * 10 == pytest.approx(950 - 20)
     with pytest.raises(ValueError, match="more than the total"):
         n.benefits(national | {"social_benefits": 800.0})
 
@@ -157,7 +158,7 @@ def test_other_means_let_every_home_pay_for_its_base_year() -> None:
     cash = homes.p_wage * law.CASH_SHARE
     units = government.tax_units(homes, earner_rank(homes))
     taxes = government.usual_taxes(cash, payouts, units, homes, law.FULL).total
-    means = p.other_means(homes, cash, payouts, taxes)
+    means = p.other_means(homes, cash, payouts, taxes, law.FULL)
     assert homes.hh_weight @ means == pytest.approx(0, abs=1e-3)
     assert (means > 1).any()
     assert (means < -1).any()

@@ -76,6 +76,8 @@ _JOB_SEARCH = (
     "data.policies.reservation",
     "data.labour.emp_state",
     "data.labour.leave_rate",
+    "data.labour.job_loss_share",
+    "data.labour.ui_take_up",
     "assumption.steady_baseline",
     "parameter.matching.elasticity",
     "parameter.work.gig_pay_ratio",
@@ -679,8 +681,8 @@ TOTALS = (
         "benefits.unemployment.total",
         "Unemployment benefits",
         _MONEY,
-        "For each person laid off: their state's share of past pay, between its lowest and "
-        "highest weekly amounts, for the weeks they have left",
+        "For each person who lost a job and claimed: their state's share of past pay, between "
+        "its lowest and highest weekly amounts, for the weeks they have left",
         inputs=(
             "unemployment.total@previous",
             "displaced.paths.*@previous",
@@ -691,6 +693,8 @@ TOTALS = (
             "data.labour.cash_share",
             "data.households.p_wage",
             "data.households.p_ui_weeks",
+            "data.labour.job_loss_share",
+            "data.labour.ui_take_up",
             "scenario.policy.unemployment_benefits",
         ),
     ),
@@ -1088,6 +1092,8 @@ _DATA = {
     "of them straight into another job",
     "labour.leave_rate": "Share of each industry's workers who leave work and look for another "
     "job in a normal quarter",
+    "labour.job_loss_share": "Share of those leaving work who lost their job rather than left it",
+    "labour.ui_take_up": "Share of people who lose a job and can claim benefit who do",
     "labour.vacancy_rate": "Unfilled openings per job in a normal quarter",
     "labour.cash_share": "Share of pay that is wages and salary",
     "households.hh_weight": "How many real households each simulated one stands for",

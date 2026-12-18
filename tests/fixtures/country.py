@@ -244,7 +244,15 @@ def _work() -> dict[str, pd.DataFrame]:
         "related_occupations": pd.DataFrame({"before": onet[:1], "after": onet[1:2]}),
         "leaving_work": pd.DataFrame(
             {"year": 2023, "industry": [5, 10], "public": [False, True],
-             "workers": [100.0, 50.0], "to_search": [1.0, 0.5]}
+             "workers": [100.0, 50.0], "to_search": [1.0, 0.5], "lost_job": [0.6, 0.25]}
+        ),
+        "job_losers": pd.DataFrame(
+            {"year": 2023, "industry": [3, 9, 10, 10, -1],
+             "public": [False, False, False, True, False],
+             "looking": [10.0, 10.0, 4.0, 6.0, 5.0], "lost_job": [5.0, 4.0, 1.0, 3.0, 0.0]}
+        ),
+        "job_loss_spells": pd.DataFrame(
+            {"year": [2023, 2023, 2022], "weeks": [4, 30, 1], "people": [3.0, 1.0, 50.0]}
         ),
         "occupation_moves": pd.DataFrame(
             {"before": ["0010", "0010"], "after": ["0010", "2300"], "people": [9.0, 1.0]}

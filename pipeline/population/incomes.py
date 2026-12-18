@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from ripple_engine import government
 from ripple_engine.conventions import FloatArray, Status
-from ripple_engine.types import BoolArray, HouseholdArrays, IntArray
+from ripple_engine.types import BoolArray, HouseholdArrays, IntArray, RulesArrays
 
 from pipeline.incomes import Benefits, OwnerPayments, Savings
 
@@ -110,13 +110,13 @@ def benefit_income(
 ) -> BenefitIncome:
     """Split benefits among the people who get them.
 
-    Equally: Medicare and Medicaid among people enrolled, unemployment benefits among people
-    looking for work, and help for low incomes among people on Medicaid, whose limits are
-    similar. In proportion to what people reported: Social Security, and the rest by the
-    survey's "other income", which is where it asks about veterans' benefits.
+    Equally: Medicare and Medicaid among people enrolled, and help for low incomes among people
+    on Medicaid, whose limits are similar. In proportion to what people reported: Social
+    Security, and the rest by the survey's "other income", which is where it asks about
+    veterans' benefits. Unemployment benefit is paid as claims, from `starting_claims`.
     """
     n, weight = weights.size, weights[home]
-    people = adults.assign(looking=adults["status"] == Status.UNEMPLOYED)
+    people = adults
 
     def share(total: float, name: str, what: str) -> FloatArray:
         by = people[name].to_numpy(dtype=np.float64)
@@ -127,8 +127,7 @@ def benefit_income(
         medical=share(benefits.medicare, "medicare", "Medicare")
         + share(benefits.medicaid, "medicaid", "Medicaid"),
         social_security=share(benefits.social_security, "social_security", "Social Security"),
-        other=share(benefits.unemployment, "looking", "unemployment benefits")
-        + share(benefits.assistance, "medicaid", "help for low incomes")
+        other=share(benefits.assistance, "medicaid", "help for low incomes")
         + share(benefits.other, "other_income", "other benefits"),
     )
 
@@ -149,18 +148,22 @@ def employer_care(
 
 
 def other_means(
-    data: HouseholdArrays, cash_pay: FloatArray, payouts: FloatArray, taxes: FloatArray
+    data: HouseholdArrays,
+    cash_pay: FloatArray,
+    payouts: FloatArray,
+    taxes: FloatArray,
+    rules: RulesArrays,
 ) -> FloatArray:
     """What lets every home pay for its base-year spending, dollars a quarter, [H].
 
     Income and spending come from surveys of different families, and both miss some money, so
     one home's don't match though the national totals nearly do. Homes that are short get the
     difference, and homes with money left over pay for it in proportion to what they have left.
-    cash_pay: wages of people at work, [P]. payouts: what each home is paid as an owner, [H].
-    taxes: what it pays, [H].
+    cash_pay: wages of everyone's last job, [P]. payouts: what each home is paid as an owner,
+    [H]. taxes: what it pays, [H].
     Invariant: sum(weights x result) = 0.
     """
-    income = government.usual_income(cash_pay, payouts, taxes, data)
+    income = government.usual_income(cash_pay, payouts, taxes, data, rules)
     left = income - data.hh_housing_cost - data.hh_committed_other - data.hh_flexible_budget
     short, spare = np.maximum(-left, 0), np.maximum(left, 0)
     needed, available = float(data.hh_weight @ short), float(data.hh_weight @ spare)

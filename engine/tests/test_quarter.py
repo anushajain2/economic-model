@@ -266,3 +266,24 @@ def test_each_part_of_what_owners_are_paid_is_taxed_its_own_way() -> None:
         return float(plain.households.hh_weight @ flows.federal_tax)
 
     assert tax(0.0, 0.0) < tax(0.0, 1.0) < tax(1.0, 0.0)
+
+
+def test_people_who_lose_a_job_claim_benefit_at_the_usual_rate() -> None:
+    """Laid off: a claim when the draw is under take-up. Leaving in a normal quarter: under
+    take-up x the share who lost their job. Quitting ends any claim already running."""
+    snapshot = toy_snapshot()
+    labour = replace(snapshot.labour, ui_take_up=np.full(3, 0.6), job_loss_share=np.full(3, 0.5))
+    setup = prepare(replace(snapshot, labour=labour), toy_scenario(), toy_params())
+    persons = initial_persons(setup.snapshot)
+    n = persons.status.size
+    working = np.flatnonzero((persons.status == Status.EMPLOYED) & (persons.industry >= 0))[:6]
+    laid_off, quits = np.zeros(n, dtype=bool), np.zeros(n, dtype=bool)
+    laid_off[working[:3]], quits[working[3:]] = True, True
+    draws = np.ones(n)
+    draws[working] = [0.5, 0.7, 0.2, 0.2, 0.4, 0.1]
+    before = replace(persons, ui_weeks_left=np.where(quits, 5, persons.ui_weeks_left))
+    after = quarter._leave(before, laid_off, quits, setup, draws)
+    weeks = setup.snapshot.rules.ui_weeks[persons.state[working]]
+    claimed = after.ui_weeks_left[working]
+    assert claimed.tolist() == (weeks * [1, 0, 1, 1, 0, 1]).tolist()
+    assert (after.status[working] == Status.UNEMPLOYED).all()

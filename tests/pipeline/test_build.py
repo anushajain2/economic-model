@@ -87,9 +87,12 @@ def test_household_dollars_add_up_to_the_national_accounts(base: bd.BaseYearData
         by_industry, base.economy.final_demand[:, FinalDemand.CONSUMPTION], rtol=1e-9, atol=1e-3
     )
     accounts = TABLES["national_accounts"].query("year == 2023").set_index("series")["value"]
-    # Tax credits paid out are left to the tax rules.
-    benefits = accounts["A063RC"] - accounts["W811RC"]
+    # Tax credits paid out are left to the tax rules, and unemployment benefit to the claims.
+    benefits = accounts["A063RC"] - accounts["W811RC"] - accounts["W825RC"]
     assert data.hh_weight @ data.hh_public_income == pytest.approx(benefits)
+    assert 0 < base.labour.ui_take_up[0] <= 1
+    claiming = (data.p_ui_weeks > 0) & (data.p_status == Status.UNEMPLOYED)
+    assert claiming.any() and (data.p_ui_weeks[data.p_status == Status.EMPLOYED] == 0).all()
     assert data.hh_weight @ data.hh_social_security == pytest.approx(accounts["W823RC"])
     abroad = accounts["B1447C"] - (accounts["A449RC"] - accounts["B3376C"]) * 0.9
     paid = accounts[["B1138C", "W155RC"]].sum() + abroad
@@ -128,8 +131,9 @@ def test_pay_is_local_and_benefits_follow_the_law(base: bd.BaseYearData) -> None
     back = outside & (people.p_occupation >= 0)
     np.testing.assert_allclose(people.p_wage[back], listed[back])
     assert (people.p_ui_weekly[working] > 0).all()
-    assert not people.p_ui_weekly[~working].any()
-    assert not people.p_ui_weeks.any()
+    claiming = people.p_ui_weeks > 0
+    assert not people.p_ui_weekly[~working & ~claiming].any()
+    assert (people.p_status[claiming] == Status.UNEMPLOYED).all()
     looking = people.p_status == Status.UNEMPLOYED
     assert (people.p_quarters_out[looking] >= 1).all()
     assert not people.p_quarters_out[~looking].any()

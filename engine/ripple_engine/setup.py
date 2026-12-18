@@ -124,7 +124,7 @@ def prepare(
     units = tax_units(data, rank)
     cash = data.p_wage * np.where(data.p_industry >= 0, labour.cash_share[data.p_industry], 1.0)
     taxes = usual_taxes(cash, base_dividends, units, data, snapshot.rules).total
-    usual = usual_income(cash, base_dividends, taxes, data)
+    usual = usual_income(cash, base_dividends, taxes, data, snapshot.rules)
     return Setup(
         snapshot=snapshot,
         scenario=scenario,

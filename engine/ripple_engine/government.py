@@ -65,7 +65,8 @@ def ui_benefits(
 ) -> tuple[FloatArray, IntArray]:
     """(paid, weeks left): weekly benefit x min(13, weeks left) for people out of work, [P].
 
-    cash_pay: last quarterly wages and salary. Everyone entitled claims automatically.
+    cash_pay: last quarterly wages and salary. Only people with weeks left get any: those who
+    claimed when they lost their job.
     """
     waiting = (persons.status == Status.UNEMPLOYED) | (persons.status == Status.RETRAINING)
     weeks = np.where(waiting, np.minimum(persons.ui_weeks_left, WEEKS_PER_QUARTER), 0)
@@ -322,6 +323,19 @@ def policy_payments(split: RevenueSplit, persons: PersonState, weights: FloatArr
     return paid
 
 
+def starting_benefits(
+    cash_pay: FloatArray, data: HouseholdArrays, rules: RulesArrays
+) -> FloatArray:
+    """Unemployment benefit in the first quarter under the law as it is, from the claims running
+    at the start, [P]. cash_pay: wages of everyone's last job, as in `ui_benefits`."""
+    weeks = np.where(
+        data.p_status == Status.UNEMPLOYED, np.minimum(data.p_ui_weeks, WEEKS_PER_QUARTER), 0
+    )
+    weekly = weekly_benefit(cash_pay / WEEKS_PER_QUARTER, data.hh_state[data.p_household], rules, 1)
+    paid: FloatArray = weekly * weeks
+    return paid
+
+
 def usual_taxes(
     cash_pay: FloatArray,
     payouts: FloatArray,
@@ -334,12 +348,17 @@ def usual_taxes(
     cash_pay: wages of people at work, [P]. payouts: what each home is paid as an owner, [H].
     """
     cash = cash_pay * (data.p_status == Status.EMPLOYED)
-    incomes = split_incomes(cash, np.zeros_like(cash), payouts, units, data, rules)
+    benefit = starting_benefits(cash_pay, data, rules)
+    incomes = split_incomes(cash, benefit, payouts, units, data, rules)
     return household_taxes(incomes, units, data, data.hh_state, rules)
 
 
 def usual_income(
-    cash_pay: FloatArray, payouts: FloatArray, taxes: FloatArray, data: HouseholdArrays
+    cash_pay: FloatArray,
+    payouts: FloatArray,
+    taxes: FloatArray,
+    data: HouseholdArrays,
+    rules: RulesArrays,
 ) -> FloatArray:
     """Every home's base-year income after taxes, debts and plan savings, [H].
 
@@ -353,6 +372,9 @@ def usual_income(
 
     pay = by_home(data.p_wage)
     plans = data.hh_plan_own * by_home(cash_pay) + data.hh_plan_employer * pay
+    paid = starting_benefits(cash_pay, data, rules)
+    benefit = np.bincount(data.p_household, weights=paid, minlength=pay.size).astype(np.float64)
     received = pay + payouts + data.hh_public_income + data.hh_private_income + data.hh_own_rent
+    received = received + benefit
     result: FloatArray = received - taxes - plans - data.hh_min_debt_payment
     return result

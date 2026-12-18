@@ -149,6 +149,35 @@ def test_leaving_work_by_the_survey_group_of_each_industry() -> None:
         lab.leaving_work(survey, IND, 2021)
 
 
+def test_who_lost_their_job_by_the_survey_group_of_each_industry() -> None:
+    """Grouped like leaving work; job-seekers who never had a job don't count."""
+    leaving = pd.DataFrame(
+        {
+            "year": 2023,
+            "industry": [3, 10, 13],
+            "public": [False, False, True],
+            "workers": [100.0, 400.0, 50.0],
+            "to_search": [2.0, 4.0, 1.0],
+            "lost_job": [1.0, 3.0, 0.25],
+        }
+    )
+    overall = 4.25 / 7  # real estate has nobody
+    np.testing.assert_allclose(lab.job_loss_share(leaving, IND, 2023), [0.5, 0.75, 0.25, overall])
+    looking = pd.DataFrame(
+        {
+            "year": 2023,
+            "industry": [3, 10, 13, -1],
+            "public": [False, False, True, False],
+            "looking": [10.0, 4.0, 2.0, 50.0],
+            "lost_job": [6.0, 1.0, 2.0, 0.0],
+        }
+    )
+    found = lab.job_losers_looking(looking, IND, 2023)
+    np.testing.assert_allclose(found, [0.6, 0.25, 1.0, 9 / 16])
+    with pytest.raises(lab.LabourError, match="2021"):
+        lab.job_loss_share(leaving, IND, 2021)
+
+
 def test_turnover_by_the_narrowest_group() -> None:
     rates = pd.DataFrame(
         {

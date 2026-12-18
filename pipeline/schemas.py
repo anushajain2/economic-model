@@ -150,6 +150,21 @@ SCHEMAS: dict[str, pa.DataFrameSchema] = {
             "public": ("bool", ANY),
             "workers": (NUMBER, POSITIVE),
             "to_search": (NUMBER, POSITIVE),
+            "lost_job": (NUMBER, POSITIVE),
+        },
+    ),
+    "job_loss_spells": _table(
+        ["year", "weeks"],
+        {"year": (WHOLE, ANY), "weeks": (WHOLE, POSITIVE), "people": (NUMBER, POSITIVE)},
+    ),
+    "job_losers": _table(
+        ["year", "industry", "public"],
+        {
+            "year": (WHOLE, ANY),
+            "industry": (WHOLE, ANY),
+            "public": ("bool", ANY),
+            "looking": (NUMBER, POSITIVE),
+            "lost_job": (NUMBER, POSITIVE),
         },
     ),
     "turnover": _table(

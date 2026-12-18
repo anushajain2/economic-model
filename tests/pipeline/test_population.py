@@ -15,7 +15,7 @@ from pipeline.population import rake as r
 from pipeline.population import sample as s
 from pipeline.population.match import MatchKeys, match_donors
 from pipeline.population.package import Jobs, settle_jobs, workers_by_job
-from pipeline.population.rules_apply import benefit_if_laid_off
+from pipeline.population.rules_apply import ClaimError, benefit_if_laid_off, starting_claims
 from tests.fixtures.country import people
 from tests.fixtures.toy import law
 
@@ -307,6 +307,7 @@ def test_surplus_workers_move_to_the_industries_that_are_short() -> None:
         wage_state=np.ones((1, 3)),
         cash_share=np.ones(2),
         compensation=np.ones(2),
+        job_losers=np.zeros(2),
     )
     managers, makers = 4000, 1000
     occupation = np.repeat([0, 2, 0], [managers, makers, 1])
@@ -327,7 +328,7 @@ def test_nobody_moves_when_the_survey_agrees() -> None:
     jobs = Jobs(
         industries=("333", "55"), occupations=("11-1011", "51-1011"), states=("06",),
         emp=np.array([[10.0, 30.0], [30.0, 0.0]]), wage_state=np.ones((1, 2)),
-        cash_share=np.ones(2), compensation=np.ones(2),
+        cash_share=np.ones(2), compensation=np.ones(2), job_losers=np.zeros(2),
     )  # fmt: skip
     industry, occupation = np.array([0, 1, 1, 1, 0]), np.array([0, 0, 0, 0, 1])
     where, what = settle_jobs(
@@ -347,6 +348,7 @@ def test_workers_have_totals_by_industry_and_by_sector_and_occupation_group() ->
         wage_state=np.ones((1, 3)),
         cash_share=np.ones(2),
         compensation=np.ones(2),
+        job_losers=np.zeros(2),
     )
     n = 102
     status = np.full(n, Status.EMPLOYED)
@@ -362,6 +364,29 @@ def test_workers_have_totals_by_industry_and_by_sector_and_occupation_group() ->
 
 
 # --- rules ---
+
+
+def test_people_out_of_work_already_claiming() -> None:
+    """Take-up makes the first quarter's benefit what was paid; the rest of a claim is the
+    state's weeks less those already looked for.
+
+    Two job-seekers of weight 10 at $400 a week, half of whom lost their job like them, and
+    one worker. A state gives 26 weeks; job losers have looked 4 weeks (3 in 4) or 30 (1 in
+    4), so a claim pays 13 weeks in 3 cases in 4. If all claimed: 2 x 10 x 0.5 x 400 x 9.75
+    = 39,000. $19,500 was paid, so half claim.
+    """
+    out = np.array([True, True, False])
+    weekly, weeks = np.full(3, 400.0), np.full(3, 26)
+    spells = (np.array([4, 30]), np.array([3.0, 1.0]))
+    draws = np.array([[0.1, 0.9, 0.0], [0.5, 0.5, 0.5]])
+    found = starting_claims(
+        out, np.full(3, 0.5), weekly, weeks, spells, np.full(3, 10.0), 19_500.0, draws
+    )
+    assert found.take_up == pytest.approx(0.5)
+    assert found.weeks.tolist() == [22, 0, 0]  # 0.1 < 0.25 claims; 0.9 doesn't
+    assert found.weekly.tolist() == [400.0, 0.0, 400.0]  # the worker could claim if laid off
+    with pytest.raises(ClaimError, match="every job loser"):
+        starting_claims(out, np.full(3, 0.5), weekly, weeks, spells, np.full(3, 10.0), 4e4, draws)
 
 
 def test_unemployment_benefit_if_laid_off() -> None:

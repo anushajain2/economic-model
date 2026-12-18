@@ -512,17 +512,18 @@ def test_people_who_leave_work_to_look_for_another_job() -> None:
             "work": 1,
             "industry": 3,
             "employer": 4,
+            "reason": -1,
             "weight": 2.0,
         } | changes
 
     people = pd.DataFrame(
         [
             seen(1, 1),
-            seen(2, 1, work=4),  # lost or left the job and is looking
+            seen(2, 1, work=4, reason=1),  # laid off and looking
             seen(1, 2, weight=6.0),
             seen(2, 2),  # still at work
             seen(12, 3, year=2022),
-            seen(1, 3, year=2023, work=3),  # counted in 2022, the month of the job
+            seen(1, 3, year=2023, work=3, reason=4),  # counted in 2022; left the job
             seen(1, 4, employer=3),
             seen(2, 4, work=5),  # a local government worker who stopped working altogether
             seen(1, 5, work=3),
@@ -533,9 +534,34 @@ def test_people_who_leave_work_to_look_for_another_job() -> None:
     )
     found = census_cps_basic.leaving_work(people)
     assert found.to_numpy().tolist() == [
-        [2022, 3, False, 2.0, 2.0],
-        [2023, 3, False, 8.0, 2.0],
-        [2023, 3, True, 2.0, 0.0],
+        [2022, 3, False, 2.0, 2.0, 0.0],
+        [2023, 3, False, 8.0, 2.0, 2.0],
+        [2023, 3, True, 2.0, 0.0, 0.0],
+    ]
+
+
+def test_job_seekers_who_lost_their_job_and_how_long_they_have_looked() -> None:
+    """Laid off, let go and the end of a temporary job count; quitting and starting out don't."""
+    heads = ["year", "work", "industry", "employer", "reason", "spell", "weight"]
+    rows = [
+        (2023, 4, 3, 4, 1, 5, 1.0),
+        (2023, 3, 3, 4, 2, 30, 2.0),
+        (2023, 4, 3, 4, 3, 5, 3.0),
+        (2023, 4, 3, 4, 4, 9, 4.0),  # quit
+        (2023, 4, 3, 2, 1, 9, 5.0),  # a state employee
+        (2023, 4, -1, -1, 6, 2, 6.0),  # looking for a first job
+        (2023, 1, 3, 4, -1, -1, 7.0),  # at work
+    ]
+    people = pd.DataFrame(rows, columns=heads)
+    assert census_cps_basic.job_losers(people).to_numpy().tolist() == [
+        [2023, -1, False, 6.0, 0.0],
+        [2023, 3, False, 10.0, 6.0],
+        [2023, 3, True, 5.0, 5.0],
+    ]
+    assert census_cps_basic.job_loss_spells(people).to_numpy().tolist() == [
+        [2023, 5, 4.0],
+        [2023, 9, 5.0],
+        [2023, 30, 2.0],
     ]
 
 
@@ -545,12 +571,18 @@ def test_moves_are_read_from_monthly_files(tmp_path: Path) -> None:
         row = {"hrhhid2": "1", "pulineno": 1, "hryear4": 2021, "prtage": 40, "pesex": 1,
                "hrmonth": 1 if month == "jan21" else 2, "pemlr": 1, column: job, "puiodp1": 2,
                "pwsswgt": 20_000, "hrhhid": "01", "pecert1": 1, "pecert2": 1,
-               "pecert3": 1, "prmjind1": 7, "peio1cow": 4}  # fmt: skip
-        write(tmp_path, f"{month}pub.csv", [row, row | {"pulineno": 2, "pwsswgt": -1}])
+               "pecert3": 1, "prmjind1": 7, "peio1cow": 4, "pruntype": -1,
+               "prunedur": -1}  # fmt: skip
+        rows = [row, row | {"pulineno": 2, "pwsswgt": -1}]
+        if month == "jan21":  # someone laid off 6 weeks ago, seen once
+            rows.append(row | {"pulineno": 3, "pemlr": 4, column: 0, "pruntype": 1, "prunedur": 6})
+        write(tmp_path, f"{month}pub.csv", rows)
     tables = parse.parse_source("census_cps_basic", tmp_path)
     assert tables["occupation_moves"].to_numpy().tolist() == [["0010", "0020", 2.0]]
     assert tables["licences"]["licensed"].tolist() == [2.0, 2.0]
-    assert tables["leaving_work"].to_numpy().tolist() == [[2021, 7, False, 2.0, 0.0]]
+    assert tables["leaving_work"].to_numpy().tolist() == [[2021, 7, False, 2.0, 0.0, 0.0]]
+    assert tables["job_losers"].to_numpy().tolist() == [[2021, 7, False, 2.0, 2.0]]
+    assert tables["job_loss_spells"].to_numpy().tolist() == [[2021, 6, 2.0]]
 
 
 def test_licences_are_counted_by_occupation() -> None:

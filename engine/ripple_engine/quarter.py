@@ -457,9 +457,10 @@ def run_job_market(
     wanted = wanted + setup.new_job_mix * new_jobs
     extra, _ = io.demand_gap(wanted, staff - plan.layoffs - plan.freezes)
     laid_off = firms.select_layoffs(plan.layoffs + extra, persons, weight, draws)
-    luck = streams.matching.random((MATCHING_DRAWS, n))
+    drawn = streams.matching.random((MATCHING_DRAWS + 1, n))
+    luck, claim_luck = drawn[:MATCHING_DRAWS], drawn[MATCHING_DRAWS]
     quits = matching.normal_churn(persons, weight, labour.leave_rate, luck[:CHURN_DRAWS])
-    persons = _leave(persons, laid_off, quits & ~laid_off, setup)
+    persons = _leave(persons, laid_off, quits & ~laid_off, setup, claim_luck)
 
     # Openings, and who gets them.
     _, openings = io.demand_gap(wanted, employment(persons, weight, staff.shape))
@@ -525,20 +526,30 @@ def _finish_retraining(persons: PersonState) -> PersonState:
 
 
 def _leave(
-    persons: PersonState, laid_off: BoolArray, quits: BoolArray, setup: Setup
+    persons: PersonState,
+    laid_off: BoolArray,
+    quits: BoolArray,
+    setup: Setup,
+    draws: FloatArray,
 ) -> PersonState:
     """Put people who lost or left their jobs among the job-seekers.
 
-    Only those laid off can claim benefits.
+    Those who lost a job can claim benefits, and the usual share of them do: everyone laid off,
+    and among people who leave work in a normal quarter, the share who lost their job. draws:
+    [P], the same in every scenario.
     """
+    labour, industry = setup.snapshot.labour, np.maximum(persons.industry, 0)
     scale = setup.scenario.policy.unemployment_benefits.max_weeks_scale
     weeks = government.benefit_weeks(persons.state, setup.snapshot.rules, scale)
+    take_up = labour.ui_take_up[industry]
+    claims = laid_off & (draws < take_up)
+    claims |= quits & (draws < take_up * labour.job_loss_share[industry])
     left = laid_off | quits
     return replace(
         persons,
         status=np.where(left, Status.UNEMPLOYED, persons.status),
         quarters_out=np.where(left, 0, persons.quarters_out),
-        ui_weeks_left=np.where(laid_off, weeks, np.where(quits, 0, persons.ui_weeks_left)),
+        ui_weeks_left=np.where(claims, weeks, np.where(left, 0, persons.ui_weeks_left)),
         laid_off=persons.laid_off | laid_off,
         pay_before=np.where(left, persons.wage, persons.pay_before),
         longer_hours=persons.longer_hours & ~left,

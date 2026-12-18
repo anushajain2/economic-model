@@ -311,7 +311,7 @@
    "label": "Unemployment benefits",
    "unit": "dollars per quarter",
    "kind": "computed",
-   "formula_words": "For each person laid off: their state's share of past pay, between its lowest and highest weekly amounts, for the weeks they have left",
+   "formula_words": "For each person who lost a job and claimed: their state's share of past pay, between its lowest and highest weekly amounts, for the weeks they have left",
    "formula_tex": null,
    "inputs": [
     "unemployment.total@previous",
@@ -323,6 +323,8 @@
     "data.labour.cash_share",
     "data.households.p_wage",
     "data.households.p_ui_weeks",
+    "data.labour.job_loss_share",
+    "data.labour.ui_take_up",
     "scenario.policy.unemployment_benefits"
    ],
    "start": [],
@@ -1169,6 +1171,21 @@
    }
   },
   {
+   "id": "data.labour.job_loss_share",
+   "label": "Share of those leaving work who lost their job rather than left it",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of those leaving work who lost their job rather than left it",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "labour.job_loss_share",
+    "url": null
+   }
+  },
+  {
    "id": "data.labour.leave_rate",
    "label": "Share of each industry's workers who leave work and look for another job in a normal quarter",
    "unit": "fraction",
@@ -1195,6 +1212,21 @@
    "leaf": {
     "kind": "data",
     "ref": "labour.quit_rate",
+    "url": null
+   }
+  },
+  {
+   "id": "data.labour.ui_take_up",
+   "label": "Share of people who lose a job and can claim benefit who do",
+   "unit": "fraction",
+   "kind": "data",
+   "formula_words": "Share of people who lose a job and can claim benefit who do",
+   "formula_tex": null,
+   "inputs": [],
+   "start": [],
+   "leaf": {
+    "kind": "data",
+    "ref": "labour.ui_take_up",
     "url": null
    }
   },
@@ -1868,6 +1900,8 @@
     "data.policies.reservation",
     "data.labour.emp_state",
     "data.labour.leave_rate",
+    "data.labour.job_loss_share",
+    "data.labour.ui_take_up",
     "assumption.steady_baseline",
     "parameter.matching.elasticity",
     "parameter.work.gig_pay_ratio",
@@ -1936,6 +1970,8 @@
     "data.policies.reservation",
     "data.labour.emp_state",
     "data.labour.leave_rate",
+    "data.labour.job_loss_share",
+    "data.labour.ui_take_up",
     "assumption.steady_baseline",
     "parameter.matching.elasticity",
     "parameter.work.gig_pay_ratio"
@@ -1964,6 +2000,8 @@
     "data.policies.reservation",
     "data.labour.emp_state",
     "data.labour.leave_rate",
+    "data.labour.job_loss_share",
+    "data.labour.ui_take_up",
     "assumption.steady_baseline",
     "parameter.matching.elasticity",
     "parameter.work.gig_pay_ratio"
@@ -3575,6 +3613,8 @@
     "data.policies.reservation",
     "data.labour.emp_state",
     "data.labour.leave_rate",
+    "data.labour.job_loss_share",
+    "data.labour.ui_take_up",
     "assumption.steady_baseline",
     "parameter.matching.elasticity",
     "parameter.work.gig_pay_ratio",
@@ -3622,6 +3662,8 @@
     "data.policies.reservation",
     "data.labour.emp_state",
     "data.labour.leave_rate",
+    "data.labour.job_loss_share",
+    "data.labour.ui_take_up",
     "assumption.steady_baseline",
     "parameter.matching.elasticity",
     "parameter.work.gig_pay_ratio",
@@ -3697,6 +3739,8 @@
     "data.policies.reservation",
     "data.labour.emp_state",
     "data.labour.leave_rate",
+    "data.labour.job_loss_share",
+    "data.labour.ui_take_up",
     "assumption.steady_baseline",
     "parameter.matching.elasticity",
     "parameter.work.gig_pay_ratio"

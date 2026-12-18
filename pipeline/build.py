@@ -124,6 +124,7 @@ def build_base(
         wage_state=wage_state,
         cash_share=people.cash_share,
         compensation=compensation,
+        job_losers=lab.job_losers_looking(tables["job_losers"], industries, BASE_YEAR),
     )
     population = build_population(
         tables, jobs, totals, rules, price_rise(tables["consumer_prices"]), seed, size
@@ -140,6 +141,8 @@ def build_base(
         wage_state=population.wage_state,
         quit_rate=lab.turnover(tables["turnover"], industries, "quits"),
         leave_rate=lab.leaving_work(tables["leaving_work"], industries, BASE_YEAR),
+        job_loss_share=lab.job_loss_share(tables["leaving_work"], industries, BASE_YEAR),
+        ui_take_up=np.full(len(industries), population.ui_take_up),
         vacancy_rate=lab.turnover(tables["turnover"], industries, "openings"),
         cash_share=people.cash_share,
         occupation_group=np.array([groups.index(code[:2]) for code in occupations]),

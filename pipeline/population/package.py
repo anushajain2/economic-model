@@ -34,8 +34,9 @@ from pipeline.population.incomes import (
 )
 from pipeline.population.match import NEAREST, MatchKeys, match_donors
 from pipeline.population.rake import Margin, RakeResult, rake
-from pipeline.population.rules_apply import benefit_if_laid_off
+from pipeline.population.rules_apply import Claims, benefit_if_laid_off, starting_claims
 from pipeline.population.sample import adults_of, draw_sample, income_fifths, percentile
+from pipeline.sources import BASE_YEAR
 from pipeline.surveys import kind_of
 
 SIZE = 75_000  # households
@@ -56,6 +57,7 @@ class Jobs:
     wage_state: FloatArray  # dollars a quarter, [S, O]
     cash_share: FloatArray  # [I]
     compensation: FloatArray  # dollars a quarter, [I]
+    job_losers: FloatArray  # share of job-seekers from each industry who lost their job, [I]
 
 
 @dataclass(frozen=True, eq=False)
@@ -65,6 +67,7 @@ class Population:
     savings_gaps: pd.DataFrame
     wage_state: FloatArray  # local pay at the level these workers earn, [S, O]
     taxes: government.TaxBreakdown  # in the base year, by home
+    ui_take_up: float  # share of people who lose a job and can claim benefit that do
 
 
 def build_population(
@@ -141,6 +144,19 @@ def build_population(
     )
     wage, wage_state = worker_pay(adults, industry, occupation, state[home], weights[home], jobs)
     cash = wage * np.where(industry >= 0, jobs.cash_share[industry], 1.0)
+    status = adults["status"].to_numpy(dtype=np.int64)
+    spells = tables["job_loss_spells"]
+    spells = spells[spells["year"] == BASE_YEAR]
+    claims = starting_claims(
+        status == Status.UNEMPLOYED,
+        np.where(industry >= 0, jobs.job_losers[np.maximum(industry, 0)], 0.0),
+        benefit_if_laid_off(cash, state[home], status, rules, also=status == Status.UNEMPLOYED),
+        rules.ui_weeks[state[home]],
+        (spells["weeks"].to_numpy(dtype=np.int64), spells["people"].to_numpy(dtype=np.float64)),
+        weights[home],
+        totals.benefits.unemployment,
+        rng.random((2, len(adults))),
+    )
     owners = owner_income(
         owned["dividends"].to_numpy(dtype=np.float64),
         owned["business_income"].to_numpy(dtype=np.float64),
@@ -151,14 +167,14 @@ def build_population(
     )
     arrays = _arrays(
         sample, adults, owned, budgets, weights, state, industry, occupation, wage,
-        cash, benefits, owners, free_banking, totals.savings, rules, wealth_inflation,
+        cash, benefits, owners, free_banking, totals.savings, claims, wealth_inflation,
     )  # fmt: skip
     payouts = owners.share * (totals.owners.dividends + totals.owners.business)
     units = government.tax_units(arrays, earner_rank(arrays))
     taxes = government.usual_taxes(cash, payouts, units, arrays, rules)
-    arrays = replace(arrays, hh_other_means=other_means(arrays, cash, payouts, taxes.total))
+    arrays = replace(arrays, hh_other_means=other_means(arrays, cash, payouts, taxes.total, rules))
     gaps = compare_savings(arrays, sample["region"].to_numpy(), tables["savings_check"])
-    return Population(arrays, raked, gaps, wage_state, taxes)
+    return Population(arrays, raked, gaps, wage_state, taxes, claims.take_up)
 
 
 # --- what households are matched on ---
@@ -424,15 +440,14 @@ def _arrays(
     owners: OwnerIncome,
     free_banking: FloatArray,
     savings: incomes.Savings,
-    rules: RulesArrays,
+    claims: Claims,
     wealth_inflation: float,
 ) -> HouseholdArrays:
     n, home = len(sample), adults["household"].to_numpy()
     status = adults["status"].to_numpy(dtype=np.int64)
     housing, committed, flexible = budgets.parts()
     total = budgets.spending.sum(axis=1)
-    weeks_out = WEEKS_PER_YEAR - adults["weeks"].to_numpy(dtype=np.float64)
-    quarters_out = np.clip(np.round(weeks_out / WEEKS_PER_QUARTER), 1, SPELL_QUARTERS)
+    quarters_out = np.clip(np.round(_weeks_out(adults) / WEEKS_PER_QUARTER), 1, SPELL_QUARTERS)
 
     def by_home(values: pd.Series | FloatArray) -> FloatArray:
         return np.bincount(home, weights=values, minlength=n).astype(np.float64)
@@ -494,11 +509,16 @@ def _arrays(
         p_wage=wage,
         p_hours=np.where(status == Status.EMPLOYED, adults["hours"], 0.0).astype(np.float64),
         p_employer_insurance=adults["employer_insurance"].to_numpy(dtype=np.bool_),
-        p_ui_weekly=benefit_if_laid_off(cash, state[home], status, rules),
-        # Benefits already being paid are part of public income, so nobody starts with a claim.
-        p_ui_weeks=np.zeros(len(adults), dtype=np.int64),
+        p_ui_weekly=claims.weekly,
+        p_ui_weeks=claims.weeks,
         p_quarters_out=np.where(status == Status.UNEMPLOYED, quarters_out, 0).astype(np.int64),
     )
+
+
+def _weeks_out(adults: pd.DataFrame) -> FloatArray:
+    """Weeks without work in the last year, [P]."""
+    weeks: FloatArray = WEEKS_PER_YEAR - adults["weeks"].to_numpy(dtype=np.float64)
+    return weeks
 
 
 def _children(sample: pd.DataFrame) -> IntArray:

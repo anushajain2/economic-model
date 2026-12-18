@@ -213,22 +213,48 @@ def leaving_work(survey: pd.DataFrame, industries: Sequence[str], year: int) -> 
     government; all workers where a group has none. Quits straight into another job aren't
     included, since nobody becomes a job-seeker. A quarter is three monthly chances.
     """
+    monthly = _by_survey_group(survey, industries, year, ("to_search", "workers"))
+    result: FloatArray = 1 - (1 - monthly) ** MONTHS_PER_QUARTER
+    return result
+
+
+def job_loss_share(survey: pd.DataFrame, industries: Sequence[str], year: int) -> FloatArray:
+    """Share of the workers in `leaving_work` who lost their job rather than left it, [I].
+
+    Only they can claim unemployment benefit. Grouped as in `leaving_work`.
+    """
+    return _by_survey_group(survey, industries, year, ("lost_job", "to_search"))
+
+
+def job_losers_looking(survey: pd.DataFrame, industries: Sequence[str], year: int) -> FloatArray:
+    """Share of job-seekers whose last job was in each industry who lost it, [I].
+
+    Grouped as in `leaving_work`. Job-seekers who never had a job are left out.
+    """
+    experienced = survey[survey["industry"] > 0]
+    return _by_survey_group(experienced, industries, year, ("lost_job", "looking"))
+
+
+def _by_survey_group(
+    survey: pd.DataFrame, industries: Sequence[str], year: int, columns: tuple[str, str]
+) -> FloatArray:
+    """part / whole for each industry: from the monthly survey's group for private industries,
+    from all public employees for government, and from everyone where a group has nobody."""
+    part, whole = columns
     rows = survey[survey["year"] == year]
-    if rows.empty:
-        raise LabourError(f"nobody is counted leaving work in {year}")
-    totals = rows[["workers", "to_search"]].sum()
-    everyone = float(totals["to_search"] / totals["workers"])
-    private = rows[~rows["public"]].groupby("industry")[["workers", "to_search"]].sum()
-    public = rows[rows["public"]][["workers", "to_search"]].sum()
+    if rows.empty or float(rows[whole].sum()) <= 0:
+        raise LabourError(f"the monthly survey counts no {whole.replace('_', ' ')} in {year}")
+    totals = rows[[part, whole]].sum()
+    everyone = float(totals[part] / totals[whole])
+    private = rows[~rows["public"]].groupby("industry")[[part, whole]].sum()
+    public = rows[rows["public"]][[part, whole]].sum()
     found = []
     for industry in industries:
         group = survey_group(industry)
         counted = public if group is None else private.reindex([group]).fillna(0).iloc[0]
-        workers = float(counted["workers"])
-        found.append(float(counted["to_search"]) / workers if workers > 0 else everyone)
-    monthly = np.array(found)
-    result: FloatArray = 1 - (1 - monthly) ** MONTHS_PER_QUARTER
-    return result
+        size = float(counted[whole])
+        found.append(float(counted[part]) / size if size > 0 else everyone)
+    return np.array(found)
 
 
 def turnover(rates: pd.DataFrame, industries: Sequence[str], measure: str) -> FloatArray:

@@ -241,6 +241,10 @@ class LabourArrays(ArrayBundle):
     wage_state: FloatArray = array("S", "O", unit=Unit.DOLLARS_PER_QUARTER)
     quit_rate: FloatArray = array("I", unit=Unit.FRACTION)
     leave_rate: FloatArray = array("I", unit=Unit.FRACTION)
+    # Of those who leave work, the share who lost the job rather than left it; and of people who
+    # lose a job and could claim unemployment benefit, the share who do.
+    job_loss_share: FloatArray = array("I", unit=Unit.FRACTION)
+    ui_take_up: FloatArray = array("I", unit=Unit.FRACTION)
     vacancy_rate: FloatArray = array("I", unit=Unit.FRACTION)
     cash_share: FloatArray = array("I", unit=Unit.FRACTION)
     occupation_group: IntArray = array("O", unit=Unit.CODE, kind=Kind.INT)

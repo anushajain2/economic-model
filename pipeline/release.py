@@ -48,6 +48,8 @@ SOURCES: dict[str, tuple[str, ...]] = {
     "labour.cash_share": ("bea_nipa",),
     "labour.quit_rate": ("bls_jolts",),
     "labour.leave_rate": ("census_cps_basic",),
+    "labour.job_loss_share": ("census_cps_basic",),
+    "labour.ui_take_up": ("census_cps_basic", "bea_nipa", "rules_ui", _SURVEY),
     "labour.vacancy_rate": ("bls_jolts",),
     "labour.hours": (_SURVEY,),
     "labour.occupation_group": ("bls_oews",),

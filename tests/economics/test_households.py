@@ -55,6 +55,34 @@ def test_hh_1_unemployment_benefit() -> None:
     assert paid.tolist() == [0.0, 0.0]
 
 
+def test_claims_running_at_the_start_are_usual_income() -> None:
+    """Pay of $800 a week gives the toy law's $400; with 20 weeks left, 13 are paid in the first
+    quarter: $5,200 of usual income. The first quarter leaves the home's money from other
+    sources as it was."""
+    snapshot = toy_snapshot()
+    data = snapshot.households
+    person = int(np.flatnonzero(data.p_status == Status.UNEMPLOYED)[0])
+    claim = replace(
+        data,
+        p_ui_weeks=np.where(np.arange(data.p_status.size) == person, 20, data.p_ui_weeks),
+    )
+    cash = np.where(np.arange(data.p_status.size) == person, 800.0 * 13, 0.0)
+    rules = snapshot.rules
+    assert g.starting_benefits(cash, claim, rules).sum() == 5_200.0
+    payouts, taxes = np.zeros(data.hh_weight.size), 0.0
+    added = g.usual_income(cash, payouts, taxes, claim, rules)
+    added -= g.usual_income(cash, payouts, taxes, data, rules)
+    home = data.p_household[person]
+    assert added[home] == 5_200.0 and np.delete(added, home).max() == 0.0
+    cash_share = snapshot.labour.cash_share[data.p_industry[person]]
+    pay = np.where(np.arange(data.p_status.size) == person, 800.0 * 13 / cash_share, data.p_wage)
+    claim = replace(claim, p_wage=pay)
+    ready = prepare(replace(snapshot, households=claim), toy_scenario(), toy_params())
+    flows = next(simulate_quarters(ready, 1, None))[1]
+    assert flows.households.unemployment[home] == pytest.approx(5_200.0)
+    assert flows.households.other_means[home] == pytest.approx(data.hh_other_means[home])
+
+
 def test_benefit_settings_scale_the_amount_and_the_weeks() -> None:
     state = np.array([0, 1])
     weekly = g.weekly_benefit(np.array([800.0, 20.0]), state, law.SIMPLE, 1.5)
