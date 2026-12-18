@@ -19,7 +19,8 @@ def relative_tightness(
     """
     here, normal = openings * seekers0, openings0 * seekers
     twice = np.ones_like(here) + 1
-    ratio = np.divide(here, normal, out=twice, where=normal > 0)
+    # The result goes into its own array: written into `twice`, it would replace the cap.
+    ratio = np.divide(here, normal, out=twice.copy(), where=normal > 0)
     quiet = (here <= 0) & (normal <= 0)
     return np.where(quiet, 1.0, np.minimum(ratio, twice))
 

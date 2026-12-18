@@ -68,6 +68,19 @@ def test_jm_3_pay_follows_openings_per_seeker() -> None:
     assert low[0, 0] == 3_770  # 5% less would be below the minimum wage
 
 
+def test_pay_pressure_is_at_most_twice_normal() -> None:
+    """A market with 1,000 times the usual openings per seeker presses on pay like one with
+    twice as many, so pay rises at most 1% a quarter when the response is 0.01."""
+    usual = np.full((1, 2), 10.0)
+    tightness = w.relative_tightness(
+        np.array([[1_000.0, 15.0]]), np.array([[1.0, 10.0]]), usual, usual
+    )
+    assert tightness.tolist() == [[2.0, 1.5]]
+    wage = np.full((1, 2), 10_000.0)
+    raised = w.update_wages(wage, tightness, 0.01, np.zeros((1, 2)))
+    np.testing.assert_allclose(raised, [[10_100.0, 10_050.0]])
+
+
 def test_offers_are_compared_with_the_lowest_pay_people_accept() -> None:
     """Someone who earned $1,000 and wants at least 90% turns down $850 and takes $920."""
     offers = np.array([850.0, 920.0])
